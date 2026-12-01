@@ -11,10 +11,10 @@ var drafts: Array[Dictionary] = []
 var slot := 0
 var slot_buttons: Array[Button] = []
 var name_edit: LineEdit
-var shirt: ColorPickerButton
-var pants: ColorPickerButton
-var will_pants: Button
-var skin: ColorPickerButton
+var palette_ids: Dictionary = {}
+var palette_labels: Dictionary = {}
+var palette_swatches: Dictionary = {}
+var palette_arrows: Dictionary = {}
 var accessory: OptionButton
 var feedback: Label
 var badge: Label
@@ -55,9 +55,9 @@ func build(profiles: Profiles) -> void:
 	name_edit.custom_minimum_size.y = 34
 	name_edit.text_changed.connect(func(_text: String) -> void: _refresh_preview())
 	fields.add_child(name_edit)
-	shirt = _color_row(fields, "Shirt color")
-	_build_pants_row(fields)
-	skin = _color_row(fields, "Skin color")
+	_palette_row(fields, "Shirt color", "shirt")
+	_palette_row(fields, "Pants style", "pants")
+	_palette_row(fields, "Skin tone", "skin")
 	accessory = OptionButton.new()
 	for option in Profiles.ACCESSORIES:
 		accessory.add_item(option)
@@ -102,10 +102,8 @@ func _select(index: int) -> void:
 func _load_slot() -> void:
 	var look: Dictionary = drafts[slot]
 	name_edit.text = look.name
-	shirt.color = look.shirt
-	pants.color = look.pants
-	will_pants.set_pressed_no_signal(look.will_pants)
-	skin.color = look.skin
+	for field in Profiles.PALETTES:
+		palette_ids[field] = look[field]
 	accessory.select(look.accessory)
 	for index in range(slot_buttons.size()):
 		slot_buttons[index].set_pressed_no_signal(index == slot)
@@ -116,14 +114,17 @@ func _load_slot() -> void:
 
 
 func _read_form() -> Dictionary:
-	return Profiles.clean({"name": name_edit.text, "shirt": shirt.color, "pants": pants.color,
-		"skin": skin.color, "accessory": accessory.selected, "will_pants": will_pants.button_pressed}, Profiles.defaults(slot))
+	return Profiles.clean({"name": name_edit.text, "shirt": palette_ids.shirt, "pants": palette_ids.pants,
+		"skin": palette_ids.skin, "accessory": accessory.selected}, Profiles.defaults(slot))
 
 
 func _refresh_preview() -> void:
 	var look := _read_form()
 	preview.apply(look)
 	badge.text = look.name
+	for field in Profiles.PALETTES:
+		palette_labels[field].text = Profiles.PALETTES[field][look[field]][0]
+		palette_swatches[field].color = Profiles.color_for(field, look[field])
 
 
 func _persist() -> bool:
@@ -202,37 +203,38 @@ func _build_preview(row: HBoxContainer) -> void:
 	column.add_child(badge)
 
 
-func _color_row(fields: VBoxContainer, title: String) -> ColorPickerButton:
-	var picker := ColorPickerButton.new()
-	picker.edit_alpha = false
-	picker.color_changed.connect(func(_color: Color) -> void: _refresh_preview())
-	_field_row(fields, title, picker)
-	return picker
-
-
-func _build_pants_row(fields: VBoxContainer) -> void:
+func _palette_row(fields: VBoxContainer, title: String, field: String) -> void:
 	var options := HBoxContainer.new()
-	_field_row(fields, "Pants color", options)
-	pants = ColorPickerButton.new()
-	pants.edit_alpha = false
-	pants.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options.add_child(pants)
-	will_pants = Button.new()
-	will_pants.text = "Will"
-	will_pants.custom_minimum_size.x = 58
-	will_pants.tooltip_text = "Dark blue dress pants with a huge yellow stain."
-	will_pants.toggle_mode = true
-	options.add_child(will_pants)
-	will_pants.pressed.connect(_choose_will)
-	pants.color_changed.connect(func(_color: Color) -> void:
-		will_pants.set_pressed_no_signal(false)
-		_refresh_preview()
-	)
+	options.add_theme_constant_override("separation", 6)
+	_field_row(fields, title, options)
+	var previous := _button(options, "‹", _cycle.bind(field, -1))
+	previous.custom_minimum_size.x = 35
+	previous.tooltip_text = "Previous " + title.to_lower()
+	var choice := PanelContainer.new()
+	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choice.add_theme_stylebox_override("panel", _panel_style(Color("191722"), Color("4e3e4e"), 5))
+	options.add_child(choice)
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", 10)
+	choice.add_child(middle)
+	var swatch := ColorRect.new()
+	swatch.custom_minimum_size.x = 23
+	middle.add_child(swatch)
+	palette_swatches[field] = swatch
+	var label := _label("", 16, Color("f3dbca"))
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(label)
+	palette_labels[field] = label
+	var next := _button(options, "›", _cycle.bind(field, 1))
+	next.custom_minimum_size.x = 35
+	next.tooltip_text = "Next " + title.to_lower()
+	palette_arrows[field] = [previous, next]
 
 
-func _choose_will() -> void:
-	if will_pants.button_pressed:
-		pants.color = Profiles.WILL_PANTS
+func _cycle(field: String, step: int) -> void:
+	var choices: Array = Profiles.PALETTES[field].keys()
+	palette_ids[field] = choices[posmod(choices.find(palette_ids[field]) + step, choices.size())]
 	_refresh_preview()
 
 

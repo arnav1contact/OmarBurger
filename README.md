@@ -14,11 +14,11 @@ This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a
 
 ## Crew wardrobe
 
-Choose **Customize character** from the title screen or open the wardrobe automatically through **Host kitchen** or **Join kitchen**. Each of the three slots stores a name, shirt color, pants color, skin color, and accessory. The preview updates as you edit. Click **Save preset** for each outfit you want to keep. Confirming a host or join also saves the selected slot and uses its name in the lobby and above your character in the kitchen.
+Choose **Customize character** from the title screen or open the wardrobe automatically through **Host kitchen** or **Join kitchen**. Use the left and right arrows to independently cycle through eight shirt colors, six pants styles, and eight skin tones. The accessory menu includes aviators, a booger, and a spinning propeller cap. The preview updates as you edit. Each of the three named slots saves a cosmetic outfit and has no effect on gameplay. Confirming a host or join also saves the selected slot and shows its name in the lobby and above your character.
 
 Presets are stored locally on your PC and the selected appearance is shared with the crew when you connect.
 
-The **Will** button beside Pants color selects dark navy dress pants with a big yellow stain. Picking a custom pants color switches back to plain pants.
+**Will** sits alongside Blue, Beige, Gray, White, and Brown in the pants lineup. It is a dark navy dress-pants style with a soaked yellow stain. Older presets keep their names and move to the closest available colors, including Will where it was already selected. Use the same build as your friends when joining online.
 
 ## Mutation Lab
 

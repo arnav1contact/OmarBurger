@@ -12,6 +12,8 @@ Clients send movement intent and reliable action requests. The host checks stati
 
 `game/crew_creator.gd` edits three named presets stored by `game/crew_profiles.gd` in `user://crew_presets.cfg`. `game/crew_avatar.gd` builds the same model for the preview and gameplay. The client submits its selected preset on connect. The host validates and distributes the small appearance roster via reliable RPCs outside the movement snapshots.
 
+Shirt, pants, and skin selections use stable catalog IDs with opaque colors defined in `crew_profiles.gd`. Existing saves with raw colors migrate on read. The host accepts catalog IDs from peers and falls back on unrecognized choices. The catalog can support reward or pass availability checks later. Right now every listed cosmetic is selectable and cosmetic choices do not affect gameplay.
+
 ## Persistence and voice
 
 Use a versioned local host save between shifts. Each player stores their own settings and cosmetic choices locally. Plan voice alongside transport, with distance attenuation, push-to-talk, and individual mute. Test voice on two separate machines while gameplay is running. Use an existing capture and codec solution after confirming compatibility.

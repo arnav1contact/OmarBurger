@@ -136,7 +136,8 @@ func _receive_crew_profiles(looks: Dictionary) -> void:
 func _default_crew(id: int) -> Dictionary:
 	var look := Profiles.defaults()
 	look.name = "Crew Mate"
-	look.shirt = COLORS[id % COLORS.size()]
+	var shirts: Array = Profiles.PALETTES.shirt.keys()
+	look.shirt = shirts[id % shirts.size()]
 	return look
 
 

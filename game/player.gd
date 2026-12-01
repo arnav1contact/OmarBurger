@@ -3,7 +3,6 @@ extends CharacterBody3D
 const SPEED := 4.5
 const GRAVITY := 20.0
 const Avatar = preload("res://game/crew_avatar.gd")
-const Profiles = preload("res://game/crew_profiles.gd")
 
 var target: Vector3
 var look_yaw := 0.0
@@ -33,9 +32,7 @@ func setup(spawn: Vector3, tint: Color) -> void:
 	avatar = Avatar.new()
 	add_child(avatar)
 	avatar.build()
-	var customer_look := Profiles.defaults()
-	customer_look.shirt = tint
-	avatar.apply(customer_look)
+	avatar.shirt.albedo_color = tint
 
 
 func set_profile(look: Dictionary) -> void:

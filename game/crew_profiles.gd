@@ -3,8 +3,21 @@ extends RefCounted
 const PATH := "user://crew_presets.cfg"
 const SLOT_COUNT := 3
 const NAME_LIMIT := 24
-const WILL_PANTS := Color("192946")
-const ACCESSORIES := ["None", "Chef's Hat", "Glasses", "Burger Crown", "Sunglasses", "Paper Fry Hat"]
+const ACCESSORIES := ["None", "Chef's Hat", "Glasses", "Burger Crown", "Sunglasses", "Paper Fry Hat", "Aviators", "Booger", "Propeller Cap"]
+# Keep these IDs stable when adding reward or pass cosmetics later.
+const PALETTES := {
+	"shirt": {"maroon": ["Maroon", Color("aa3b47")], "teal": ["Teal", Color("34847a")],
+		"indigo": ["Indigo", Color("4f52a1")], "mustard": ["Mustard", Color("d79936")],
+		"pink": ["Pink", Color("e074a5")], "mint": ["Mint", Color("a7d5a0")],
+		"cream": ["Cream", Color("eee0ba")], "charcoal": ["Charcoal", Color("34313c")]},
+	"pants": {"blue": ["Blue", Color("384564")], "beige": ["Beige", Color("ba9a75")],
+		"gray": ["Gray", Color("646877")], "white": ["White", Color("e2ded7")],
+		"brown": ["Brown", Color("674636")], "will": ["Will", Color("192946")]},
+	"skin": {"porcelain": ["Porcelain", Color("f5d7c2")], "fair": ["Fair", Color("f0ba9b")],
+		"peach": ["Peach", Color("dc9b68")], "golden": ["Golden", Color("c78751")],
+		"tan": ["Tan", Color("ac704e")], "umber": ["Umber", Color("975b3d")],
+		"deep": ["Deep", Color("734334")], "rich": ["Rich", Color("50302b")]},
+}
 
 var selected := 0
 var slots: Array[Dictionary] = []
@@ -19,7 +32,7 @@ func _init(file_path := PATH) -> void:
 	selected = clampi(stored_selection, 0, SLOT_COUNT - 1) if stored_selection is int else 0
 	for index in range(SLOT_COUNT):
 		var value: Variant = config.get_value("presets", str(index), {})
-		slots.append(clean(value if value is Dictionary else {}, defaults(index)))
+		slots.append(clean(value if value is Dictionary else {}, defaults(index), true))
 
 
 func save_slot(index: int, look: Dictionary) -> Error:
@@ -42,15 +55,14 @@ func active() -> Dictionary:
 static func defaults(index := 0) -> Dictionary:
 	return {
 		"name": ["Line Cook", "Grill Goblin", "Night Crew"][index],
-		"shirt": [Color("aa3b47"), Color("34847a"), Color("4f52a1")][index],
-		"pants": [Color("384564"), Color("433541"), Color("343943")][index],
-		"skin": [Color("dc9b68"), Color("975b3d"), Color("f0ba9b")][index],
+		"shirt": ["maroon", "teal", "indigo"][index],
+		"pants": ["blue", "brown", "gray"][index],
+		"skin": ["peach", "umber", "fair"][index],
 		"accessory": [1, 3, 4][index],
-		"will_pants": false,
 	}
 
 
-static func clean(look: Dictionary, fallback: Dictionary) -> Dictionary:
+static func clean(look: Dictionary, fallback: Dictionary, migrate := false) -> Dictionary:
 	var candidate: Variant = look.get("name", "")
 	var name := ""
 	if candidate is String:
@@ -64,19 +76,35 @@ static func clean(look: Dictionary, fallback: Dictionary) -> Dictionary:
 	name = name.strip_edges()
 	var accessory: Variant = look.get("accessory", fallback.accessory)
 	var pants_style: Variant = look.get("will_pants", false)
-	var will_pants: bool = pants_style is bool and pants_style
+	var legacy_will: bool = migrate and pants_style is bool and pants_style and look.get("pants") is Color
 	return {
 		"name": fallback.name if name.is_empty() else name,
-		"shirt": _color(look.get("shirt"), fallback.shirt),
-		"pants": WILL_PANTS if will_pants else _color(look.get("pants"), fallback.pants),
-		"skin": _color(look.get("skin"), fallback.skin),
-		"accessory": clampi(accessory, 0, ACCESSORIES.size() - 1) if accessory is int else fallback.accessory,
-		"will_pants": will_pants,
+		"shirt": _palette_id("shirt", look.get("shirt"), fallback.shirt, migrate),
+		"pants": "will" if legacy_will else _palette_id("pants", look.get("pants"), fallback.pants, migrate),
+		"skin": _palette_id("skin", look.get("skin"), fallback.skin, migrate),
+		"accessory": accessory if accessory is int and accessory >= 0 and accessory < ACCESSORIES.size() else fallback.accessory,
 	}
 
 
-static func _color(value: Variant, fallback: Color) -> Color:
-	if value is not Color or not Vector3(value.r, value.g, value.b).is_finite():
+static func color_for(field: String, id: String) -> Color:
+	return PALETTES[field][id][1]
+
+
+static func _palette_id(field: String, value: Variant, fallback: String, migrate: bool) -> String:
+	var palette: Dictionary = PALETTES[field]
+	if value is String and palette.has(value):
+		return value
+	if not migrate or value is not Color or not Vector3(value.r, value.g, value.b).is_finite():
 		return fallback
-	# Keep skin and clothes opaque, including when the profile came from another peer.
-	return Color(clampf(value.r, 0.0, 1.0), clampf(value.g, 0.0, 1.0), clampf(value.b, 0.0, 1.0))
+	var legacy := Vector3(value.r, value.g, value.b)
+	var best := fallback
+	var distance := INF
+	for id in palette:
+		if id == "will":
+			continue
+		var color: Color = palette[id][1]
+		var gap := legacy.distance_squared_to(Vector3(color.r, color.g, color.b))
+		if gap < distance:
+			distance = gap
+			best = id
+	return best

@@ -7,6 +7,7 @@ var pants := StandardMaterial3D.new()
 var skin := StandardMaterial3D.new()
 var headgear := Node3D.new()
 var will_details := Node3D.new()
+var propeller: Node3D
 var current_accessory := -1
 
 
@@ -36,14 +37,15 @@ func build() -> void:
 
 
 func apply(look: Dictionary) -> void:
-	shirt.albedo_color = look.shirt
-	pants.albedo_color = look.pants
-	skin.albedo_color = look.skin
-	will_details.visible = look.will_pants
+	shirt.albedo_color = Profiles.color_for("shirt", look.shirt)
+	pants.albedo_color = Profiles.color_for("pants", look.pants)
+	skin.albedo_color = Profiles.color_for("skin", look.skin)
+	will_details.visible = look.pants == "will"
 	var accessory: int = look.accessory
 	if accessory == current_accessory:
 		return
 	current_accessory = accessory
+	propeller = null
 	for part in headgear.get_children():
 		headgear.remove_child(part)
 		part.queue_free()
@@ -56,6 +58,18 @@ func apply(look: Dictionary) -> void:
 			_crown()
 		5:
 			_fry_hat()
+		6:
+			_aviators()
+		7:
+			_booger()
+		8:
+			_propeller_cap()
+	set_process(propeller != null)
+
+
+func _process(delta: float) -> void:
+	if propeller:
+		propeller.rotation.y += delta * 12.0
 
 
 func _build_will_details() -> void:
@@ -75,16 +89,29 @@ func _stain(center: Vector2, outline: Array[Vector2], hips: bool) -> void:
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.emission_enabled = true
-	material.emission = Color("7c5910")
-	material.emission_energy_multiplier = 0.13
+	material.emission = Color("483307")
+	material.emission_energy_multiplier = 0.035
 	var mesh := ImmediateMesh.new()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
 	for index in range(outline.size()):
-		var edge := center + outline[index]
-		var next := center + outline[(index + 1) % outline.size()]
-		_stain_vertex(mesh, center, Color("f4d536"), hips)
-		_stain_vertex(mesh, edge, Color("af811e"), hips)
-		_stain_vertex(mesh, next, Color("af811e"), hips)
+		var a := outline[index]
+		var b := outline[(index + 1) % outline.size()]
+		var inner := Color("be9e36")
+		var damp := Color("383724")
+		var fabric := Color("18253b")
+		_stain_vertex(mesh, center, Color("e1c554"), hips)
+		_stain_vertex(mesh, center + a * 0.55, inner, hips)
+		_stain_vertex(mesh, center + b * 0.55, inner, hips)
+		for ring in [0.55, 0.94]:
+			var outside: float = 0.94 if ring == 0.55 else 1.25
+			var inside_color := inner if ring == 0.55 else damp
+			var outside_color := damp if ring == 0.55 else fabric
+			_stain_vertex(mesh, center + a * ring, inside_color, hips)
+			_stain_vertex(mesh, center + a * outside, outside_color, hips)
+			_stain_vertex(mesh, center + b * outside, outside_color, hips)
+			_stain_vertex(mesh, center + a * ring, inside_color, hips)
+			_stain_vertex(mesh, center + b * outside, outside_color, hips)
+			_stain_vertex(mesh, center + b * ring, inside_color, hips)
 	mesh.surface_end()
 	_mesh(mesh, Vector3.ZERO, material, will_details)
 
@@ -145,6 +172,50 @@ func _fry_hat() -> void:
 		var fry := _box(Vector3(-0.16 + index * 0.08, 1.88 + index % 2 * 0.035, 0),
 			Vector3(0.068, 0.28, 0.075), fries, headgear)
 		fry.rotation.z = (2 - index) * 0.13
+
+
+func _aviators() -> void:
+	var gold := _paint(Color("e8b552"))
+	gold.metallic = 0.38
+	gold.roughness = 0.23
+	var lens := _paint(Color("76c8ed"))
+	lens.metallic = 0.22
+	lens.roughness = 0.14
+	var glint := _paint(Color("e0f7ff"))
+	glint.emission_enabled = true
+	glint.emission = Color("9edcff")
+	glint.emission_energy_multiplier = 0.26
+	for side in [-1, 1]:
+		var point := Vector3(side * 0.118, 1.486, 0.313)
+		_sphere(point, Vector3(0.216, 0.162, 0.063), gold, headgear).rotation.z = side * 0.18
+		_sphere(point + Vector3(0, 0.002, 0.021), Vector3(0.184, 0.132, 0.035), lens, headgear).rotation.z = side * 0.18
+		_box(point + Vector3(-0.023, 0.036, 0.038), Vector3(0.066, 0.015, 0.011), glint, headgear).rotation.z = 0.27
+		_box(Vector3(side * 0.224, 1.517, 0.20), Vector3(0.018, 0.017, 0.23), gold, headgear)
+	_box(Vector3(0, 1.53, 0.325), Vector3(0.073, 0.014, 0.017), gold, headgear)
+
+
+func _booger() -> void:
+	var goo := _paint(Color("7aaa38"))
+	goo.roughness = 0.21
+	_sphere(Vector3(0.027, 1.351, 0.296), Vector3(0.049, 0.063, 0.037), goo, headgear)
+	_sphere(Vector3(0.039, 1.317, 0.296), Vector3(0.035, 0.078, 0.034), goo, headgear).rotation.z = 0.22
+	_sphere(Vector3(0.03, 1.342, 0.313), Vector3(0.013, 0.018, 0.009), _paint(Color("d2e98c")), headgear)
+
+
+func _propeller_cap() -> void:
+	var blue := _paint(Color("2768b2"))
+	var yellow := _paint(Color("f7c541"))
+	var white := _paint(Color("fff6e7"))
+	_sphere(Vector3(0, 1.665, 0), Vector3(0.57, 0.31, 0.55), blue, headgear)
+	_sphere(Vector3(0, 1.672, 0.172), Vector3(0.41, 0.24, 0.25), yellow, headgear)
+	_sphere(Vector3(0, 1.588, 0.283), Vector3(0.43, 0.042, 0.32), blue, headgear)
+	_tube(Vector3(0, 1.846, 0), 0.026, 0.11, yellow, headgear)
+	propeller = Node3D.new()
+	propeller.position.y = 1.913
+	headgear.add_child(propeller)
+	for side in [-1, 1]:
+		_sphere(Vector3(side * 0.142, 0, 0), Vector3(0.29, 0.025, 0.080), white, propeller)
+	_sphere(Vector3.ZERO, Vector3(0.067, 0.061, 0.067), yellow, propeller)
 
 
 func _capsule(point: Vector3, radius: float, height: float, material: StandardMaterial3D) -> MeshInstance3D:

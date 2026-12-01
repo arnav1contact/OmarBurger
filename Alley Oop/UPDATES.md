@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Independent wardrobe palettes
+
+- **Changed:** Added arrow controls for eight shirts, six pants styles including Will, and eight skin tones. Any combination can be saved in each named slot. Added blue-and-gold Aviators, Booger, and a yellow-and-blue Propeller Cap with spinning white blades. Redrew the Will stain with wet-looking edges.
+- **Verified:** `crew_smoke.gd` tested arrows, old preset migration, catalog validation, and different outfits across two loopback processes. Rendered and reviewed all three new accessories and the updated stain on Windows.
+- **Next:** Use the catalog IDs when implementing cosmetic rewards or passes. Keep progression out of character roles and stats.
+
 ### 2026-11-30 — Will pants
 
 - **Changed:** Added the Will pants option to the wardrobe, with dark navy fabric, pressed seams, and an oversized yellow stain. It can be saved in any of the three slots. Choosing a custom color switches back to plain pants.
