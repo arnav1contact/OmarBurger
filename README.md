@@ -6,11 +6,17 @@ A first-person Windows co-op comedy-horror game for up to eight players. Run a q
 
 Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
 
-1. Click **Host kitchen**. Friends choose **Join kitchen** and enter the host's LAN address. For two copies on the same PC, use `127.0.0.1`. The host presses **R** once everyone is in. Solo hosting works for practice.
+1. Click **Host kitchen**. Friends enter the host's LAN address and choose **Join kitchen**. For two copies on the same PC, use `127.0.0.1`. Pick a character in the wardrobe and confirm to enter. The host presses **R** once everyone is in. Solo hosting works for practice.
 2. Walk with **WASD** and look with the mouse. **F** toggles your flashlight. Press **E** near a labeled station to buy a patty, put it on the grill, and pick it back up when it says **READY**. Press **E** at **BUNS** and then at the **ORDER WINDOW**. **Q** tosses the item in your hand.
 3. Fill the shared till before the three-minute timer ends. Mystery meat is cheaper and pays more, but the first mystery burger grows legs. Aim and **left-click** to swing the spatula. Getting chomped costs the crew money. The host can press **R** after a win or loss to try again. **Esc** opens the menu.
 
 This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a packaged Windows download are future milestones.
+
+## Crew wardrobe
+
+Choose **Customize character** from the title screen or open the wardrobe automatically through **Host kitchen** or **Join kitchen**. Each of the three slots stores a name, shirt color, pants color, skin color, and accessory. The preview updates as you edit. Click **Save preset** for each outfit you want to keep. Confirming a host or join also saves the selected slot and uses its name in the lobby and above your character in the kitchen.
+
+Presets are stored locally on your PC and the selected appearance is shared with the crew when you connect.
 
 ## Mutation Lab
 

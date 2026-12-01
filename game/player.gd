@@ -2,6 +2,8 @@ extends CharacterBody3D
 
 const SPEED := 4.5
 const GRAVITY := 20.0
+const Avatar = preload("res://game/crew_avatar.gd")
+const Profiles = preload("res://game/crew_profiles.gd")
 
 var target: Vector3
 var look_yaw := 0.0
@@ -10,6 +12,9 @@ var view: Camera3D
 var flashlight: SpotLight3D
 var hand_prop: Node3D
 var swing_tween: Tween
+var avatar: Avatar
+var name_tag: Label3D
+var profile: Dictionary = {}
 
 
 func setup(spawn: Vector3, tint: Color) -> void:
@@ -25,23 +30,36 @@ func setup(spawn: Vector3, tint: Color) -> void:
 	collision_layer = 0
 	collision_mask = 1
 
-	var apron := CapsuleMesh.new()
-	apron.radius = 0.32
-	apron.height = 1.15
-	add_child(_mesh(apron, Vector3(0, 0.62, 0), tint))
-	var head := SphereMesh.new()
-	head.radius = 0.30
-	head.height = 0.60
-	add_child(_mesh(head, Vector3(0, 1.42, 0), Color("ecaf80")))
-	var hat := BoxMesh.new()
-	hat.size = Vector3(0.63, 0.18, 0.57)
-	add_child(_mesh(hat, Vector3(0, 1.68, 0), Color("fff0d2")))
+	avatar = Avatar.new()
+	add_child(avatar)
+	avatar.build()
+	var customer_look := Profiles.defaults()
+	customer_look.shirt = tint
+	avatar.apply(customer_look)
+
+
+func set_profile(look: Dictionary) -> void:
+	if profile == look:
+		return
+	profile = look.duplicate()
+	avatar.apply(profile)
+	if name_tag == null:
+		name_tag = Label3D.new()
+		name_tag.position.y = 2.16
+		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		name_tag.pixel_size = 0.003
+		name_tag.font_size = 48
+		name_tag.outline_size = 10
+		name_tag.modulate = Color("fff1cc")
+		add_child(name_tag)
+		name_tag.visible = view == null
+	name_tag.text = profile.name
 
 
 func enable_view() -> void:
-	for child in get_children():
-		if child is MeshInstance3D:
-			child.hide()
+	avatar.hide()
+	if name_tag:
+		name_tag.hide()
 	view = Camera3D.new()
 	view.position.y = 1.53
 	view.fov = 82.0
@@ -97,13 +115,5 @@ func move_on_host(intent: Vector2, delta: float) -> void:
 	velocity.z = intent.y * SPEED
 	velocity.y -= GRAVITY * delta
 	move_and_slide()
-
-
-func _mesh(mesh: Mesh, offset: Vector3, color: Color) -> MeshInstance3D:
-	var visual := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	visual.mesh = mesh
-	visual.position = offset
-	visual.material_override = material
-	return visual
+	if intent.length_squared() > 0.02:
+		avatar.rotation.y = atan2(intent.x, intent.y)

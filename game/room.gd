@@ -3,6 +3,8 @@ extends Node3D
 const Player = preload("res://game/player.gd")
 const Shift = preload("res://game/shift.gd")
 const ShackDecor = preload("res://game/shack_decor.gd")
+const Profiles = preload("res://game/crew_profiles.gd")
+const CrewCreator = preload("res://game/crew_creator.gd")
 const PORT := 26042
 const CAPACITY := 8
 const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
@@ -26,9 +28,15 @@ var reticle: Label
 var leave: Button
 var lobby_camera: Camera3D
 var shift: Shift
+var profile_store: Profiles
+var creator: CrewCreator
+var next_after_creator := Mode.MENU
+var crew_profiles: Dictionary = {}
 
 
 func _ready() -> void:
+	if profile_store == null:
+		profile_store = Profiles.new()
 	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
 		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F}
 	for action in keys:
@@ -46,6 +54,7 @@ func _ready() -> void:
 		_open_lab()
 		return
 	multiplayer.peer_connected.connect(_peer_joined)
+	multiplayer.connected_to_server.connect(_publish_local_profile)
 	multiplayer.peer_disconnected.connect(_peer_left)
 	multiplayer.connection_failed.connect(_reset.bind("Could not connect to the host."))
 	multiplayer.server_disconnected.connect(_reset.bind("The host has left."))
@@ -61,6 +70,7 @@ func host_game() -> void:
 		return
 	mode = Mode.HOST
 	multiplayer.multiplayer_peer = peer
+	crew_profiles[1] = profile_store.active().duplicate()
 	_spawn(1, _spawn_point())
 	_set_menu(false)
 
@@ -88,11 +98,46 @@ func _open_lab() -> void:
 func _peer_joined(id: int) -> void:
 	if mode == Mode.HOST:
 		_spawn(id, _spawn_point())
+		_receive_crew_profiles.rpc_id(id, crew_profiles)
 
 
 func _peer_left(id: int) -> void:
 	if mode == Mode.HOST:
 		_remove_player(id)
+		if players.size() > 1:
+			_receive_crew_profiles.rpc(crew_profiles)
+
+
+func _publish_local_profile() -> void:
+	if mode == Mode.CLIENT:
+		_submit_crew_profile.rpc_id(1, profile_store.active())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_crew_profile(look: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if mode != Mode.HOST or not players.has(id) or crew_profiles.has(id):
+		return
+	crew_profiles[id] = Profiles.clean(look, _default_crew(id))
+	players[id].set_profile(crew_profiles[id])
+	_receive_crew_profiles.rpc(crew_profiles)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_crew_profiles(looks: Dictionary) -> void:
+	if mode != Mode.CLIENT:
+		return
+	crew_profiles = looks
+	for id in crew_profiles:
+		if players.has(id):
+			players[id].set_profile(crew_profiles[id])
+
+
+func _default_crew(id: int) -> Dictionary:
+	var look := Profiles.defaults()
+	look.name = "Crew Mate"
+	look.shirt = COLORS[id % COLORS.size()]
+	return look
 
 
 func _physics_process(delta: float) -> void:
@@ -138,6 +183,14 @@ func _physics_process(delta: float) -> void:
 			players[id].show_held(shift.held_model(item))
 	if local:
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
+		header += "  ·  %s" % local.profile.name
+		if not lab_scene and shift.phase == Shift.Phase.READY and players.size() > 1:
+			var guests := PackedStringArray()
+			for id in players:
+				if id != local_id:
+					guests.append(players[id].profile.name)
+			for first in range(0, guests.size(), 2):
+				header += "\n" + "   /   ".join(guests.slice(first, first + 2))
 		hud.text = "%s\n%s" % [header, shift.briefing(local_id, local.position)]
 
 
@@ -176,7 +229,12 @@ func _receive_snapshot(snapshot: Dictionary, kitchen: Dictionary) -> void:
 			if id == multiplayer.get_unique_id():
 				status.text = "Connected."
 				_set_menu(false)
-		players[id].target = snapshot[id]
+		var player: Player = players[id]
+		if id != multiplayer.get_unique_id():
+			var offset := (snapshot[id] as Vector3) - player.target
+			if offset.length_squared() > 0.005:
+				player.avatar.rotation.y = atan2(offset.x, offset.z)
+		player.target = snapshot[id]
 	shift.receive(kitchen)
 
 
@@ -198,7 +256,10 @@ func _spawn(id: int, point: Vector3) -> void:
 	add_child(player)
 	players[id] = player
 	shift.add_player(id)
-	if id == multiplayer.get_unique_id():
+	var is_local := id == multiplayer.get_unique_id()
+	var look: Dictionary = crew_profiles.get(id, profile_store.active() if is_local else _default_crew(id))
+	player.set_profile(look)
+	if is_local:
 		player.enable_view()
 
 
@@ -209,6 +270,7 @@ func _remove_player(id: int) -> void:
 	intent_times.erase(id)
 	pending_actions.erase(id)
 	shown_items.erase(id)
+	crew_profiles.erase(id)
 	shift.remove_player(id)
 
 
@@ -225,6 +287,7 @@ func _reset(message: String) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	for id in players.keys():
 		_remove_player(id)
+	crew_profiles.clear()
 	shift.reset()
 	shift.update_visuals(0.0, false)
 	lobby_camera.make_current()
@@ -258,6 +321,12 @@ func _input(event: InputEvent) -> void:
 			request_action(Shift.Action.SWING, Vector3(forward.x, 0, forward.z))
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if creator != null and creator.visible and event.is_action_pressed("ui_cancel"):
+		_close_creator()
+		get_viewport().set_input_as_handled()
+
+
 func _lab_key(key: Key) -> bool:
 	if key == KEY_0 or key == KEY_KP_0:
 		shift.lab_clear()
@@ -272,6 +341,8 @@ func _lab_key(key: Key) -> bool:
 
 
 func _set_menu(open: bool) -> void:
+	if creator:
+		creator.hide()
 	menu.visible = open
 	connect_options.visible = mode == Mode.MENU and not lab_scene
 	leave.visible = mode != Mode.MENU
@@ -279,6 +350,35 @@ func _set_menu(open: bool) -> void:
 	reticle.visible = not open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+func _open_creator(destination: int) -> void:
+	if mode != Mode.MENU or creator == null:
+		return
+	if destination == Mode.CLIENT and address.text.strip_edges().is_empty():
+		status.text = "Enter the host address first."
+		return
+	next_after_creator = destination
+	menu.hide()
+	var caption := "Done"
+	if destination == Mode.HOST:
+		caption = "Host as this character"
+	elif destination == Mode.CLIENT:
+		caption = "Join as this character"
+	creator.open(caption)
+
+
+func _close_creator() -> void:
+	_set_menu(true)
+
+
+func _confirm_creator() -> void:
+	_close_creator()
+	match next_after_creator:
+		Mode.HOST:
+			host_game()
+		Mode.CLIENT:
+			join_game(address.text)
 
 
 func _build_menu() -> void:
@@ -315,19 +415,25 @@ func _build_menu() -> void:
 	connect_options = VBoxContainer.new()
 	connect_options.add_theme_constant_override("separation", 8)
 	column.add_child(connect_options)
-	_add_button(connect_options, "Host kitchen", host_game)
+	_add_button(connect_options, "Host kitchen", _open_creator.bind(Mode.HOST))
 	address = LineEdit.new()
 	address.text = "127.0.0.1"
 	address.placeholder_text = "Host address"
 	connect_options.add_child(address)
-	address.text_submitted.connect(join_game)
-	_add_button(connect_options, "Join kitchen", func() -> void: join_game(address.text))
+	address.text_submitted.connect(func(_host: String) -> void: _open_creator(Mode.CLIENT))
+	_add_button(connect_options, "Join kitchen", _open_creator.bind(Mode.CLIENT))
+	_add_button(connect_options, "Customize character", _open_creator.bind(Mode.MENU))
 	_add_button(connect_options, "Mutation Lab · solo practice", get_tree().change_scene_to_file.bind("res://game/lab.tscn"))
 	if lab_scene:
 		_add_button(column, "Resume lab", _set_menu.bind(false))
 		leave = _add_button(column, "Back to title", get_tree().change_scene_to_file.bind("res://game/main.tscn"))
 	else:
 		leave = _add_button(column, "Leave kitchen", _reset.bind("Ready to host or join."))
+		creator = CrewCreator.new()
+		screen.add_child(creator)
+		creator.build(profile_store)
+		creator.dismissed.connect(_close_creator)
+		creator.confirmed.connect(_confirm_creator)
 	_add_button(column, "Quit", get_tree().quit)
 	hud = Label.new()
 	hud.position = Vector2(16, 14)

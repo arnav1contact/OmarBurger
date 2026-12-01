@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Crew wardrobe and named presets
+
+- **Changed:** Host and Join open a character creator with a live 3D preview, shirt/pants/skin colors, six accessory options, and three named local presets. The selected name appears in the lobby and over the character in the kitchen.
+- **Verified:** `crew_smoke.gd` saved and reloaded all three slots, exercised host/join confirmation, and checked both avatars and names across two separate local processes. Run with `-- host <temporary.cfg>` and `-- join <different-temporary.cfg>`. Checked the wardrobe in the Windows renderer. The movement, full-shift, and lab smoke tests also passed.
+- **Next:** Have two players on separate machines try the wardrobe and a full night shift together.
+
 ### 2026-11-30 — Invincible lab playtest
 
 - **Changed:** Mutation Lab now displays unlimited health. Mutants still chase, animate, and register bites, but the player keeps their health, held food, and position. Regular shifts still apply damage and respawn penalties.
