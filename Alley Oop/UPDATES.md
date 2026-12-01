@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — First ingredient catalog and topped orders
+
+- **Changed:** Added named, textured food props for Ground Beef, Omar's Mystery Meat, buns, Moldy Cheese, Arch's Vodka, Dill Pickles, and Shredded Lettuce. The vodka comes in a clear bottle with blue lettering. Players can stack toppings on a burger and fill a rotating special for an extra $5. Moldy Cheese and vodka can turn a burger into a mutant.
+- **Verified:** Two local processes ran a full shift and checked topping replication, duplicate prevention, the special payout, and the next special. The Windows lab run verified vodka as a topping, Slopwich from Moldy Cheese, and rendered the new props and placards.
+- **Next:** Play a shift with friends and tune the risk and profit of each ingredient. Use the catalog when expanding orders and ingredient availability.
+
 ### 2026-11-30 — Independent wardrobe palettes
 
 - **Changed:** Added arrow controls for eight shirts, six pants styles including Will, and eight skin tones. Any combination can be saved in each named slot. Added blue-and-gold Aviators, Booger, and a yellow-and-blue Propeller Cap with spinning white blades. Redrew the Will stain with wet-looking edges.

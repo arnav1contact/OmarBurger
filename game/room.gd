@@ -179,9 +179,11 @@ func _physics_process(delta: float) -> void:
 	shift.update_visuals(delta, mode == Mode.CLIENT)
 	for id in players:
 		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
-		if shown_items.get(id, -1) != item:
-			shown_items[id] = item
-			players[id].show_held(shift.held_model(item))
+		var mask: int = shift.toppings.get(id, 0)
+		var look := Vector2i(item, mask)
+		if shown_items.get(id, Vector2i(-1, 0)) != look:
+			shown_items[id] = look
+			players[id].show_held(shift.held_model(item, mask))
 	if local:
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
 		header += "  ·  %s" % local.profile.name

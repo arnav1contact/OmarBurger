@@ -7,8 +7,9 @@ A first-person Windows co-op comedy-horror game for up to eight players. Run a q
 Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
 
 1. Click **Host kitchen**. Friends enter the host's LAN address and choose **Join kitchen**. For two copies on the same PC, use `127.0.0.1`. Pick a character in the wardrobe and confirm to enter. The host presses **R** once everyone is in. Solo hosting works for practice.
-2. Walk with **WASD** and look with the mouse. **F** toggles your flashlight. Press **E** near a labeled station to buy a patty, put it on the grill, and pick it back up when it says **READY**. Press **E** at **BUNS** and then at the **ORDER WINDOW**. **Q** tosses the item in your hand.
-3. Fill the shared till before the three-minute timer ends. Mystery meat is cheaper and pays more, but the first mystery burger grows legs. Aim and **left-click** to swing the spatula. Getting chomped costs the crew money. The host can press **R** after a win or loss to try again. **Esc** opens the menu.
+2. Walk with **WASD** and look with the mouse. **F** toggles your flashlight. Press **E** near Ground Beef or Omar's Mystery Meat to buy a patty. Place it on the grill and collect it when it says **READY**. Press **E** at **BUNS** to finish the base burger. **Q** tosses the item in your hand.
+3. Serve the burger at the **ORDER WINDOW**, or take it to the side bench first and press **E** to add toppings. Each topping can go on a burger once. The HUD shows the current special. Serving a burger with its topping pays an extra **$5** and reveals the next special.
+4. Fill the shared till before the three-minute timer ends. Mystery meat, Moldy Cheese, and Arch's Vodka can turn a burger into a mutant. Dill Pickles and Shredded Lettuce are safe extras. Aim and **left-click** to swing the spatula. The host can press **R** after a win or loss to try again. **Esc** opens the menu.
 
 This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a packaged Windows download are future milestones.
 
@@ -40,7 +41,7 @@ godot --headless --path . --script res://tests/room_smoke.gd -- host
 godot --headless --path . --script res://tests/room_smoke.gd -- join
 ```
 
-Use `shift_smoke.gd` in place of `room_smoke.gd` to test the full shift with the same host/join commands. Run only one pair at a time so the hosts don't compete for the same port.
+Use `shift_smoke.gd` in place of `room_smoke.gd` to test the full shift, including topping sync, duplicate protection, and special payouts. Run only one pair at a time so the hosts don't compete for the same port.
 
 Run `godot --headless --path . --script res://tests/lab_smoke.gd` to check the lab, all four specimens, and return to title.
 

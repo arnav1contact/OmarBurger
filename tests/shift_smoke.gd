@@ -2,6 +2,8 @@ extends SceneTree
 
 const Room = preload("res://game/main.tscn")
 const Shift = preload("res://game/shift.gd")
+const Ingredients = preload("res://game/ingredients.gd")
+const PICKLES := 1 << Ingredients.Kind.PICKLES
 
 
 func _initialize() -> void:
@@ -60,8 +62,17 @@ func _host(room) -> bool:
 			return false
 		await _use(room, Shift.Station.GRILL)
 		await _use(room, Shift.Station.BUNS)
+		if count == 0:
+			var cash_before: int = room.shift.cash
+			await _use(room, Shift.Station.PICKLES)
+			await _use(room, Shift.Station.PICKLES)
+			if not _expect(room.shift.toppings.get(1, 0) == PICKLES and room.shift.cash == cash_before - 2,
+					"pickles were added and charged once"):
+				return false
+			await create_timer(0.20).timeout
 		await _use(room, Shift.Station.WINDOW)
-	if not _expect(room.shift.served == 4 and room.shift.cash == 85 and room.shift.phase == Shift.Phase.WON, "four orders won the shift"):
+	if not _expect(room.shift.served == 4 and room.shift.cash == 91 and room.shift.phase == Shift.Phase.WON
+			and room.shift.toppings.is_empty() and room.shift.special_index == 1, "four orders and one special won the shift"):
 		return false
 	await create_timer(0.35).timeout
 	room.request_action(Shift.Action.START)
@@ -88,9 +99,12 @@ func _client(room) -> bool:
 		room.request_action(Shift.Action.USE)
 	if not await _wait(func(): return room.shift.enemy != null, "mutant replicated"):
 		return false
+	if not await _wait(func(): return room.shift.toppings.get(1, 0) == PICKLES, "topping replicated on the host's burger", 1500):
+		return false
 	if not await _wait(func(): return room.shift.phase == Shift.Phase.WON, "win replicated", 1500):
 		return false
-	if not _expect(room.shift.served == 4 and room.shift.cash == 85 and room.shift.enemy == null, "orders, cash and enemy cleanup replicated"):
+	if not _expect(room.shift.served == 4 and room.shift.cash == 91 and room.shift.enemy == null and room.shift.special_index == 1,
+			"orders, special, cash and enemy cleanup replicated"):
 		return false
 	if not await _wait(func(): return room.shift.phase == Shift.Phase.LOST, "loss replicated"):
 		return false
@@ -110,6 +124,8 @@ func _warp(room, id: int, station: int) -> void:
 	var offset := Vector3(0, 0.02, 0.91)
 	if station in [Shift.Station.STOCK, Shift.Station.MYSTERY]:
 		offset = Vector3(0.88, 0.02, 0)
+	elif station >= Shift.Station.CHEESE:
+		offset = Vector3(-0.88, 0.02, 0)
 	room.players[id].position = point + offset
 	room.players[id].velocity = Vector3.ZERO
 

@@ -2,12 +2,13 @@ extends Node3D
 
 const Mutant = preload("res://game/mutant.gd")
 const Props = preload("res://game/props.gd")
+const Ingredients = preload("res://game/ingredients.gd")
 const DURATION := 180.0
 const COOK_TIME := 3.0
 const BURN_TIME := 12.0
 const INTERACT_RANGE := 1.45
-const MYSTERY_COST := 2
-const CLASSIC_COST := 5
+const MYSTERY_COST := Ingredients.CATALOG[Ingredients.Kind.MYSTERY_MEAT]["cost"]
+const CLASSIC_COST := Ingredients.CATALOG[Ingredients.Kind.BEEF]["cost"]
 const CLASSIC_PAY := 19
 const MYSTERY_PAY := 32
 const MAX_HEALTH := 3
@@ -15,12 +16,13 @@ const MAX_HEALTH := 3
 enum Phase { READY, OPEN, WON, LOST }
 enum Action { USE, DISCARD, SWING, START }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
-enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW }
+enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE }
 
-const NAMES := ["empty hands", "raw beef", "raw mystery meat", "cooked beef", "cooked mystery meat", "classic burger", "mystery burger"]
+const NAMES := ["empty hands", "Raw Ground Beef", "Raw Omar's Mystery Meat", "Grilled Ground Beef", "Grilled Omar's Mystery Meat", "Classic Burger", "Mystery Burger"]
 const STATIONS := [Vector3(-4.9, 0, -3.65), Vector3(-4.9, 0, -2.0), Vector3(0, 0, -4.4),
-	Vector3(4.8, 0, -3.65), Vector3(0, 0, -1.0)]
-const STATION_NAMES := ["BEEF  $5", "MYSTERY  $2", "GRILL", "BUNS", "ORDER WINDOW"]
+	Vector3(4.8, 0, -3.65), Vector3(0, 0, -1.0), Vector3(5.43, 0, -1.35), Vector3(5.43, 0, 0.45),
+	Vector3(5.43, 0, 2.25), Vector3(5.43, 0, 4.05)]
+const STATION_NAMES := ["Ground Beef  $5", "Omar's Mystery Meat  $2", "Grill", "Buns", "Order Window"]
 const MUTANT_SPAWN := Vector3(4.23, 0, -2.4)
 const LAB_SPAWN := Vector3(0, 0, 1.25)
 
@@ -31,8 +33,11 @@ var cash := 0
 var target_cash := 0
 var served := 0
 var mutants := 0
+var special_index := 0
+var mutation_rng := RandomNumberGenerator.new()
 var message := "Press R to open the kitchen when your crew is ready."
 var hands: Dictionary = {}
+var toppings: Dictionary = {}
 var health: Dictionary = {}
 var swings: Dictionary = {}
 var grill: Array[Dictionary] = []
@@ -45,15 +50,18 @@ var grill_looks: Array[int] = [-1, -1]
 
 
 func _ready() -> void:
+	mutation_rng.randomize()
 	for station in range(STATIONS.size()):
 		var point: Vector3 = STATIONS[station]
 		var sign_board := Label3D.new()
-		sign_board.text = STATION_NAMES[station]
+		sign_board.text = station_name(station).to_upper()
 		sign_board.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign_board.font_size = 44
-		sign_board.pixel_size = 0.005
+		sign_board.pixel_size = 0.004 if station >= Station.CHEESE or station == Station.MYSTERY else 0.005
 		sign_board.modulate = Color("fff0b9")
 		sign_board.position = point + Vector3.UP * (1.83 if station == Station.GRILL else 1.49)
+		if station >= Station.CHEESE:
+			_ingredient_sign(sign_board, point, Ingredients.TOPPINGS[station - Station.CHEESE])
 		if station == Station.WINDOW:
 			sign_board.position.x -= 0.32
 		add_child(sign_board)
@@ -62,10 +70,16 @@ func _ready() -> void:
 		match station:
 			Station.STOCK:
 				_place_crate(point, Color("aa583e"))
+				_show_ingredient(point, Ingredients.Kind.BEEF)
 			Station.MYSTERY:
 				_place_crate(point, Color("81925b"))
+				_show_ingredient(point, Ingredients.Kind.MYSTERY_MEAT)
 			Station.BUNS:
 				_place_crate(point, Color("bc8448"))
+				_show_display(point, Props.bun())
+			Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
+				_place_crate(point, Color("68615b"))
+				_show_ingredient(point, Ingredients.TOPPINGS[station - Station.CHEESE])
 
 
 func reset() -> void:
@@ -75,8 +89,10 @@ func reset() -> void:
 	target_cash = 0
 	served = 0
 	mutants = 0
+	special_index = 0
 	grill.clear()
 	hands.clear()
+	toppings.clear()
 	health.clear()
 	swings.clear()
 	_clear_enemy()
@@ -90,6 +106,7 @@ func add_player(id: int) -> void:
 
 func remove_player(id: int) -> void:
 	hands.erase(id)
+	toppings.erase(id)
 	health.erase(id)
 	swings.erase(id)
 
@@ -101,7 +118,7 @@ func _start(players: Dictionary) -> void:
 	target_cash = 54 + 12 * players.size()
 	for id in players:
 		add_player(id)
-	message = "Doors open! Grab a patty, grill it, add a bun, then serve at the window."
+	message = "Grill a patty, add a bun, then add toppings or serve at the window."
 	if sandbox:
 		cash = 999
 		message = "Choose a specimen or practice at any kitchen station."
@@ -120,7 +137,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary) -> void:
 			_interact(id, nearby_station(player.position))
 		Action.DISCARD:
 			if hands[id] != Item.EMPTY:
-				hands[id] = Item.EMPTY
+				_empty_hands(id)
 				message = "Ingredient tossed."
 		Action.SWING:
 			_swing(id, player.position, aim)
@@ -135,6 +152,13 @@ func nearby_station(point: Vector3) -> int:
 			distance = gap
 			nearest = station
 	return nearest
+
+
+func station_name(station: int) -> String:
+	if station < Station.CHEESE:
+		return STATION_NAMES[station]
+	var ingredient: Dictionary = Ingredients.CATALOG[Ingredients.TOPPINGS[station - Station.CHEESE]]
+	return "%s  $%d%s" % [ingredient.name, ingredient.cost, "  ·  RISKY" if ingredient.risk > 0.0 else ""]
 
 
 func _interact(id: int, station: int) -> void:
@@ -163,20 +187,57 @@ func _interact(id: int, station: int) -> void:
 				message = "Bring a cooked patty here to add a bun."
 		Station.WINDOW:
 			if held in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
-				var payout := CLASSIC_PAY if held == Item.CLASSIC_BURGER else MYSTERY_PAY
-				hands[id] = Item.EMPTY
+				var mask: int = toppings.get(id, 0)
+				var payout := (CLASSIC_PAY if held == Item.CLASSIC_BURGER else MYSTERY_PAY) + Ingredients.topping_value(mask)
+				var matched := bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
+				if matched:
+					payout += Ingredients.SPECIAL_BONUS
+					special_index = (special_index + 1) % Ingredients.SPECIALS.size()
+				_empty_hands(id)
 				if not sandbox:
 					cash += payout
 				served += 1
-				message = "Order served. The till gains $%d." % payout
+				message = ("Special served!" if matched else "Order served.") + (" Practice payout: $%d." if sandbox else " The till gains $%d.") % payout
 			else:
 				message = "The customer is waiting for a finished burger."
+		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
+			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE])
+
+
+func _add_topping(id: int, held: int, kind: int) -> void:
+	var ingredient: Dictionary = Ingredients.CATALOG[kind]
+	var mask: int = toppings.get(id, 0)
+	var bit := Ingredients.flag(kind)
+	if held not in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
+		message = "Bring a burger with a bun to add %s." % ingredient.name
+		return
+	if mask & bit:
+		message = "This burger already has %s." % ingredient.name
+		return
+	if not sandbox and cash < ingredient.cost:
+		message = "The till can't cover %s." % ingredient.name
+		return
+	if not sandbox:
+		cash -= ingredient.cost
+	if enemy == null and ingredient.risk > 0.0 and mutation_rng.randf() < ingredient.risk:
+		_empty_hands(id)
+		mutants += 1
+		_release_mutant(MUTANT_SPAWN, ingredient.mutant)
+		message = "%s made a %s!" % [ingredient.name, Mutant.NAMES[ingredient.mutant]]
+		return
+	toppings[id] = mask | bit
+	message = "%s added. Stack another topping or serve it." % ingredient.name
+
+
+func _empty_hands(id: int) -> void:
+	hands[id] = Item.EMPTY
+	toppings.erase(id)
 
 
 func _use_grill(id: int, held: int) -> void:
 	if held in [Item.CLASSIC_RAW, Item.MYSTERY_RAW] and grill.size() < 2:
 		grill.append({"item": held, "time": 0.0})
-		hands[id] = Item.EMPTY
+		_empty_hands(id)
 		message = "Patty on the grill. Come back when it says READY."
 	elif held == Item.EMPTY:
 		for index in range(grill.size()):
@@ -196,8 +257,8 @@ func _use_grill(id: int, held: int) -> void:
 
 func _assemble_mystery(id: int) -> void:
 	# Make the first experiment show the hook. Later experiments risk a 1-in-3 mutation.
-	if enemy == null and (mutants == 0 or randf() < 1.0 / 3.0):
-		hands[id] = Item.EMPTY
+	if enemy == null and (mutants == 0 or mutation_rng.randf() < 1.0 / 3.0):
+		_empty_hands(id)
 		var kind := mutants % Mutant.NAMES.size()
 		mutants += 1
 		_release_mutant(MUTANT_SPAWN, kind)
@@ -272,7 +333,7 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 			return
 		health[closest] -= 1
 		if health[closest] <= 0:
-			hands[closest] = Item.EMPTY
+			_empty_hands(closest)
 			health[closest] = MAX_HEALTH
 			cash = maxi(0, cash - 8)
 			respawn.call(closest)
@@ -301,7 +362,7 @@ func _finish(outcome: int, text: String) -> void:
 
 func snapshot() -> Dictionary:
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
-		"message": message, "hands": hands, "health": health, "grill": grill,
+		"message": message, "hands": hands, "health": health, "grill": grill, "toppings": toppings, "special": special_index,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "hurt": enemy.hurt_pose if enemy != null else 0.0}
@@ -315,6 +376,8 @@ func receive(state: Dictionary) -> void:
 	served = state.served
 	message = state.message
 	hands = state.hands
+	toppings = state.toppings
+	special_index = state.special
 	health = state.health
 	grill.assign(state.grill)
 	if state.enemy == null:
@@ -361,12 +424,12 @@ func update_visuals(delta: float, remote: bool) -> void:
 	grill_sign.text = "GRILL   %s / %s" % [slots[0], slots[1]]
 
 
-func held_model(item: int) -> Node3D:
+func held_model(item: int, mask: int) -> Node3D:
 	if item == Item.EMPTY:
 		return Props.spatula()
 	return Props.food(item in [Item.CLASSIC_RAW, Item.MYSTERY_RAW],
 		item in [Item.MYSTERY_RAW, Item.MYSTERY_COOKED, Item.MYSTERY_BURGER],
-		item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER])
+		item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER], false, mask)
 
 
 func briefing(id: int, point: Vector3) -> String:
@@ -375,13 +438,18 @@ func briefing(id: int, point: Vector3) -> String:
 		return "%s\n%s\nWASD + mouse   ·   Esc menu" % [message, hint]
 	var seconds := ceili(remaining)
 	var station := nearby_station(point)
-	var prompt := "E interact" if station == Station.NONE else "E  %s" % STATION_NAMES[station]
+	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
+	var holding: String = NAMES[hands.get(id, Item.EMPTY)]
+	var extras := Ingredients.topping_names(toppings.get(id, 0))
+	if not extras.is_empty():
+		holding += "\nToppings: " + extras
 	if sandbox:
 		return "1 McSkitter   2 Jawbreaker   3 Slopwich   4 Bunshee   ·   0 Clear\nHealth ∞   ·   Holding: %s   ·   %s\nLMB Swing   ·   F Flashlight   ·   R Reset   ·   Esc Menu\n%s" % [
-			NAMES[hands.get(id, Item.EMPTY)], prompt, message]
-	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nToday's orders: Classic $%d  /  Mystery $%d\nHolding: %s   ·   %s   ·   Q toss   ·   LMB spatula\n%s" % [
+			holding, prompt, message]
+	var special: String = Ingredients.CATALOG[Ingredients.SPECIALS[special_index]].name
+	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB spatula\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
-		NAMES[hands.get(id, Item.EMPTY)], prompt, message]
+		special, Ingredients.SPECIAL_BONUS, holding, prompt, message]
 
 
 func lab_spawn(kind: int) -> void:
@@ -427,3 +495,35 @@ func _place_crate(point: Vector3, tint: Color) -> void:
 	visual.material_override = material
 	visual.position = point + Vector3.UP * 0.42
 	add_child(visual)
+
+
+func _show_ingredient(point: Vector3, kind: int) -> void:
+	var model := Props.ingredient(kind)
+	if kind == Ingredients.Kind.VODKA:
+		model.rotation.y = -PI * 0.5
+	_show_display(point, model)
+
+
+func _show_display(point: Vector3, model: Node3D) -> void:
+	model.position = point + Vector3.UP * 0.83
+	model.scale *= 1.34
+	add_child(model)
+
+
+func _ingredient_sign(label: Label3D, point: Vector3, kind: int) -> void:
+	var ingredient: Dictionary = Ingredients.CATALOG[kind]
+	var marker := MeshInstance3D.new()
+	var board := BoxMesh.new()
+	board.size = Vector3(0.04, 0.27, 0.88)
+	marker.mesh = board
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("30252e")
+	marker.material_override = material
+	marker.position = point + Vector3(-0.392, 0.62, 0)
+	add_child(marker)
+	label.position = point + Vector3(-0.415, 0.62, 0)
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	label.rotation.y = -PI * 0.5
+	label.pixel_size = 0.00225
+	label.outline_size = 3
+	label.text = "%s\n$%d%s" % [ingredient.name, ingredient.cost, "  /  RISKY" if ingredient.risk > 0.0 else ""]

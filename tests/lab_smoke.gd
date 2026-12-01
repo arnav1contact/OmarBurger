@@ -2,6 +2,7 @@ extends SceneTree
 
 const Shift = preload("res://game/shift.gd")
 const Mutant = preload("res://game/mutant.gd")
+const Ingredients = preload("res://game/ingredients.gd")
 
 
 func _initialize() -> void:
@@ -64,11 +65,44 @@ func _run() -> void:
 	if not _expect(lab.shift.hands[1] == Shift.Item.CLASSIC_RAW and lab.shift.cash == 999
 			and lab.shift.remaining == Shift.DURATION, "stations worked without a cost or timer"):
 		return
+	var vodka: Vector3 = Shift.STATIONS[Shift.Station.VODKA]
+	var cook = lab.players[1]
+	cook.position = vodka + Vector3(-0.74, 0.02, 0)
+	if not capture_dir.is_empty():
+		lab.hud.hide()
+		lab.reticle.hide()
+		cook.hand_prop.hide()
+		var camera := Camera3D.new()
+		lab.add_child(camera)
+		camera.position = vodka + Vector3(-0.74, 1.55, 0)
+		camera.look_at(vodka + Vector3.UP * 1.10)
+		camera.make_current()
+		await _capture(capture_dir.path_join("arch-vodka.png"))
+		camera.position = Vector3(2.40, 1.55, 1.35)
+		camera.look_at(Vector3(5.43, 0.86, 1.35))
+		await _capture(capture_dir.path_join("ingredient-bench.png"))
+		camera.queue_free()
+	lab.shift.hands[1] = Shift.Item.CLASSIC_BURGER
+	lab.shift.mutation_rng.seed = _seed_for(Ingredients.Kind.VODKA, false)
+	_press(KEY_E)
+	await physics_frame
+	await physics_frame
+	if not _expect(lab.shift.toppings.get(1, 0) == Ingredients.flag(Ingredients.Kind.VODKA) and lab.shift.cash == 999,
+			"Arch's Vodka worked as a free practice topping"):
+		return
+	cook.position = Shift.STATIONS[Shift.Station.CHEESE] + Vector3(-0.85, 0.02, 0)
+	lab.shift.mutation_rng.seed = _seed_for(Ingredients.Kind.MOLDY_CHEESE, true)
+	_press(KEY_E)
+	await physics_frame
+	await physics_frame
+	if not _expect(lab.shift.enemy != null and lab.shift.enemy.kind == Mutant.Kind.SLOPWICH
+			and lab.shift.hands[1] == Shift.Item.EMPTY and not lab.shift.toppings.has(1), "Moldy Cheese produced Slopwich and consumed the whole burger"):
+		return
 	await _load_room("res://game/main.tscn")
 	if not _expect(not current_scene.lab_scene and current_scene.players.is_empty()
 			and current_scene.shift.phase == Shift.Phase.READY, "leaving the lab returned to a clean title screen"):
 		return
-	print("PASS: offline lab, all four specimens attacked without damage, free practice, and return to title.")
+	print("PASS: offline lab, four harmless specimens, vodka topping, cheese mutation, and return to title.")
 	quit()
 
 
@@ -78,7 +112,17 @@ func _load_room(path: String) -> void:
 	await physics_frame
 
 
+func _seed_for(kind: int, mutates: bool) -> int:
+	var sample := RandomNumberGenerator.new()
+	for seed in range(100):
+		sample.seed = seed
+		if (sample.randf() < Ingredients.CATALOG[kind].risk) == mutates:
+			return seed
+	return -1
+
+
 func _capture(path: String) -> void:
+	await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.save_png(path) != OK:

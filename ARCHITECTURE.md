@@ -8,6 +8,8 @@ Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main
 
 Clients send movement intent and reliable action requests. The host checks station range and held items, owns grill slots and cash, and runs mutations, damage, and shift outcomes. It broadcasts player positions and the small shift state at 20 Hz. Clients interpolate positions. The host removes player state on disconnect. Each shift starts with fresh hands, health, and finances.
 
+`game/ingredients.gd` lists ingredient names, prices, topping payouts, and mutation odds. Finished burgers carry a compact topping mask per player. The host rejects duplicate toppings, charges the till, decides any mutation, and advances the special after a matching burger is served. `game/props.gd` caches procedural food textures and builds the same ingredient models for the stations, grill, and player hands.
+
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
 
 `game/crew_creator.gd` edits three named presets stored by `game/crew_profiles.gd` in `user://crew_presets.cfg`. `game/crew_avatar.gd` builds the same model for the preview and gameplay. The client submits its selected preset on connect. The host validates and distributes the small appearance roster via reliable RPCs outside the movement snapshots.
