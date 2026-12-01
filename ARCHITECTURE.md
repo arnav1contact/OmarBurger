@@ -8,6 +8,8 @@ Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main
 
 Clients send movement intent and reliable action requests. The host checks station range and held items, owns grill slots and cash, and runs mutations, damage, and shift outcomes. It broadcasts player positions and the small shift state at 20 Hz. Clients interpolate positions. The host removes player state on disconnect. Each shift starts with fresh hands, health, and finances.
 
+`game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
+
 ## Persistence and voice
 
 Use a versioned local host save between shifts. Each player stores their own settings and cosmetic choices locally. Plan voice alongside transport, with distance attenuation, push-to-talk, and individual mute. Test voice on two separate machines while gameplay is running. Use an existing capture and codec solution after confirming compatibility.

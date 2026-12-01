@@ -2,12 +2,14 @@ extends Node3D
 
 const Player = preload("res://game/player.gd")
 const Shift = preload("res://game/shift.gd")
+const ShackDecor = preload("res://game/shack_decor.gd")
 const PORT := 26042
 const CAPACITY := 8
 const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
 	Color("ec83bb"), Color("80b46d"), Color("e18c57"), Color("a78aca")]
 
 enum Mode { MENU, HOST, CLIENT }
+@export var lab_scene := false
 var mode := Mode.MENU
 var players: Dictionary = {}
 var intents: Dictionary = {}
@@ -28,7 +30,7 @@ var shift: Shift
 
 func _ready() -> void:
 	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
-		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R}
+		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -37,8 +39,12 @@ func _ready() -> void:
 			InputMap.action_add_event(action, key)
 	_build_room()
 	shift = Shift.new()
+	shift.sandbox = lab_scene
 	add_child(shift)
 	_build_menu()
+	if lab_scene:
+		_open_lab()
+		return
 	multiplayer.peer_connected.connect(_peer_joined)
 	multiplayer.peer_disconnected.connect(_peer_left)
 	multiplayer.connection_failed.connect(_reset.bind("Could not connect to the host."))
@@ -46,7 +52,7 @@ func _ready() -> void:
 
 
 func host_game() -> void:
-	if mode != Mode.MENU:
+	if mode != Mode.MENU or lab_scene:
 		return
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(PORT, CAPACITY - 1)
@@ -60,7 +66,7 @@ func host_game() -> void:
 
 
 func join_game(host: String) -> void:
-	if mode != Mode.MENU or host.strip_edges().is_empty():
+	if mode != Mode.MENU or lab_scene or host.strip_edges().is_empty():
 		return
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client(host.strip_edges(), PORT) != OK:
@@ -70,6 +76,13 @@ func join_game(host: String) -> void:
 	multiplayer.multiplayer_peer = peer
 	status.text = "Connecting…"
 	_set_menu(true)
+
+
+func _open_lab() -> void:
+	mode = Mode.HOST
+	_spawn(1, Vector3(0, 0.02, 4.5))
+	shift.act(1, Shift.Action.START, Vector3.ZERO, players)
+	_set_menu(false)
 
 
 func _peer_joined(id: int) -> void:
@@ -124,7 +137,8 @@ func _physics_process(delta: float) -> void:
 			shown_items[id] = item
 			players[id].show_held(shift.held_model(item))
 	if local:
-		hud.text = "%d / %d crew\n%s" % [players.size(), CAPACITY, shift.briefing(local_id, local.position)]
+		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
+		hud.text = "%s\n%s" % [header, shift.briefing(local_id, local.position)]
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -228,7 +242,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and not menu.visible:
 		local.look(event.relative)
 	elif not menu.visible:
-		if event.is_action_pressed("use"):
+		if lab_scene and event is InputEventKey and event.pressed and not event.echo and _lab_key(event.physical_keycode):
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("flashlight"):
+			local.toggle_flashlight()
+		elif event.is_action_pressed("use"):
 			request_action(Shift.Action.USE)
 		elif event.is_action_pressed("discard"):
 			request_action(Shift.Action.DISCARD)
@@ -240,9 +258,22 @@ func _input(event: InputEvent) -> void:
 			request_action(Shift.Action.SWING, Vector3(forward.x, 0, forward.z))
 
 
+func _lab_key(key: Key) -> bool:
+	if key == KEY_0 or key == KEY_KP_0:
+		shift.lab_clear()
+		return true
+	if key >= KEY_1 and key <= KEY_4:
+		shift.lab_spawn(key - KEY_1)
+		return true
+	if key >= KEY_KP_1 and key <= KEY_KP_4:
+		shift.lab_spawn(key - KEY_KP_1)
+		return true
+	return false
+
+
 func _set_menu(open: bool) -> void:
 	menu.visible = open
-	connect_options.visible = mode == Mode.MENU
+	connect_options.visible = mode == Mode.MENU and not lab_scene
 	leave.visible = mode != Mode.MENU
 	hud.visible = not open
 	reticle.visible = not open
@@ -254,9 +285,9 @@ func _build_menu() -> void:
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	var screen := CenterContainer.new()
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu = PanelContainer.new()
 	menu.custom_minimum_size.x = 430
 	var style := StyleBoxFlat.new()
@@ -274,12 +305,12 @@ func _build_menu() -> void:
 	column.add_theme_constant_override("separation", 10)
 	menu.add_child(column)
 	var title := Label.new()
-	title.text = "MURDER AT OMAR'S BURGER"
+	title.text = "MUTATION LAB" if lab_scene else "OMAR'S BURGER SHACK"
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color("ffcf91"))
 	column.add_child(title)
 	status = Label.new()
-	status.text = "First playable shift · UDP %d" % PORT
+	status.text = "Local free practice · 1–4 release a specimen" if lab_scene else "After midnight · Host or join the night crew"
 	column.add_child(status)
 	connect_options = VBoxContainer.new()
 	connect_options.add_theme_constant_override("separation", 8)
@@ -291,7 +322,12 @@ func _build_menu() -> void:
 	connect_options.add_child(address)
 	address.text_submitted.connect(join_game)
 	_add_button(connect_options, "Join kitchen", func() -> void: join_game(address.text))
-	leave = _add_button(column, "Leave kitchen", _reset.bind("Ready to host or join."))
+	_add_button(connect_options, "Mutation Lab · solo practice", get_tree().change_scene_to_file.bind("res://game/lab.tscn"))
+	if lab_scene:
+		_add_button(column, "Resume lab", _set_menu.bind(false))
+		leave = _add_button(column, "Back to title", get_tree().change_scene_to_file.bind("res://game/main.tscn"))
+	else:
+		leave = _add_button(column, "Leave kitchen", _reset.bind("Ready to host or join."))
 	_add_button(column, "Quit", get_tree().quit)
 	hud = Label.new()
 	hud.position = Vector2(16, 14)
@@ -324,45 +360,41 @@ func _build_room() -> void:
 	var room_environment := WorldEnvironment.new()
 	var lighting := Environment.new()
 	lighting.background_mode = Environment.BG_COLOR
-	lighting.background_color = Color("241718")
+	lighting.background_color = Color("101623")
 	lighting.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	lighting.ambient_light_color = Color("ffead7")
-	lighting.ambient_light_energy = 0.7
+	lighting.ambient_light_color = Color("b9d9e0") if lab_scene else Color("c2bbc9")
+	lighting.ambient_light_energy = 0.54 if lab_scene else 0.37
 	room_environment.environment = lighting
 	add_child(room_environment)
-	_box(Vector3(0, -0.12, 0), Vector3(14, 0.24, 12), Color("6d4140"))
+	_box(Vector3(0, -0.12, 0), Vector3(14, 0.24, 12), Color("181419"))
 	for x in range(14):
 		for z in range(12):
-			var tile_color := Color("c99e7e") if (x + z) % 2 == 0 else Color("674747")
+			var tile_color := Color("66263b") if (x + z) % 2 == 0 else Color("19181e")
 			_box(Vector3(x - 6.5, 0.005, z - 5.5), Vector3(0.987, 0.01, 0.987), tile_color, false)
-	var wall := Color("a86954")
-	_box(Vector3(0, 1.65, -6), Vector3(14, 3.3, 0.23), wall)
+	var wall := Color("404c49") if lab_scene else Color("48353d")
+	var barrier := _box(Vector3(0, 1.65, -6), Vector3(14, 3.3, 0.23), wall)
+	barrier.hide()
+	_box(Vector3(0, 0.57, -6), Vector3(14, 1.14, 0.23), wall, false)
+	_box(Vector3(0, 3.00, -6), Vector3(14, 0.60, 0.23), wall, false)
+	_box(Vector3(0, 1.95, -6), Vector3(7.06, 1.62, 0.23), wall, false)
+	for side in [-1, 1]:
+		_box(Vector3(side * 6.385, 1.95, -6), Vector3(1.23, 1.62, 0.23), wall, false)
 	_box(Vector3(0, 1.65, 6), Vector3(14, 3.3, 0.23), wall)
 	_box(Vector3(-7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
 	_box(Vector3(7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
-	_box(Vector3(0, 0.48, -1), Vector3(6.8, 0.96, 1.08), Color("8a2726"))
-	_box(Vector3(0, 1.0, -1), Vector3(7.0, 0.13, 1.23), Color("edb27b"))
+	_box(Vector3(0, 3.36, 0), Vector3(14, 0.13, 12), Color("29262c"), false)
+	_box(Vector3(0, 0.48, -1), Vector3(6.8, 0.96, 1.08), Color("58282e"))
+	_box(Vector3(0, 1.0, -1), Vector3(7.0, 0.13, 1.23), Color("a88673"))
 	var customer: Player = Player.new()
 	customer.setup(Vector3(0.84, 0.02, 0.05), Color("e7ac42"))
 	add_child(customer)
 	_box(Vector3(0, 0.51, -4.4), Vector3(4.4, 1.02, 1.1), Color("575356"))
 	for x in [-1.55, -0.52, 0.52, 1.55]:
 		_box(Vector3(x, 1.04, -4.4), Vector3(0.88, 0.045, 0.82), Color("262326"), false)
-	_box(Vector3(0, 2.44, -5.81), Vector3(6.6, 0.83, 0.1), Color("732f28"), false)
-	var sign_text := Label3D.new()
-	sign_text.position = Vector3(0, 2.44, -5.74)
-	sign_text.text = "OMAR'S BURGER  /  TEST KITCHEN"
-	sign_text.font_size = 84
-	sign_text.pixel_size = 0.0028
-	sign_text.modulate = Color("ffd69b")
-	add_child(sign_text)
-	for x in [-4, 0, 4]:
-		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(x, 3.15, 0)
-		lamp.light_color = Color("ffca91")
-		lamp.light_energy = 1.35
-		lamp.omni_range = 9.0
-		add_child(lamp)
+	_box(Vector3(0, 2.37, -5.81), Vector3(6.6, 1.15, 0.1), Color("402027"), false)
+	var decor := ShackDecor.new()
+	add_child(decor)
+	decor.dress(lab_scene)
 	lobby_camera = Camera3D.new()
 	lobby_camera.position = Vector3(5.5, 2.6, 4.5)
 	add_child(lobby_camera)
@@ -370,7 +402,7 @@ func _build_room() -> void:
 	lobby_camera.make_current()
 
 
-func _box(at: Vector3, size: Vector3, tint: Color, solid := true) -> void:
+func _box(at: Vector3, size: Vector3, tint: Color, solid := true) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var visual := MeshInstance3D.new()
@@ -389,3 +421,4 @@ func _box(at: Vector3, size: Vector3, tint: Color, solid := true) -> void:
 		collider.shape = shape
 		body.add_child(collider)
 		visual.add_child(body)
+	return visual

@@ -7,6 +7,7 @@ var target: Vector3
 var look_yaw := 0.0
 var look_pitch := 0.0
 var view: Camera3D
+var flashlight: SpotLight3D
 var hand_prop: Node3D
 var swing_tween: Tween
 
@@ -46,6 +47,17 @@ func enable_view() -> void:
 	view.fov = 82.0
 	add_child(view)
 	view.make_current()
+	flashlight = SpotLight3D.new()
+	flashlight.light_color = Color("ffe2b9")
+	flashlight.light_energy = 1.8
+	flashlight.spot_range = 14.0
+	flashlight.spot_angle = 28.0
+	flashlight.hide()
+	view.add_child(flashlight)
+
+
+func toggle_flashlight() -> void:
+	flashlight.visible = not flashlight.visible
 
 
 func look(relative: Vector2) -> void:

@@ -4,6 +4,13 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Night shift and Mutation Lab
+
+- **Changed:** Dressed Omar's Burger Shack for midnight with maroon-and-black tile, sky views through cracked windows, webs, stains, and a flashlight. Added four animated mutants and an offline lab that reuses the real stations and combat with free supplies and no timer.
+- **Verified:** The lab smoke test spawned all four specimens, observed each chase and bite, cleared them, used a station, and returned to a clean title screen. Reviewed in-engine Windows captures of the shack and every specimen. Two local Godot processes passed the existing movement and full-shift checks.
+- **Status:** The regular shift still has one active mutant at a time. Its first mutation releases McSkitter, and later mutations cycle the variants. Lab number keys only work in the offline practice scene.
+- **Next:** Try the new lighting and each variant with friends. Tune station readability and the chase behavior before adding more rooms or monsters.
+
 ### 2026-11-30 — First complete shift
 
 - **Changed:** Added a three-minute, restartable shift. Buy beef or mystery meat, share a two-slot grill, build burgers, serve orders, and hit a shared cash target. The first mystery burger turns into a mutant with chase, melee damage, and a cleanup reward. Cooks can respawn with a cash penalty.

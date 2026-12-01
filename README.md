@@ -7,10 +7,21 @@ A first-person Windows co-op comedy-horror game for up to eight players. Run a q
 Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
 
 1. Click **Host kitchen**. Friends choose **Join kitchen** and enter the host's LAN address. For two copies on the same PC, use `127.0.0.1`. The host presses **R** once everyone is in. Solo hosting works for practice.
-2. Walk with **WASD** and look with the mouse. Press **E** near a labeled station to buy a patty, put it on the grill, and pick it back up when it says **READY**. Press **E** at **BUNS** and then at the **ORDER WINDOW**. **Q** tosses the item in your hand.
+2. Walk with **WASD** and look with the mouse. **F** toggles your flashlight. Press **E** near a labeled station to buy a patty, put it on the grill, and pick it back up when it says **READY**. Press **E** at **BUNS** and then at the **ORDER WINDOW**. **Q** tosses the item in your hand.
 3. Fill the shared till before the three-minute timer ends. Mystery meat is cheaper and pays more, but the first mystery burger grows legs. Aim and **left-click** to swing the spatula. Getting chomped costs the crew money. The host can press **R** after a win or loss to try again. **Esc** opens the menu.
 
 This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a packaged Windows download are future milestones.
+
+## Mutation Lab
+
+Choose **Mutation Lab · solo practice** at the title screen to explore a separate practice kitchen. Stations work as normal, with free supplies and no shift timer. Release one live specimen at a time:
+
+- **1** McSkitter, an eight-legged burger with twitchy eyes.
+- **2** The Jawbreaker, a slow, toothy heavyweight.
+- **3** Slopwich, a green burger that oozes as it moves.
+- **4** The Bunshee, a fast, floating ghost burger.
+
+Aim and **left-click** to fight. **0** clears the specimen, **R** resets practice, and **Esc → Back to title** returns to the regular host/join menu. Spawns and progress stay inside the lab.
 
 ## Quick checks
 
@@ -22,6 +33,8 @@ godot --headless --path . --script res://tests/room_smoke.gd -- join
 ```
 
 Use `shift_smoke.gd` in place of `room_smoke.gd` to test the full shift with the same host/join commands. Run only one pair at a time so the hosts don't compete for the same port.
+
+Run `godot --headless --path . --script res://tests/lab_smoke.gd` to check the lab, all four specimens, and return to title.
 
 ## Contributing
 

@@ -22,7 +22,9 @@ const STATIONS := [Vector3(-4.9, 0, -3.65), Vector3(-4.9, 0, -2.0), Vector3(0, 0
 	Vector3(4.8, 0, -3.65), Vector3(0, 0, -1.0)]
 const STATION_NAMES := ["BEEF  $5", "MYSTERY  $2", "GRILL", "BUNS", "ORDER WINDOW"]
 const MUTANT_SPAWN := Vector3(4.23, 0, -2.4)
+const LAB_SPAWN := Vector3(0, 0, 1.25)
 
+var sandbox := false
 var phase := Phase.READY
 var remaining := DURATION
 var cash := 0
@@ -51,7 +53,9 @@ func _ready() -> void:
 		sign_board.font_size = 44
 		sign_board.pixel_size = 0.005
 		sign_board.modulate = Color("fff0b9")
-		sign_board.position = point + Vector3.UP * 1.49
+		sign_board.position = point + Vector3.UP * (1.83 if station == Station.GRILL else 1.49)
+		if station == Station.WINDOW:
+			sign_board.position.x -= 0.32
 		add_child(sign_board)
 		if station == Station.GRILL:
 			grill_sign = sign_board
@@ -98,12 +102,15 @@ func _start(players: Dictionary) -> void:
 	for id in players:
 		add_player(id)
 	message = "Doors open! Grab a patty, grill it, add a bun, then serve at the window."
+	if sandbox:
+		cash = 999
+		message = "Choose a specimen or practice at any kitchen station."
 
 
 func act(id: int, action: int, aim: Vector3, players: Dictionary) -> void:
 	if not players.has(id):
 		return
-	if action == Action.START and id == 1 and phase != Phase.OPEN:
+	if action == Action.START and id == 1 and (sandbox or phase != Phase.OPEN):
 		_start(players)
 	if phase != Phase.OPEN:
 		return
@@ -140,7 +147,8 @@ func _interact(id: int, station: int) -> void:
 			elif cash < cost:
 				message = "The till can't cover that patty."
 			else:
-				cash -= cost
+				if not sandbox:
+					cash -= cost
 				hands[id] = Item.CLASSIC_RAW if station == Station.STOCK else Item.MYSTERY_RAW
 				message = "Patty picked up. Take it to the grill."
 		Station.GRILL:
@@ -157,7 +165,8 @@ func _interact(id: int, station: int) -> void:
 			if held in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
 				var payout := CLASSIC_PAY if held == Item.CLASSIC_BURGER else MYSTERY_PAY
 				hands[id] = Item.EMPTY
-				cash += payout
+				if not sandbox:
+					cash += payout
 				served += 1
 				message = "Order served. The till gains $%d." % payout
 			else:
@@ -189,20 +198,20 @@ func _assemble_mystery(id: int) -> void:
 	# Make the first experiment show the hook. Later experiments risk a 1-in-3 mutation.
 	if enemy == null and (mutants == 0 or randf() < 1.0 / 3.0):
 		hands[id] = Item.EMPTY
+		var kind := mutants % Mutant.NAMES.size()
 		mutants += 1
-		enemy_health = 3
-		enemy_hit_wait = 1.0
-		_spawn_enemy(MUTANT_SPAWN)
-		message = "IT HAS LEGS! Aim and left-click to swing your spatula."
+		_release_mutant(MUTANT_SPAWN, kind)
+		message = "%s is loose! Aim and left-click to swing your spatula." % Mutant.NAMES[kind]
 	else:
 		hands[id] = Item.MYSTERY_BURGER
 		message = "Mystery burger ready. It's probably fine."
 
 
 func _swing(id: int, point: Vector3, aim: Vector3) -> void:
-	if not aim.is_finite() or remaining > float(swings.get(id, DURATION)):
+	var now := Time.get_ticks_msec()
+	if not aim.is_finite() or now < int(swings.get(id, 0)):
 		return
-	swings[id] = remaining - 0.42
+	swings[id] = now + 420
 	if enemy == null:
 		return
 	var offset := enemy.position - point
@@ -212,21 +221,27 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 		return
 	enemy_health -= 1
 	if enemy_health == 0:
+		var specimen: String = Mutant.NAMES[enemy.kind]
 		_clear_enemy()
-		cash += 7
-		message = "Mutant flattened. $7 cleanup bonus!"
+		if not sandbox:
+			cash += 7
+		message = "%s flattened." % specimen if sandbox else "%s flattened. $7 cleanup bonus!" % specimen
 	else:
-		message = "WHACK! The mutant has %d hits left." % enemy_health
+		enemy.hurt_pose = 0.22
+		message = "WHACK! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
 
 
 func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 	if phase != Phase.OPEN:
 		return
-	remaining = maxf(0.0, remaining - delta)
+	if not sandbox:
+		remaining = maxf(0.0, remaining - delta)
 	for slot in grill:
 		slot.time = minf(slot.time + delta, BURN_TIME)
 	if enemy != null:
 		_tick_enemy(delta, players, respawn)
+	if sandbox:
+		return
 	if cash >= target_cash:
 		_finish(Phase.WON, "SHIFT CLEARED! You served %d orders." % served)
 	elif remaining <= 0.0:
@@ -248,16 +263,18 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 	enemy_hit_wait -= delta
 	var target: Vector3 = players[closest].position
 	if distance > 0.85 or not _clear_path(enemy.position, target):
-		enemy.chase(target, 2.6)
+		enemy.chase(target, Mutant.SPEEDS[enemy.kind])
 	elif enemy_hit_wait <= 0.0:
-		enemy_hit_wait = 1.1
+		enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
+		enemy.bite_pose = 0.28
 		health[closest] -= 1
 		if health[closest] <= 0:
 			hands[closest] = Item.EMPTY
 			health[closest] = MAX_HEALTH
-			cash = maxi(0, cash - 8)
+			if not sandbox:
+				cash = maxi(0, cash - 8)
 			respawn.call(closest)
-			message = "A cook got chomped and clocked back in. The till lost $8."
+			message = "Chomped! You can run it again." if sandbox else "A cook got chomped and clocked back in. The till lost $8."
 		else:
 			message = "CHOMP! Someone just fed the burger."
 
@@ -284,7 +301,8 @@ func snapshot() -> Dictionary:
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"message": message, "hands": hands, "health": health, "grill": grill,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
-		"enemy_health": enemy_health}
+		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
+		"bite": enemy.bite_pose if enemy != null else 0.0, "hurt": enemy.hurt_pose if enemy != null else 0.0}
 
 
 func receive(state: Dictionary) -> void:
@@ -300,16 +318,21 @@ func receive(state: Dictionary) -> void:
 	if state.enemy == null:
 		_clear_enemy()
 	else:
-		if enemy == null:
-			_spawn_enemy(state.enemy)
+		if enemy == null or enemy.kind != state.kind:
+			_clear_enemy()
+			_spawn_enemy(state.enemy, state.kind)
 		enemy.snapshot_position = state.enemy
 		enemy.rotation.y = state.facing
+		enemy.bite_pose = state.bite
+		enemy.hurt_pose = state.hurt
 		enemy_health = state.enemy_health
 
 
 func update_visuals(delta: float, remote: bool) -> void:
-	if remote and enemy != null:
-		enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
+	if enemy != null:
+		if remote:
+			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
+		enemy.animate(delta)
 	var slots: Array[String] = []
 	for index in range(grill_models.size()):
 		var label := "free"
@@ -351,14 +374,37 @@ func briefing(id: int, point: Vector3) -> String:
 	var seconds := ceili(remaining)
 	var station := nearby_station(point)
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % STATION_NAMES[station]
+	if sandbox:
+		return "1 McSkitter   2 Jawbreaker   3 Slopwich   4 Bunshee   ·   0 Clear\nHealth %d/%d   ·   Holding: %s   ·   %s\nLMB Swing   ·   F Flashlight   ·   R Reset   ·   Esc Menu\n%s" % [
+			health.get(id, MAX_HEALTH), MAX_HEALTH, NAMES[hands.get(id, Item.EMPTY)], prompt, message]
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nToday's orders: Classic $%d  /  Mystery $%d\nHolding: %s   ·   %s   ·   Q toss   ·   LMB spatula\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		NAMES[hands.get(id, Item.EMPTY)], prompt, message]
 
 
-func _spawn_enemy(point: Vector3) -> void:
+func lab_spawn(kind: int) -> void:
+	if not sandbox or kind < 0 or kind >= Mutant.NAMES.size():
+		return
+	_release_mutant(LAB_SPAWN, kind)
+	message = "%s released. Aim and left-click when it gets close." % Mutant.NAMES[kind]
+
+
+func lab_clear() -> void:
+	if sandbox:
+		_clear_enemy()
+		message = "Specimen cleared. Choose another or practice cooking."
+
+
+func _release_mutant(point: Vector3, kind: int) -> void:
+	_clear_enemy()
+	_spawn_enemy(point, kind)
+	enemy_health = Mutant.HITS[kind]
+	enemy_hit_wait = 1.0
+
+
+func _spawn_enemy(point: Vector3, kind: int) -> void:
 	enemy = Mutant.new()
-	enemy.setup(point)
+	enemy.setup(point, kind)
 	add_child(enemy)
 
 
