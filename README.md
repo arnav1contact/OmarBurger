@@ -21,8 +21,6 @@ Choose **Customize character** from the title screen or open the wardrobe automa
 
 Presets are stored locally on your PC and the selected appearance is shared with the crew when you connect.
 
-**Will** sits alongside Blue, Beige, Gray, White, and Brown in the pants lineup. It is a dark navy dress-pants style with a soaked yellow stain. Older presets keep their names and move to the closest available colors, including Will where it was already selected. Use the same build as your friends when joining online.
-
 ## Mutation Lab
 
 Choose **Mutation Lab · solo practice** at the title screen to explore a separate practice kitchen. You have unlimited health, free supplies, and no shift timer. Mutants still chase and bite so you can practice combat. Release one live specimen at a time:
