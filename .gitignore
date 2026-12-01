@@ -1,0 +1,14 @@
+# Godot editor cache and generated builds
+.godot/
+/build/
+/dist/
+export_credentials.cfg
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+.DS_Store
+Thumbs.db
