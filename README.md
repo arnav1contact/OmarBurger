@@ -2,9 +2,23 @@
 
 A first-person Windows co-op comedy-horror game for up to eight players. Run a questionable burger joint, fill orders, and fight the burgers that mutate when you cut corners on ingredients.
 
-## Current milestone
+## Run the prototype
 
-This repository contains the project brief and development workflow. The next milestone is a launchable Godot project, followed by two players hosting and joining a simple 3D room. Setup, hosting, testing, and Windows export commands will be added when they can be verified.
+Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
+
+1. Click **Host kitchen** in one instance. Open a second instance and click **Join kitchen** with `127.0.0.1`. Use the host's LAN address when trying separate machines on the same network.
+2. Use **WASD** and the mouse to walk and look around. **Esc** opens the menu. The menu lets you leave and host or join again.
+
+The prototype is a movement and connection test. Cooking, internet play, and packaging are later milestones.
+
+## Quick checks
+
+Run `godot --headless --path . --quit-after 30` to smoke-test project startup. For the two-process movement test, run these in separate terminals from the repo root, host first:
+
+```text
+godot --headless --path . --script res://tests/room_smoke.gd -- host
+godot --headless --path . --script res://tests/room_smoke.gd -- join
+```
 
 ## Contributing
 

@@ -1,8 +1,10 @@
 # Roadmap
 
+The first kitchen prototype is running. The current milestone is to test it from separate machines and prove a real internet connection. This roadmap can change as the group playtests.
+
 | Milestone | Exit check |
 | --- | --- |
-| 0. Project foundation | Launch a pinned engine project and run a headless check. Document the prototype connection method and Steam and voice candidates. |
+| 0. Project foundation | Launch a pinned engine project and run a headless check. Document the prototype connection method. |
 | 1. Multiplayer room | Host and join a room, see each other move, and handle disconnects. Run a playtest from two different internet connections early. |
 | 2. Shared kitchen | Two players can pick up, carry, and place ingredients. A simultaneous pickup produces one owner. |
 | 3. One shift | Players cook burgers, fulfill orders, and reach or miss a shared target before the timer expires. |

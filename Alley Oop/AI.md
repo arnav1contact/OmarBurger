@@ -2,6 +2,8 @@
 
 Use this guide with Codex or any coding assistant. [AGENTS.md](../AGENTS.md) defines the repo rules. [UPDATES.md](UPDATES.md) is where each session hands off to the next developer.
 
+The [game brief](../GAME_DESIGN.md) is flexible. Try your own mechanics and implementation as long as they serve a fun, reliable 2–8 player co-op game. Share the reasoning and test results in your handoff when the project takes a new direction.
+
 ## Start a session
 
 1. Check `git status --short --branch` and the latest handoff. Start from current `main` for new work. Preserve local changes and check with the other developer before touching a system they are changing.

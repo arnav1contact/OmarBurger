@@ -1,0 +1,321 @@
+extends Node3D
+
+const Player = preload("res://game/player.gd")
+const PORT := 26042
+const CAPACITY := 8
+const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
+	Color("ec83bb"), Color("80b46d"), Color("e18c57"), Color("a78aca")]
+
+enum Mode { MENU, HOST, CLIENT }
+var mode := Mode.MENU
+var players: Dictionary = {}
+var intents: Dictionary = {}
+var intent_times: Dictionary = {}
+var network_tick := 0
+var menu: PanelContainer
+var connect_options: VBoxContainer
+var address: LineEdit
+var status: Label
+var hud: Label
+var leave: Button
+var lobby_camera: Camera3D
+
+
+func _ready() -> void:
+	var movement_keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S}
+	for action in movement_keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+			var key := InputEventKey.new()
+			key.physical_keycode = movement_keys[action]
+			InputMap.action_add_event(action, key)
+	_build_room()
+	_build_menu()
+	multiplayer.peer_connected.connect(_peer_joined)
+	multiplayer.peer_disconnected.connect(_peer_left)
+	multiplayer.connection_failed.connect(_reset.bind("Could not connect to the host."))
+	multiplayer.server_disconnected.connect(_reset.bind("The host has left."))
+
+
+func host_game() -> void:
+	if mode != Mode.MENU:
+		return
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_server(PORT, CAPACITY - 1)
+	if error != OK:
+		status.text = "Could not host on UDP port %d." % PORT
+		return
+	mode = Mode.HOST
+	multiplayer.multiplayer_peer = peer
+	_spawn(1, _spawn_point())
+	_set_menu(false)
+
+
+func join_game(host: String) -> void:
+	if mode != Mode.MENU or host.strip_edges().is_empty():
+		return
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_client(host.strip_edges(), PORT) != OK:
+		status.text = "Could not start a connection. Check the address."
+		return
+	mode = Mode.CLIENT
+	multiplayer.multiplayer_peer = peer
+	status.text = "Connecting…"
+	_set_menu(true)
+
+
+func _peer_joined(id: int) -> void:
+	if mode == Mode.HOST:
+		_spawn(id, _spawn_point())
+
+
+func _peer_left(id: int) -> void:
+	if mode == Mode.HOST:
+		_remove_player(id)
+
+
+func _physics_process(delta: float) -> void:
+	if mode == Mode.MENU:
+		return
+	var local_id := multiplayer.get_unique_id()
+	var local: Player = players.get(local_id)
+	var intent := Vector2.ZERO
+	if local and not menu.visible:
+		var axes := Input.get_vector("left", "right", "forward", "back")
+		var world := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, local.look_yaw)
+		intent = Vector2(world.x, world.z)
+	network_tick = (network_tick + 1) % 3
+	if mode == Mode.HOST:
+		var now := Time.get_ticks_msec()
+		for id in players:
+			var movement := Vector2.ZERO
+			if id == 1:
+				movement = intent
+			elif now - int(intent_times.get(id, -1000)) < 350:
+				movement = intents[id]
+			players[id].move_on_host(movement, delta)
+		if network_tick == 0 and players.size() > 1:
+			var snapshot := {}
+			for id in players:
+				snapshot[id] = players[id].position
+			_receive_snapshot.rpc(snapshot)
+	elif local:
+		if network_tick == 0:
+			_send_intent.rpc_id(1, intent)
+		for player in players.values():
+			player.position = player.position.lerp(player.target, minf(delta * 18.0, 1.0))
+	if local:
+		hud.text = "+\n%d / %d crew   ·   WASD to move   ·   Esc for menu" % [players.size(), CAPACITY]
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _send_intent(intent: Vector2) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and players.has(id) and intent.is_finite():
+		intents[id] = intent.limit_length()
+		intent_times[id] = Time.get_ticks_msec()
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_snapshot(snapshot: Dictionary) -> void:
+	if mode != Mode.CLIENT:
+		return
+	for id in players.keys():
+		if not snapshot.has(id):
+			_remove_player(id)
+	for id in snapshot:
+		if not players.has(id):
+			_spawn(id, snapshot[id])
+			if id == multiplayer.get_unique_id():
+				status.text = "Connected."
+				_set_menu(false)
+		players[id].target = snapshot[id]
+
+
+func _spawn_point() -> Vector3:
+	for slot in range(CAPACITY):
+		var point := Vector3(-5 + 1.4 * slot, 0.02, 4.5)
+		var clear := true
+		for player in players.values():
+			if player.position.distance_to(point) < 0.9:
+				clear = false
+		if clear:
+			return point
+	return Vector3(0, 0.02, 3)
+
+
+func _spawn(id: int, point: Vector3) -> void:
+	var player: Player = Player.new()
+	player.setup(point, COLORS[id % COLORS.size()])
+	add_child(player)
+	players[id] = player
+	if id == multiplayer.get_unique_id():
+		player.enable_view()
+
+
+func _remove_player(id: int) -> void:
+	players[id].queue_free()
+	players.erase(id)
+	intents.erase(id)
+	intent_times.erase(id)
+
+
+func _reset(message: String) -> void:
+	mode = Mode.MENU
+	var peer := multiplayer.multiplayer_peer
+	if peer is ENetMultiplayerPeer:
+		peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	for id in players.keys():
+		_remove_player(id)
+	lobby_camera.make_current()
+	status.text = message
+	_set_menu(true)
+
+
+func _input(event: InputEvent) -> void:
+	var local: Player = players.get(multiplayer.get_unique_id())
+	if local == null:
+		return
+	if event.is_action_pressed("ui_cancel") and (not event is InputEventKey or not event.echo):
+		_set_menu(not menu.visible)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and not menu.visible:
+		local.look(event.relative)
+
+
+func _set_menu(open: bool) -> void:
+	menu.visible = open
+	connect_options.visible = mode == Mode.MENU
+	leave.visible = mode != Mode.MENU
+	hud.visible = not open
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+func _build_menu() -> void:
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	var screen := CenterContainer.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(screen)
+	menu = PanelContainer.new()
+	menu.custom_minimum_size.x = 430
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("201814f5")
+	style.border_color = Color("e79c58")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 26
+	style.content_margin_right = 26
+	style.content_margin_top = 22
+	style.content_margin_bottom = 22
+	menu.add_theme_stylebox_override("panel", style)
+	screen.add_child(menu)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	menu.add_child(column)
+	var title := Label.new()
+	title.text = "MURDER AT OMAR'S BURGER"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("ffcf91"))
+	column.add_child(title)
+	status = Label.new()
+	status.text = "Prototype test kitchen · UDP %d" % PORT
+	column.add_child(status)
+	connect_options = VBoxContainer.new()
+	connect_options.add_theme_constant_override("separation", 8)
+	column.add_child(connect_options)
+	_add_button(connect_options, "Host kitchen", host_game)
+	address = LineEdit.new()
+	address.text = "127.0.0.1"
+	address.placeholder_text = "Host address"
+	connect_options.add_child(address)
+	address.text_submitted.connect(join_game)
+	_add_button(connect_options, "Join kitchen", func() -> void: join_game(address.text))
+	leave = _add_button(column, "Leave kitchen", _reset.bind("Ready to host or join."))
+	_add_button(column, "Quit", get_tree().quit)
+	hud = Label.new()
+	hud.position = Vector2(16, 14)
+	hud.add_theme_color_override("font_shadow_color", Color.BLACK)
+	hud.add_theme_constant_override("shadow_offset_x", 2)
+	hud.add_theme_constant_override("shadow_offset_y", 2)
+	overlay.add_child(hud)
+	_set_menu(true)
+
+
+func _add_button(parent: Control, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _build_room() -> void:
+	var room_environment := WorldEnvironment.new()
+	var lighting := Environment.new()
+	lighting.background_mode = Environment.BG_COLOR
+	lighting.background_color = Color("241718")
+	lighting.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	lighting.ambient_light_color = Color("ffead7")
+	lighting.ambient_light_energy = 0.7
+	room_environment.environment = lighting
+	add_child(room_environment)
+	_box(Vector3(0, -0.12, 0), Vector3(14, 0.24, 12), Color("6d4140"))
+	for x in range(14):
+		for z in range(12):
+			var tile_color := Color("c99e7e") if (x + z) % 2 == 0 else Color("674747")
+			_box(Vector3(x - 6.5, 0.005, z - 5.5), Vector3(0.987, 0.01, 0.987), tile_color, false)
+	var wall := Color("a86954")
+	_box(Vector3(0, 1.65, -6), Vector3(14, 3.3, 0.23), wall)
+	_box(Vector3(0, 1.65, 6), Vector3(14, 3.3, 0.23), wall)
+	_box(Vector3(-7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
+	_box(Vector3(7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
+	_box(Vector3(0, 0.48, -1), Vector3(6.8, 0.96, 1.08), Color("8a2726"))
+	_box(Vector3(0, 1.0, -1), Vector3(7.0, 0.13, 1.23), Color("edb27b"))
+	_box(Vector3(0, 0.51, -4.4), Vector3(4.4, 1.02, 1.1), Color("575356"))
+	for x in [-1.55, -0.52, 0.52, 1.55]:
+		_box(Vector3(x, 1.04, -4.4), Vector3(0.88, 0.045, 0.82), Color("262326"), false)
+	_box(Vector3(0, 2.44, -5.81), Vector3(6.6, 0.83, 0.1), Color("732f28"), false)
+	var sign_text := Label3D.new()
+	sign_text.position = Vector3(0, 2.44, -5.74)
+	sign_text.text = "OMAR'S BURGER  /  TEST KITCHEN"
+	sign_text.font_size = 84
+	sign_text.pixel_size = 0.0028
+	sign_text.modulate = Color("ffd69b")
+	add_child(sign_text)
+	for x in [-4, 0, 4]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x, 3.15, 0)
+		lamp.light_color = Color("ffca91")
+		lamp.light_energy = 1.35
+		lamp.omni_range = 9.0
+		add_child(lamp)
+	lobby_camera = Camera3D.new()
+	lobby_camera.position = Vector3(5.5, 2.6, 4.5)
+	add_child(lobby_camera)
+	lobby_camera.look_at(Vector3(0, 1.4, -3.5))
+	lobby_camera.make_current()
+
+
+func _box(at: Vector3, size: Vector3, tint: Color, solid := true) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var visual := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.95
+	visual.mesh = mesh
+	visual.material_override = material
+	visual.position = at
+	add_child(visual)
+	if solid:
+		var body := StaticBody3D.new()
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collider.shape = shape
+		body.add_child(collider)
+		visual.add_child(body)

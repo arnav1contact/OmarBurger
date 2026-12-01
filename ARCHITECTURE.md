@@ -1,12 +1,12 @@
 # Architecture
 
-## Foundation decisions to verify
+## Prototype foundation
 
-Godot 4 with GDScript is the initial candidate. Pin the exact version when the starter project launches and can run headless checks. Start with one main scene, a lightweight lobby, and a test room. Choose the prototype transport after checking the installed engine and validating a path to same-session play over the internet. Evaluate Steam lobby, relay, and invitation support early. Record each dependency and its verified version here.
+Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main.tscn` runs the kitchen and menu in `game/room.gd`. `game/player.gd` handles the first-person view, body, and movement. The test uses Godot's built-in ENet transport over UDP port `26042` with one host and up to seven clients. Steam lobbies, relay, and invitations are still options to evaluate.
 
 ## Authority and synchronization
 
-Use a host-authoritative model for private lobbies up to eight players. Clients send intent. The host validates requests and owns item ownership, cooking, finished burgers, mutations, enemy AI, damage, orders, cash, and day state. Sync discrete events separately from movement. Interpolate remote movement as needed. Handle disconnect cleanup and concurrent pickup attempts before layering in cooking.
+Clients send movement intent. The host simulates movement and broadcasts positions at 20 Hz. Clients interpolate toward those positions. The host removes players on disconnect. When shared interactions are added, keep item ownership, orders, money, and mutation decisions on the host too.
 
 ## Persistence and voice
 

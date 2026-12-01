@@ -1,17 +1,17 @@
-# Game design
+# Murder at Omar's Burger
 
-*Murder at Omar's Burger* is a first-person 3D Windows game centered on 2–8 player co-op. One player can host alone for testing. The style is goofy low-poly characters and burger monsters in a cramped, unsettling fast-food restaurant.
+**This is a living brief. Nothing below is set in stone.** The goal is a fun, reliable **2–8 player online co-op game** about running a questionable burger joint where the food can fight back.
 
-## A shift
+## The vibe
 
-Buy supplies, open the shop, cook and assemble burgers to fill customer orders, and hit a shared financial target before closing. The team can buy safe ingredients or save money by gambling on questionable ones. When a finished burger mutates, the team loses that product and has to deal with the monster while orders keep coming. After closing, use the proceeds to restock and buy upgrades for the next day. Aim for 10–15 minute shifts and tune through playtesting.
+- Friends take orders, slap together burgers, and try to keep the restaurant running.
+- Cheap, sketchy ingredients tempt the crew. A burger might grow legs and chase the cook while orders pile up.
+- Think first-person, goofy low-poly employees, kitchen tools as weapons, and an unsettling fast-food joint that's still funny with the lights on.
 
-## Crafting and combat
+## Directions to try
 
-Ingredients have an ID, a cost, a sale value contribution, mutation risk, and weights for mutation families. Flexible order requirements let the crew swap ingredients. Grill timers and snap points keep cooking physical and quick. Each finished burger gets one host-side mutation roll. A separate weighted draw determines the monster family when a mutation happens.
+- One small restaurant, one playable shift, one mutant, and one satisfying way to smack it are enough for a first playtest.
+- Experiment with flexible recipes, shared money, mutations influenced by ingredients, and upgrades between shifts. Try proximity voice and Steam invites once the core loop clicks.
+- Change the controls, recipes, shift length, art, tech, or progression whenever a simpler or funnier idea works better. Add features because they make a session better with friends.
 
-Start with one monster and one kitchen melee weapon, then try three distinct threats: a slow Brute, a quick Infested burger, and a Putrid burger with a damaging cloud. Sludge slows players and Cursed adds paranormal behavior later. Start with simple respawns and a shared penalty. Tune exact mutation odds, player risk cues, and penalties in playtests.
-
-## Progression and scope
-
-The host saves shared cash, day, stock, and unlocks between shifts. Kitchen, supplier, and weapon upgrades change a few meaningful stats. Keep the alpha to one map, private lobbies, and a small set of ingredients and enemies. Plan for proximity voice with push-to-talk and mute. Add customization and optional discoveries after the group has played the mutation loop.
+**For AI collaborators:** Vibe code freely within that premise. Make small playable bets, try them with friends, and leave what you learned in [Alley Oop](Alley%20Oop/UPDATES.md). Use the roadmap as a starting point and change it when playtests point somewhere better.

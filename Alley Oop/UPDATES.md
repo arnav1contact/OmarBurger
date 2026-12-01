@@ -4,6 +4,13 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — First playable test kitchen
+
+- **Changed:** Replaced the design spec with a flexible 2–8 player brief. Added a Godot 4.5.1 test kitchen, first-person controls, and direct-address host/join with server-controlled movement. See `game/main.tscn` and `game/room.gd`.
+- **Verified:** Editor import, a headless startup, and a graphical Compatibility launch on Windows. `tests/room_smoke.gd` passed in two separate Godot processes on `127.0.0.1`: both players spawned, the client's movement replicated, and the host removed the client after it left. Commands are in the README.
+- **Status:** Two local players tested. LAN, internet, and an eight-player session are pending. Cooking, voice, and Steam integration are still open.
+- **Next:** Have two developers run the same build from separate machines and verify internet connectivity before layering in shared ingredient pickup.
+
 ### 2026-11-30 — Collaboration setup
 
 - **Changed:** Added the Alley Oop guide and handoff log. Linked the workflow from the contributor README, `AGENTS.md`, and `PROGRESS.md`.
