@@ -10,12 +10,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or args[0] not in ["host", "join"]:
-		_fail("Pass -- host or -- join.")
+	if args.size() != 1 or args[0] not in ["host", "join", "capacity-host", "capacity-join"]:
+		_fail("Pass -- host, -- join, -- capacity-host, or -- capacity-join.")
 		return
 	var room = Room.instantiate()
 	root.add_child(room)
-	var is_host := args[0] == "host"
+	var is_host := args[0].ends_with("host")
 	if is_host:
 		room.host_game()
 		if room.players.size() != 1:
@@ -23,6 +23,14 @@ func _run() -> void:
 			return
 	else:
 		room.join_game("127.0.0.1")
+	if args[0].begins_with("capacity-"):
+		if not await _until(func() -> bool: return room.players.size() == 8):
+			_fail("Eight players did not spawn.")
+			return
+		print("PASS: %s saw eight players." % args[0])
+		await create_timer(1.0).timeout
+		quit()
+		return
 	if not await _until(func() -> bool: return room.players.size() == 2):
 		_fail("Both players did not spawn.")
 		return

@@ -4,6 +4,13 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — First complete shift
+
+- **Changed:** Added a three-minute, restartable shift. Buy beef or mystery meat, share a two-slot grill, build burgers, serve orders, and hit a shared cash target. The first mystery burger turns into a mutant with chase, melee damage, and a cleanup reward. Cooks can respawn with a cash penalty.
+- **Verified:** `room_smoke.gd` and `shift_smoke.gd` passed with a separate host and client process on `127.0.0.1`. Tested replicated movement, cooking, mutation, combat, payouts, victory, restart, timeout, and departure. Eight local processes also passed the room capacity check. The editor imported the project and the Windows game opened in Compatibility mode.
+- **Status:** Playable from the Godot project. The eight-player check covered lobby capacity. Full shifts across separate computers, balance, Steam connectivity, voice, and an exported Windows build are pending.
+- **Next:** Play a shift with a friend on another machine. Note where the kitchen flow slows down and whether the first mutation feels readable before adding more recipes or enemies.
+
 ### 2026-11-30 — First playable test kitchen
 
 - **Changed:** Replaced the design spec with a flexible 2–8 player brief. Added a Godot 4.5.1 test kitchen, first-person controls, and direct-address host/join with server-controlled movement. See `game/main.tscn` and `game/room.gd`.

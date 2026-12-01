@@ -7,6 +7,8 @@ var target: Vector3
 var look_yaw := 0.0
 var look_pitch := 0.0
 var view: Camera3D
+var hand_prop: Node3D
+var swing_tween: Tween
 
 
 func setup(spawn: Vector3, tint: Color) -> void:
@@ -50,6 +52,32 @@ func look(relative: Vector2) -> void:
 	look_yaw -= relative.x * 0.0025
 	look_pitch = clampf(look_pitch - relative.y * 0.0025, -1.4, 1.4)
 	view.rotation = Vector3(look_pitch, look_yaw, 0.0)
+
+
+func show_held(model: Node3D) -> void:
+	if swing_tween:
+		swing_tween.kill()
+	if hand_prop:
+		hand_prop.queue_free()
+	hand_prop = model
+	if view:
+		view.add_child(model)
+		model.position = Vector3(0.32, -0.27, -0.70)
+		model.rotation_degrees.x = -16.0
+	else:
+		add_child(model)
+		model.position = Vector3(0.37, 0.9, -0.22)
+
+
+func animate_swing() -> void:
+	if not hand_prop:
+		return
+	if swing_tween:
+		swing_tween.kill()
+	hand_prop.rotation_degrees.z = 0.0
+	swing_tween = create_tween()
+	swing_tween.tween_property(hand_prop, "rotation_degrees:z", -63.0, 0.09)
+	swing_tween.tween_property(hand_prop, "rotation_degrees:z", 0.0, 0.18)
 
 
 func move_on_host(intent: Vector2, delta: float) -> void:

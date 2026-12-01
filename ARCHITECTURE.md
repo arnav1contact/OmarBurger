@@ -2,11 +2,11 @@
 
 ## Prototype foundation
 
-Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main.tscn` runs the kitchen and menu in `game/room.gd`. `game/player.gd` handles the first-person view, body, and movement. The test uses Godot's built-in ENet transport over UDP port `26042` with one host and up to seven clients. Steam lobbies, relay, and invitations are still options to evaluate.
+Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main.tscn` runs the kitchen and menu in `game/room.gd`. `game/player.gd` handles the first-person view, body, and movement. `game/shift.gd` runs the shift and station rules. `game/mutant.gd` implements the first enemy. The game uses Godot's built-in ENet transport over UDP port `26042` with one host and up to seven clients. Steam lobbies, relay, and invitations are still options to evaluate.
 
 ## Authority and synchronization
 
-Clients send movement intent. The host simulates movement and broadcasts positions at 20 Hz. Clients interpolate toward those positions. The host removes players on disconnect. When shared interactions are added, keep item ownership, orders, money, and mutation decisions on the host too.
+Clients send movement intent and reliable action requests. The host checks station range and held items, owns grill slots and cash, and runs mutations, damage, and shift outcomes. It broadcasts player positions and the small shift state at 20 Hz. Clients interpolate positions. The host removes player state on disconnect. Each shift starts with fresh hands, health, and finances.
 
 ## Persistence and voice
 

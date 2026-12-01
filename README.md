@@ -2,14 +2,15 @@
 
 A first-person Windows co-op comedy-horror game for up to eight players. Run a questionable burger joint, fill orders, and fight the burgers that mutate when you cut corners on ingredients.
 
-## Run the prototype
+## Play the first shift
 
 Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
 
-1. Click **Host kitchen** in one instance. Open a second instance and click **Join kitchen** with `127.0.0.1`. Use the host's LAN address when trying separate machines on the same network.
-2. Use **WASD** and the mouse to walk and look around. **Esc** opens the menu. The menu lets you leave and host or join again.
+1. Click **Host kitchen**. Friends choose **Join kitchen** and enter the host's LAN address. For two copies on the same PC, use `127.0.0.1`. The host presses **R** once everyone is in. Solo hosting works for practice.
+2. Walk with **WASD** and look with the mouse. Press **E** near a labeled station to buy a patty, put it on the grill, and pick it back up when it says **READY**. Press **E** at **BUNS** and then at the **ORDER WINDOW**. **Q** tosses the item in your hand.
+3. Fill the shared till before the three-minute timer ends. Mystery meat is cheaper and pays more, but the first mystery burger grows legs. Aim and **left-click** to swing the spatula. Getting chomped costs the crew money. The host can press **R** after a win or loss to try again. **Esc** opens the menu.
 
-The prototype is a movement and connection test. Cooking, internet play, and packaging are later milestones.
+This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a packaged Windows download are future milestones.
 
 ## Quick checks
 
@@ -19,6 +20,8 @@ Run `godot --headless --path . --quit-after 30` to smoke-test project startup. F
 godot --headless --path . --script res://tests/room_smoke.gd -- host
 godot --headless --path . --script res://tests/room_smoke.gd -- join
 ```
+
+Use `shift_smoke.gd` in place of `room_smoke.gd` to test the full shift with the same host/join commands. Run only one pair at a time so the hosts don't compete for the same port.
 
 ## Contributing
 

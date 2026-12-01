@@ -1,6 +1,7 @@
 extends Node3D
 
 const Player = preload("res://game/player.gd")
+const Shift = preload("res://game/shift.gd")
 const PORT := 26042
 const CAPACITY := 8
 const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
@@ -11,25 +12,32 @@ var mode := Mode.MENU
 var players: Dictionary = {}
 var intents: Dictionary = {}
 var intent_times: Dictionary = {}
+var pending_actions: Dictionary = {}
+var shown_items: Dictionary = {}
 var network_tick := 0
 var menu: PanelContainer
 var connect_options: VBoxContainer
 var address: LineEdit
 var status: Label
 var hud: Label
+var reticle: Label
 var leave: Button
 var lobby_camera: Camera3D
+var shift: Shift
 
 
 func _ready() -> void:
-	var movement_keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S}
-	for action in movement_keys:
+	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
+		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R}
+	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 			var key := InputEventKey.new()
-			key.physical_keycode = movement_keys[action]
+			key.physical_keycode = keys[action]
 			InputMap.action_add_event(action, key)
 	_build_room()
+	shift = Shift.new()
+	add_child(shift)
 	_build_menu()
 	multiplayer.peer_connected.connect(_peer_joined)
 	multiplayer.peer_disconnected.connect(_peer_left)
@@ -94,18 +102,29 @@ func _physics_process(delta: float) -> void:
 			elif now - int(intent_times.get(id, -1000)) < 350:
 				movement = intents[id]
 			players[id].move_on_host(movement, delta)
+		for id in pending_actions:
+			var request: Array = pending_actions[id]
+			shift.act(id, request[0], request[1], players)
+		pending_actions.clear()
+		shift.tick(delta, players, _respawn)
 		if network_tick == 0 and players.size() > 1:
 			var snapshot := {}
 			for id in players:
 				snapshot[id] = players[id].position
-			_receive_snapshot.rpc(snapshot)
+			_receive_snapshot.rpc(snapshot, shift.snapshot())
 	elif local:
 		if network_tick == 0:
 			_send_intent.rpc_id(1, intent)
 		for player in players.values():
 			player.position = player.position.lerp(player.target, minf(delta * 18.0, 1.0))
+	shift.update_visuals(delta, mode == Mode.CLIENT)
+	for id in players:
+		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
+		if shown_items.get(id, -1) != item:
+			shown_items[id] = item
+			players[id].show_held(shift.held_model(item))
 	if local:
-		hud.text = "+\n%d / %d crew   ·   WASD to move   ·   Esc for menu" % [players.size(), CAPACITY]
+		hud.text = "%d / %d crew\n%s" % [players.size(), CAPACITY, shift.briefing(local_id, local.position)]
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -116,8 +135,22 @@ func _send_intent(intent: Vector2) -> void:
 		intent_times[id] = Time.get_ticks_msec()
 
 
+func request_action(action: int, aim := Vector3.ZERO) -> void:
+	if mode == Mode.HOST:
+		pending_actions[1] = [action, aim]
+	elif mode == Mode.CLIENT:
+		_send_action.rpc_id(1, action, aim)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _send_action(action: int, aim: Vector3) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SWING:
+		pending_actions[id] = [action, aim]
+
+
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _receive_snapshot(snapshot: Dictionary) -> void:
+func _receive_snapshot(snapshot: Dictionary, kitchen: Dictionary) -> void:
 	if mode != Mode.CLIENT:
 		return
 	for id in players.keys():
@@ -130,6 +163,7 @@ func _receive_snapshot(snapshot: Dictionary) -> void:
 				status.text = "Connected."
 				_set_menu(false)
 		players[id].target = snapshot[id]
+	shift.receive(kitchen)
 
 
 func _spawn_point() -> Vector3:
@@ -149,6 +183,7 @@ func _spawn(id: int, point: Vector3) -> void:
 	player.setup(point, COLORS[id % COLORS.size()])
 	add_child(player)
 	players[id] = player
+	shift.add_player(id)
 	if id == multiplayer.get_unique_id():
 		player.enable_view()
 
@@ -158,6 +193,14 @@ func _remove_player(id: int) -> void:
 	players.erase(id)
 	intents.erase(id)
 	intent_times.erase(id)
+	pending_actions.erase(id)
+	shown_items.erase(id)
+	shift.remove_player(id)
+
+
+func _respawn(id: int) -> void:
+	players[id].position = _spawn_point()
+	players[id].velocity = Vector3.ZERO
 
 
 func _reset(message: String) -> void:
@@ -168,6 +211,8 @@ func _reset(message: String) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	for id in players.keys():
 		_remove_player(id)
+	shift.reset()
+	shift.update_visuals(0.0, false)
 	lobby_camera.make_current()
 	status.text = message
 	_set_menu(true)
@@ -182,6 +227,17 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and not menu.visible:
 		local.look(event.relative)
+	elif not menu.visible:
+		if event.is_action_pressed("use"):
+			request_action(Shift.Action.USE)
+		elif event.is_action_pressed("discard"):
+			request_action(Shift.Action.DISCARD)
+		elif event.is_action_pressed("start_shift") and mode == Mode.HOST:
+			request_action(Shift.Action.START)
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			var forward := -local.view.global_transform.basis.z
+			local.animate_swing()
+			request_action(Shift.Action.SWING, Vector3(forward.x, 0, forward.z))
 
 
 func _set_menu(open: bool) -> void:
@@ -189,6 +245,7 @@ func _set_menu(open: bool) -> void:
 	connect_options.visible = mode == Mode.MENU
 	leave.visible = mode != Mode.MENU
 	hud.visible = not open
+	reticle.visible = not open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
@@ -222,7 +279,7 @@ func _build_menu() -> void:
 	title.add_theme_color_override("font_color", Color("ffcf91"))
 	column.add_child(title)
 	status = Label.new()
-	status.text = "Prototype test kitchen · UDP %d" % PORT
+	status.text = "First playable shift · UDP %d" % PORT
 	column.add_child(status)
 	connect_options = VBoxContainer.new()
 	connect_options.add_theme_constant_override("separation", 8)
@@ -238,10 +295,20 @@ func _build_menu() -> void:
 	_add_button(column, "Quit", get_tree().quit)
 	hud = Label.new()
 	hud.position = Vector2(16, 14)
+	hud.add_theme_font_size_override("font_size", 18)
 	hud.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	overlay.add_child(hud)
+	reticle = Label.new()
+	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reticle.text = "+"
+	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	reticle.add_theme_color_override("font_outline_color", Color.BLACK)
+	reticle.add_theme_constant_override("outline_size", 4)
+	overlay.add_child(reticle)
+	reticle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_set_menu(true)
 
 
@@ -275,6 +342,9 @@ func _build_room() -> void:
 	_box(Vector3(7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
 	_box(Vector3(0, 0.48, -1), Vector3(6.8, 0.96, 1.08), Color("8a2726"))
 	_box(Vector3(0, 1.0, -1), Vector3(7.0, 0.13, 1.23), Color("edb27b"))
+	var customer: Player = Player.new()
+	customer.setup(Vector3(0.84, 0.02, 0.05), Color("e7ac42"))
+	add_child(customer)
 	_box(Vector3(0, 0.51, -4.4), Vector3(4.4, 1.02, 1.1), Color("575356"))
 	for x in [-1.55, -0.52, 0.52, 1.55]:
 		_box(Vector3(x, 1.04, -4.4), Vector3(0.88, 0.045, 0.82), Color("262326"), false)

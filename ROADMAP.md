@@ -1,6 +1,6 @@
 # Roadmap
 
-The first kitchen prototype is running. The current milestone is to test it from separate machines and prove a real internet connection. This roadmap can change as the group playtests.
+The first playable shift is in place. The next milestone is a friend playtest on separate machines to prove real internet connectivity and tune the cooking, time pressure, and mutant encounter. This roadmap can change as the group playtests.
 
 | Milestone | Exit check |
 | --- | --- |
