@@ -3,6 +3,7 @@ extends RefCounted
 const PATH := "user://crew_presets.cfg"
 const SLOT_COUNT := 3
 const NAME_LIMIT := 24
+const WILL_PANTS := Color("192946")
 const ACCESSORIES := ["None", "Chef's Hat", "Glasses", "Burger Crown", "Sunglasses", "Paper Fry Hat"]
 
 var selected := 0
@@ -45,6 +46,7 @@ static func defaults(index := 0) -> Dictionary:
 		"pants": [Color("384564"), Color("433541"), Color("343943")][index],
 		"skin": [Color("dc9b68"), Color("975b3d"), Color("f0ba9b")][index],
 		"accessory": [1, 3, 4][index],
+		"will_pants": false,
 	}
 
 
@@ -61,12 +63,15 @@ static func clean(look: Dictionary, fallback: Dictionary) -> Dictionary:
 				break
 	name = name.strip_edges()
 	var accessory: Variant = look.get("accessory", fallback.accessory)
+	var pants_style: Variant = look.get("will_pants", false)
+	var will_pants: bool = pants_style is bool and pants_style
 	return {
 		"name": fallback.name if name.is_empty() else name,
 		"shirt": _color(look.get("shirt"), fallback.shirt),
-		"pants": _color(look.get("pants"), fallback.pants),
+		"pants": WILL_PANTS if will_pants else _color(look.get("pants"), fallback.pants),
 		"skin": _color(look.get("skin"), fallback.skin),
 		"accessory": clampi(accessory, 0, ACCESSORIES.size() - 1) if accessory is int else fallback.accessory,
+		"will_pants": will_pants,
 	}
 
 

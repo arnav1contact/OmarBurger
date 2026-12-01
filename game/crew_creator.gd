@@ -13,6 +13,7 @@ var slot_buttons: Array[Button] = []
 var name_edit: LineEdit
 var shirt: ColorPickerButton
 var pants: ColorPickerButton
+var will_pants: Button
 var skin: ColorPickerButton
 var accessory: OptionButton
 var feedback: Label
@@ -55,7 +56,7 @@ func build(profiles: Profiles) -> void:
 	name_edit.text_changed.connect(func(_text: String) -> void: _refresh_preview())
 	fields.add_child(name_edit)
 	shirt = _color_row(fields, "Shirt color")
-	pants = _color_row(fields, "Pants color")
+	_build_pants_row(fields)
 	skin = _color_row(fields, "Skin color")
 	accessory = OptionButton.new()
 	for option in Profiles.ACCESSORIES:
@@ -103,6 +104,7 @@ func _load_slot() -> void:
 	name_edit.text = look.name
 	shirt.color = look.shirt
 	pants.color = look.pants
+	will_pants.set_pressed_no_signal(look.will_pants)
 	skin.color = look.skin
 	accessory.select(look.accessory)
 	for index in range(slot_buttons.size()):
@@ -115,7 +117,7 @@ func _load_slot() -> void:
 
 func _read_form() -> Dictionary:
 	return Profiles.clean({"name": name_edit.text, "shirt": shirt.color, "pants": pants.color,
-		"skin": skin.color, "accessory": accessory.selected}, Profiles.defaults(slot))
+		"skin": skin.color, "accessory": accessory.selected, "will_pants": will_pants.button_pressed}, Profiles.defaults(slot))
 
 
 func _refresh_preview() -> void:
@@ -206,6 +208,32 @@ func _color_row(fields: VBoxContainer, title: String) -> ColorPickerButton:
 	picker.color_changed.connect(func(_color: Color) -> void: _refresh_preview())
 	_field_row(fields, title, picker)
 	return picker
+
+
+func _build_pants_row(fields: VBoxContainer) -> void:
+	var options := HBoxContainer.new()
+	_field_row(fields, "Pants color", options)
+	pants = ColorPickerButton.new()
+	pants.edit_alpha = false
+	pants.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options.add_child(pants)
+	will_pants = Button.new()
+	will_pants.text = "Will"
+	will_pants.custom_minimum_size.x = 58
+	will_pants.tooltip_text = "Dark blue dress pants with a huge yellow stain."
+	will_pants.toggle_mode = true
+	options.add_child(will_pants)
+	will_pants.pressed.connect(_choose_will)
+	pants.color_changed.connect(func(_color: Color) -> void:
+		will_pants.set_pressed_no_signal(false)
+		_refresh_preview()
+	)
+
+
+func _choose_will() -> void:
+	if will_pants.button_pressed:
+		pants.color = Profiles.WILL_PANTS
+	_refresh_preview()
 
 
 func _field_row(fields: VBoxContainer, title: String, input: Control) -> void:

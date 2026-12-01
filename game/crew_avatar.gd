@@ -6,6 +6,7 @@ var shirt := StandardMaterial3D.new()
 var pants := StandardMaterial3D.new()
 var skin := StandardMaterial3D.new()
 var headgear := Node3D.new()
+var will_details := Node3D.new()
 var current_accessory := -1
 
 
@@ -29,6 +30,8 @@ func build() -> void:
 	_sphere(Vector3(0, 1.40, 0.258), Vector3(0.11, 0.105, 0.11), skin)
 	_box(Vector3(0, 1.31, 0.232), Vector3(0.105, 0.022, 0.028), pupils, self)
 	add_child(headgear)
+	add_child(will_details)
+	_build_will_details()
 	apply(Profiles.defaults())
 
 
@@ -36,6 +39,7 @@ func apply(look: Dictionary) -> void:
 	shirt.albedo_color = look.shirt
 	pants.albedo_color = look.pants
 	skin.albedo_color = look.skin
+	will_details.visible = look.will_pants
 	var accessory: int = look.accessory
 	if accessory == current_accessory:
 		return
@@ -52,6 +56,46 @@ func apply(look: Dictionary) -> void:
 			_crown()
 		5:
 			_fry_hat()
+
+
+func _build_will_details() -> void:
+	var crease := _paint(Color("2e4161"))
+	for side in [-1, 1]:
+		_box(Vector3(side * 0.15, 0.33, 0.127), Vector3(0.012, 0.36, 0.005), crease, will_details)
+	_stain(Vector2(0.04, 0.61), [Vector2(-0.13, 0.02), Vector2(-0.091, 0.091), Vector2(-0.025, 0.105),
+		Vector2(0.034, 0.076), Vector2(0.107, 0.064), Vector2(0.15, -0.024), Vector2(0.088, -0.075),
+		Vector2(0.047, -0.091), Vector2(-0.03, -0.075), Vector2(-0.085, -0.043)], true)
+	_stain(Vector2(0.12, 0.465), [Vector2(-0.08, 0.054), Vector2(-0.002, 0.083), Vector2(0.069, 0.073),
+		Vector2(0.101, 0.009), Vector2(0.071, -0.05), Vector2(0.056, -0.105), Vector2(0.026, -0.144),
+		Vector2(0.008, -0.076), Vector2(-0.046, -0.049), Vector2(-0.062, -0.004)], false)
+
+
+func _stain(center: Vector2, outline: Array[Vector2], hips: bool) -> void:
+	var material := _paint(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.emission_enabled = true
+	material.emission = Color("7c5910")
+	material.emission_energy_multiplier = 0.13
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
+	for index in range(outline.size()):
+		var edge := center + outline[index]
+		var next := center + outline[(index + 1) % outline.size()]
+		_stain_vertex(mesh, center, Color("f4d536"), hips)
+		_stain_vertex(mesh, edge, Color("af811e"), hips)
+		_stain_vertex(mesh, next, Color("af811e"), hips)
+	mesh.surface_end()
+	_mesh(mesh, Vector3.ZERO, material, will_details)
+
+
+func _stain_vertex(mesh: ImmediateMesh, point: Vector2, tint: Color, hips: bool) -> void:
+	var lateral := point.x / 0.265 if hips else (point.x - 0.15) / 0.127
+	var vertical := (point.y - 0.62) / 0.155 if hips else maxf(0.0, point.y - 0.513) / 0.127
+	var surface := sqrt(maxf(0.0, 1.0 - lateral * lateral - vertical * vertical))
+	mesh.surface_set_color(tint)
+	mesh.surface_set_normal(Vector3.BACK)
+	mesh.surface_add_vertex(Vector3(point.x, point.y, 0.012 + surface * (0.21 if hips else 0.127)))
 
 
 func _chef_hat() -> void:

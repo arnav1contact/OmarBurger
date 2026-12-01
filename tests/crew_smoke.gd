@@ -2,8 +2,8 @@ extends SceneTree
 
 const Room = preload("res://game/main.tscn")
 const Profiles = preload("res://game/crew_profiles.gd")
-const HOST_LOOK := {"name": "Midnight Manager", "shirt": Color("ca4759"), "pants": Color("344969"), "skin": Color("ba7b58"), "accessory": 3}
-const GUEST_LOOK := {"name": "Pickle Inspector", "shirt": Color("448c6c"), "pants": Color("735094"), "skin": Color("efd1a8"), "accessory": 4}
+const HOST_LOOK := {"name": "Midnight Manager", "shirt": Color("ca4759"), "pants": Profiles.WILL_PANTS, "skin": Color("ba7b58"), "accessory": 3, "will_pants": true}
+const GUEST_LOOK := {"name": "Pickle Inspector", "shirt": Color("448c6c"), "pants": Color("735094"), "skin": Color("efd1a8"), "accessory": 4, "will_pants": false}
 
 
 func _initialize() -> void:
@@ -26,8 +26,8 @@ func _run() -> void:
 		creator.slot_buttons[index].pressed.emit()
 		_fill(creator, looks[index])
 		creator._save_only()
-		if not _expect(creator.preview.current_accessory == looks[index].accessory and creator.preview.shirt.albedo_color == looks[index].shirt,
-				"preview updated after choosing clothes and accessory"):
+		if not _expect(creator.preview.current_accessory == looks[index].accessory and creator.preview.shirt.albedo_color == looks[index].shirt
+				and creator.preview.will_details.visible == looks[index].will_pants, "preview updated after choosing clothes and accessory"):
 			return
 	var reloaded := Profiles.new(args[1])
 	if not _expect(reloaded.slots == looks and reloaded.selected == 2, "all three named presets survived save and reload"):
@@ -82,6 +82,10 @@ func _fill(creator, look: Dictionary) -> void:
 	creator.name_edit.text = look.name
 	creator.shirt.color = look.shirt
 	creator.pants.color = look.pants
+	creator.pants.color_changed.emit(look.pants)
+	if look.will_pants:
+		creator.will_pants.set_pressed_no_signal(true)
+		creator.will_pants.pressed.emit()
 	creator.skin.color = look.skin
 	creator.accessory.select(look.accessory)
 	creator.accessory.item_selected.emit(look.accessory)
@@ -90,7 +94,8 @@ func _fill(creator, look: Dictionary) -> void:
 func _matches(player, expected: Dictionary) -> bool:
 	return player.profile == expected and player.name_tag.text == expected.name \
 		and player.avatar.shirt.albedo_color == expected.shirt and player.avatar.pants.albedo_color == expected.pants \
-		and player.avatar.skin.albedo_color == expected.skin and player.avatar.current_accessory == expected.accessory
+		and player.avatar.skin.albedo_color == expected.skin and player.avatar.current_accessory == expected.accessory \
+		and player.avatar.will_details.visible == expected.will_pants
 
 
 func _expect(ok: bool, description: String) -> bool:

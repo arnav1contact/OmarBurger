@@ -18,6 +18,8 @@ Choose **Customize character** from the title screen or open the wardrobe automa
 
 Presets are stored locally on your PC and the selected appearance is shared with the crew when you connect.
 
+The **Will** button beside Pants color selects dark navy dress pants with a big yellow stain. Picking a custom pants color switches back to plain pants.
+
 ## Mutation Lab
 
 Choose **Mutation Lab · solo practice** at the title screen to explore a separate practice kitchen. You have unlimited health, free supplies, and no shift timer. Mutants still chase and bite so you can practice combat. Release one live specimen at a time:

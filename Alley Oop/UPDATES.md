@@ -4,6 +4,11 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Will pants
+
+- **Changed:** Added the Will pants option to the wardrobe, with dark navy fabric, pressed seams, and an oversized yellow stain. It can be saved in any of the three slots. Choosing a custom color switches back to plain pants.
+- **Verified:** The Windows wardrobe preview rendered the stain. Two local processes passed the crew test, including save/reload and showing the correct pants style to the other player.
+
 ### 2026-11-30 — Crew wardrobe and named presets
 
 - **Changed:** Host and Join open a character creator with a live 3D preview, shirt/pants/skin colors, six accessory options, and three named local presets. The selected name appears in the lobby and over the character in the kitchen.
