@@ -1,10 +1,19 @@
-# Murder at Omar's Burger
+<img width="1140" height="667" alt="image" src="https://github.com/user-attachments/assets/0133cb1e-ff21-49a9-8e43-991e41ca8acd" /># Murder at Omar's Burger
 
 A first-person Windows co-op comedy-horror game for up to eight players. Run a questionable burger joint, fill orders, and fight the burgers that mutate when you cut corners on ingredients.
+
+<img width="1146" height="672" alt="image" src="https://github.com/user-attachments/assets/17a56eee-bd7a-4ad5-996f-3f51ba9708eb" />
+<img width="1148" height="672" alt="image" src="https://github.com/user-attachments/assets/51f5d4e1-5129-4220-b8db-b8ce542a4c80" />
+<img width="1140" height="667" alt="image" src="https://github.com/user-attachments/assets/ae566eb7-f763-41d3-8441-cfaaf95fc148" />
+<img width="1127" height="667" alt="image" src="https://github.com/user-attachments/assets/bd98e81c-f05e-434e-a506-99009e180fce" />
 
 ## Play the first shift
 
 Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/), standard edition. Import `project.godot` and press **F5**. From the repo root, `godot --path .` does the same when `godot` points to the engine executable.
+
+<img width="1137" height="677" alt="image" src="https://github.com/user-attachments/assets/2e687906-7d2b-4a35-bc7c-992f363c9b5b" />
+<img width="1148" height="677" alt="image" src="https://github.com/user-attachments/assets/4a8b993c-d3b8-48d9-8f5c-5878136fa62c" />
+<img width="806" height="392" alt="image" src="https://github.com/user-attachments/assets/82d1df2f-de05-4f7e-ba6f-88da9ee03b79" />
 
 1. Click **Host kitchen**. Friends enter the host's LAN address and choose **Join kitchen**. For two copies on the same PC, use `127.0.0.1`. Pick a character in the wardrobe and confirm to enter. The host presses **R** once everyone is in. Solo hosting works for practice.
 2. Walk with **WASD**, look with the mouse, and jump with **Space**. **C** switches between first person and a view of your character from the front. **F** toggles the flashlight. Press **E** near Ground Beef or Omar's Mystery Meat to buy a patty. Place it on the grill and collect it when it says **READY**. Press **E** at **BUNS** to finish the base burger.
@@ -16,6 +25,10 @@ Use [Godot 4.5.1 stable](https://godotengine.org/download/archive/4.5.1-stable/)
 This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a packaged Windows download are future milestones.
 
 ## Crew wardrobe
+
+<img width="1142" height="677" alt="image" src="https://github.com/user-attachments/assets/ef0c4a76-8abb-4ac4-833a-9099ac115533" />
+<img width="1146" height="673" alt="image" src="https://github.com/user-attachments/assets/59eb4bee-f683-4cbe-8c1a-9a315a86fc6c" />
+<img width="1456" height="847" alt="image" src="https://github.com/user-attachments/assets/cd04ba46-51f7-411a-ae01-46e904b8ada8" />
 
 Choose **Customize character** from the title screen or open the wardrobe automatically through **Host kitchen** or **Join kitchen**. Use the left and right arrows to independently cycle through eight shirt colors, six pants styles, and eight skin tones. The accessory menu includes aviators, a booger, and a spinning propeller cap. The preview updates as you edit. Each of the three named slots saves a cosmetic outfit and has no effect on gameplay. Confirming a host or join also saves the selected slot and shows its name in the lobby and above your character.
 
