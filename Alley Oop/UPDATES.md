@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Invincible lab playtest
+
+- **Changed:** Mutation Lab now displays unlimited health. Mutants still chase, animate, and register bites, but the player keeps their health, held food, and position. Regular shifts still apply damage and respawn penalties.
+- **Verified:** `lab_smoke.gd` checked all four attacks, constant health, retained food, and no respawn. The playable Windows launch was started separately from the timed checks, directly into the lab.
+- **Next:** Use the lab to compare the four variants and tune their chase and bite pacing.
+
 ### 2026-11-30 — Night shift and Mutation Lab
 
 - **Changed:** Dressed Omar's Burger Shack for midnight with maroon-and-black tile, sky views through cracked windows, webs, stains, and a flashlight. Added four animated mutants and an offline lab that reuses the real stations and combat with free supplies and no timer.

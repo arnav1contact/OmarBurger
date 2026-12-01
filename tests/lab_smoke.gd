@@ -35,16 +35,20 @@ func _run() -> void:
 				and lab.shift.enemy_health == Mutant.HITS[kind], "number key released specimen %d" % (kind + 1)):
 			return
 		var spawn: Vector3 = lab.shift.enemy.position
+		lab.shift.hands[1] = Shift.Item.CLASSIC_RAW
 		if not capture_dir.is_empty():
 			lab.players[1].position = Vector3(0, 0.02, 3.55)
 			lab.players[1].view.look_at(Vector3(0, 0.78, spawn.z))
 			await _capture(capture_dir.path_join("specimen-%d.png" % (kind + 1)))
+		var before_bite: Vector3 = lab.players[1].position
 		for frame in range(200):
-			if lab.shift.health[1] < Shift.MAX_HEALTH:
+			if lab.shift.message.begins_with("CHOMP!"):
 				break
 			await physics_frame
-		if not _expect(lab.shift.enemy.position.distance_to(spawn) > 0.35 and lab.shift.health[1] < Shift.MAX_HEALTH,
-				"specimen %d chased and bit the player" % (kind + 1)):
+		if not _expect(lab.shift.enemy.position.distance_to(spawn) > 0.35 and lab.shift.message.begins_with("CHOMP!")
+				and lab.shift.health[1] == Shift.MAX_HEALTH and lab.shift.hands[1] == Shift.Item.CLASSIC_RAW
+				and lab.players[1].position.distance_to(before_bite) < 0.15,
+				"specimen %d attacked without taking health, food, or respawning the player" % (kind + 1)):
 			return
 		_press(KEY_0)
 		await physics_frame
@@ -64,7 +68,7 @@ func _run() -> void:
 	if not _expect(not current_scene.lab_scene and current_scene.players.is_empty()
 			and current_scene.shift.phase == Shift.Phase.READY, "leaving the lab returned to a clean title screen"):
 		return
-	print("PASS: offline lab, all four specimens chased and attacked, clear, free practice, and return to title.")
+	print("PASS: offline lab, all four specimens attacked without damage, free practice, and return to title.")
 	quit()
 
 

@@ -14,7 +14,7 @@ This build uses direct-address multiplayer over UDP `26042`. A Steam relay and a
 
 ## Mutation Lab
 
-Choose **Mutation Lab · solo practice** at the title screen to explore a separate practice kitchen. Stations work as normal, with free supplies and no shift timer. Release one live specimen at a time:
+Choose **Mutation Lab · solo practice** at the title screen to explore a separate practice kitchen. You have unlimited health, free supplies, and no shift timer. Mutants still chase and bite so you can practice combat. Release one live specimen at a time:
 
 - **1** McSkitter, an eight-legged burger with twitchy eyes.
 - **2** The Jawbreaker, a slow, toothy heavyweight.

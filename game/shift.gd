@@ -267,14 +267,16 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 	elif enemy_hit_wait <= 0.0:
 		enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
 		enemy.bite_pose = 0.28
+		if sandbox:
+			message = "CHOMP! Practice mode keeps you invincible."
+			return
 		health[closest] -= 1
 		if health[closest] <= 0:
 			hands[closest] = Item.EMPTY
 			health[closest] = MAX_HEALTH
-			if not sandbox:
-				cash = maxi(0, cash - 8)
+			cash = maxi(0, cash - 8)
 			respawn.call(closest)
-			message = "Chomped! You can run it again." if sandbox else "A cook got chomped and clocked back in. The till lost $8."
+			message = "A cook got chomped and clocked back in. The till lost $8."
 		else:
 			message = "CHOMP! Someone just fed the burger."
 
@@ -375,8 +377,8 @@ func briefing(id: int, point: Vector3) -> String:
 	var station := nearby_station(point)
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % STATION_NAMES[station]
 	if sandbox:
-		return "1 McSkitter   2 Jawbreaker   3 Slopwich   4 Bunshee   ·   0 Clear\nHealth %d/%d   ·   Holding: %s   ·   %s\nLMB Swing   ·   F Flashlight   ·   R Reset   ·   Esc Menu\n%s" % [
-			health.get(id, MAX_HEALTH), MAX_HEALTH, NAMES[hands.get(id, Item.EMPTY)], prompt, message]
+		return "1 McSkitter   2 Jawbreaker   3 Slopwich   4 Bunshee   ·   0 Clear\nHealth ∞   ·   Holding: %s   ·   %s\nLMB Swing   ·   F Flashlight   ·   R Reset   ·   Esc Menu\n%s" % [
+			NAMES[hands.get(id, Item.EMPTY)], prompt, message]
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nToday's orders: Classic $%d  /  Mystery $%d\nHolding: %s   ·   %s   ·   Q toss   ·   LMB spatula\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		NAMES[hands.get(id, Item.EMPTY)], prompt, message]
