@@ -25,6 +25,30 @@ func _run() -> void:
 			and not lab.multiplayer.multiplayer_peer is ENetMultiplayerPeer, "lab hosted offline and opened a practice shift"):
 		return
 	var start: Vector3 = lab.players[1].position
+	var local = lab.players[1]
+	_press(KEY_C)
+	await physics_frame
+	await physics_frame
+	if not _expect(local.front_facing and local.front_view.current and local.avatar.visible
+			and local.front_view.position.z < -1.0, "C shows the local avatar from the front"):
+		return
+	if not capture_dir.is_empty():
+		await _capture(capture_dir.path_join("front-view.png"))
+	_press(KEY_C)
+	await physics_frame
+	if not _expect(local.view.current and not local.avatar.visible, "C returns to first person"):
+		return
+	for x in [-4.65, 0.0, 4.65]:
+		local.position = Vector3(x, 0.02, 4.40)
+		local.look_yaw = 0.0
+		Input.action_press("back")
+		for frame in range(75):
+			if local.position.z > 7.7:
+				break
+			await physics_frame
+		Input.action_release("back")
+		if not _expect(local.position.z > 7.7 and local.position.y > -0.05, "walked through the new doorway onto a solid room floor"):
+			return
 	for kind in range(Mutant.NAMES.size()):
 		_press(KEY_R)
 		await physics_frame
@@ -55,6 +79,15 @@ func _run() -> void:
 		await physics_frame
 		if not _expect(lab.shift.enemy == null, "clear removed the specimen"):
 			return
+	local.position = Vector3(4.65, 0.02, 8.00)
+	_press(KEY_1)
+	for frame in range(330):
+		if lab.shift.message.begins_with("CHOMP!"):
+			break
+		await physics_frame
+	if not _expect(lab.shift.enemy.position.z > 6.50 and lab.shift.message.begins_with("CHOMP!"),
+			"McSkitter used the doorway to chase into the stockroom"):
+		return
 	_press(KEY_R)
 	await physics_frame
 	await physics_frame
@@ -102,7 +135,7 @@ func _run() -> void:
 	if not _expect(not current_scene.lab_scene and current_scene.players.is_empty()
 			and current_scene.shift.phase == Shift.Phase.READY, "leaving the lab returned to a clean title screen"):
 		return
-	print("PASS: offline lab, four harmless specimens, vodka topping, cheese mutation, and return to title.")
+	print("PASS: lab camera, three walkable rooms, eight harmless specimens, toppings, and return to title.")
 	quit()
 
 

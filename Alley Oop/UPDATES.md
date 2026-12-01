@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-11-30 — Expanded shack and crew handoffs
+
+- **Changed:** Added a front-facing camera (`C` or the pause button), grounded jumping (`Space`), three inventory slots (`Tab`), and a one-item pass tray. Added the Break Room, Cold Storage, and Stockroom. The wardrobe now shows Skin Tone 1–8. Added Stack Attack, Sear-Scream, Pickleback, and Cheddar Wrecker to the lab and future mutation rolls within a shift.
+- **Verified:** Two local processes saw the remote jump. In the full shift, the host stowed and passed a topped burger, and the guest collected it and earned the special payout. The Windows lab run checked the camera, all three doorways, a mutant chase into Stockroom, and eight working variants. Rechecked eight-player lobby capacity on loopback.
+- **Next:** Playtest whether the extra carrying capacity and pass tray speed up real co-op shifts, then tune mutation frequency and how often players use the new rooms.
+
 ### 2026-11-30 — First ingredient catalog and topped orders
 
 - **Changed:** Added named, textured food props for Ground Beef, Omar's Mystery Meat, buns, Moldy Cheese, Arch's Vodka, Dill Pickles, and Shredded Lettuce. The vodka comes in a clear bottle with blue lettering. Players can stack toppings on a burger and fill a rotating special for an extra $5. Moldy Cheese and vodka can turn a burger into a mutant.

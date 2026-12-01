@@ -13,10 +13,10 @@ const PALETTES := {
 	"pants": {"blue": ["Blue", Color("384564")], "beige": ["Beige", Color("ba9a75")],
 		"gray": ["Gray", Color("646877")], "white": ["White", Color("e2ded7")],
 		"brown": ["Brown", Color("674636")], "will": ["Will", Color("192946")]},
-	"skin": {"porcelain": ["Porcelain", Color("f5d7c2")], "fair": ["Fair", Color("f0ba9b")],
-		"peach": ["Peach", Color("dc9b68")], "golden": ["Golden", Color("c78751")],
-		"tan": ["Tan", Color("ac704e")], "umber": ["Umber", Color("975b3d")],
-		"deep": ["Deep", Color("734334")], "rich": ["Rich", Color("50302b")]},
+	"skin": {"porcelain": ["Skin Tone 1", Color("f5d7c2")], "fair": ["Skin Tone 2", Color("f0ba9b")],
+		"peach": ["Skin Tone 3", Color("dc9b68")], "golden": ["Skin Tone 4", Color("c78751")],
+		"tan": ["Skin Tone 5", Color("ac704e")], "umber": ["Skin Tone 6", Color("975b3d")],
+		"deep": ["Skin Tone 7", Color("734334")], "rich": ["Skin Tone 8", Color("50302b")]},
 }
 
 var selected := 0

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Room = preload("res://game/main.tscn")
+const Shift = preload("res://game/shift.gd")
 const WAIT_FRAMES := 480
 
 
@@ -46,6 +47,11 @@ func _run() -> void:
 	if not moved:
 		_fail("Client movement did not reach this instance.")
 		return
+	if not is_host:
+		room.request_action(Shift.Action.JUMP)
+	if not await _until(func() -> bool: return room.players.has(client_id) and room.players[client_id].position.y > 0.38):
+		_fail("Client jump did not reach this instance.")
+		return
 	if is_host:
 		if not await _until(func() -> bool: return room.players.size() == 1):
 			_fail("Host did not remove departed client.")
@@ -57,7 +63,7 @@ func _run() -> void:
 			return
 		for frame in range(15):
 			await physics_frame
-	print("PASS: %s saw both players, replicated movement, and handled departure." % args[0])
+	print("PASS: %s saw both players, replicated movement and jumping, and handled departure." % args[0])
 	quit()
 
 

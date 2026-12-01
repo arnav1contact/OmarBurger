@@ -2,13 +2,15 @@
 
 ## Prototype foundation
 
-Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main.tscn` runs the kitchen and menu in `game/room.gd`. `game/player.gd` handles the first-person view, body, and movement. `game/shift.gd` runs the shift and station rules. `game/mutant.gd` implements the first enemy. The game uses Godot's built-in ENet transport over UDP port `26042` with one host and up to seven clients. Steam lobbies, relay, and invitations are still options to evaluate.
+Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main.tscn` runs the kitchen and menu in `game/room.gd`. `game/player.gd` handles the cameras, body, and movement. `game/shift.gd` runs the shift and station rules. `game/mutant.gd` implements eight enemy variants. The game uses Godot's built-in ENet transport over UDP port `26042` with one host and up to seven clients. Steam lobbies, relay, and invitations are still options to evaluate.
 
 ## Authority and synchronization
 
 Clients send movement intent and reliable action requests. The host checks station range and held items, owns grill slots and cash, and runs mutations, damage, and shift outcomes. It broadcasts player positions and the small shift state at 20 Hz. Clients interpolate positions. The host removes player state on disconnect. Each shift starts with fresh hands, health, and finances.
 
 `game/ingredients.gd` lists ingredient names, prices, topping payouts, and mutation odds. Finished burgers carry a compact topping mask per player. The host rejects duplicate toppings, charges the till, decides any mutation, and advances the special after a matching burger is served. `game/props.gd` caches procedural food textures and builds the same ingredient models for the stations, grill, and player hands.
+
+The host processes grounded jump requests, three-slot inventory, and the single shared pass tray. Stored items and the tray carry an item ID and topping mask together. Only the item in hand and shared tray appear in the common snapshots. The host sends stowed slots to their owner when selections or shifts change. The front-facing camera is local and uses a wall ray to keep the view inside the room. Mutants use doorway waypoints to follow players into the three rooms off the dining area.
 
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
 

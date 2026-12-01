@@ -2,12 +2,15 @@ extends CharacterBody3D
 
 const SPEED := 4.5
 const GRAVITY := 20.0
+const JUMP_SPEED := 5.8
 const Avatar = preload("res://game/crew_avatar.gd")
 
 var target: Vector3
 var look_yaw := 0.0
 var look_pitch := 0.0
 var view: Camera3D
+var front_view: Camera3D
+var front_facing := false
 var flashlight: SpotLight3D
 var hand_prop: Node3D
 var swing_tween: Tween
@@ -62,6 +65,9 @@ func enable_view() -> void:
 	view.fov = 82.0
 	add_child(view)
 	view.make_current()
+	front_view = Camera3D.new()
+	front_view.fov = 68.0
+	add_child(front_view)
 	flashlight = SpotLight3D.new()
 	flashlight.light_color = Color("ffe2b9")
 	flashlight.light_energy = 1.8
@@ -73,6 +79,36 @@ func enable_view() -> void:
 
 func toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
+
+
+func toggle_camera() -> void:
+	front_facing = not front_facing
+	avatar.visible = front_facing
+	_attach_held()
+	if front_facing:
+		front_view.make_current()
+	else:
+		view.make_current()
+
+
+func update_camera() -> void:
+	if not front_facing:
+		return
+	var direction := Vector3.FORWARD.rotated(Vector3.UP, look_yaw)
+	avatar.rotation.y = atan2(direction.x, direction.z)
+	var focus := global_position + Vector3.UP * 0.99
+	var shoulder := Vector3.RIGHT.rotated(Vector3.UP, look_yaw)
+	var desired := focus + direction * 2.6 + shoulder * 0.24 + Vector3.UP * 0.31
+	var ray := PhysicsRayQueryParameters3D.create(focus, desired, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	front_view.global_position = desired if hit.is_empty() else hit.position + hit.normal * 0.13
+	if front_view.global_position.distance_squared_to(focus) > 0.01:
+		front_view.look_at(focus)
+
+
+func jump_on_host() -> void:
+	if is_on_floor():
+		velocity.y = JUMP_SPEED
 
 
 func look(relative: Vector2) -> void:
@@ -87,13 +123,24 @@ func show_held(model: Node3D) -> void:
 	if hand_prop:
 		hand_prop.queue_free()
 	hand_prop = model
-	if view:
-		view.add_child(model)
-		model.position = Vector3(0.32, -0.27, -0.70)
-		model.rotation_degrees.x = -16.0
+	_attach_held()
+
+
+func _attach_held() -> void:
+	if hand_prop == null:
+		return
+	var first_person := view != null and not front_facing
+	var holder: Node3D = view if first_person else avatar
+	if hand_prop.get_parent() == null:
+		holder.add_child(hand_prop)
+	elif hand_prop.get_parent() != holder:
+		hand_prop.reparent(holder, false)
+	if first_person:
+		hand_prop.position = Vector3(0.32, -0.27, -0.70)
+		hand_prop.rotation_degrees = Vector3(-16, 0, 0)
 	else:
-		add_child(model)
-		model.position = Vector3(0.37, 0.9, -0.22)
+		hand_prop.position = Vector3(0.37, 0.9, 0.22)
+		hand_prop.rotation_degrees = Vector3.ZERO
 
 
 func animate_swing() -> void:

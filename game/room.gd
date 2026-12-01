@@ -26,6 +26,7 @@ var status: Label
 var hud: Label
 var reticle: Label
 var leave: Button
+var camera_button: Button
 var lobby_camera: Camera3D
 var shift: Shift
 var profile_store: Profiles
@@ -38,7 +39,8 @@ func _ready() -> void:
 	if profile_store == null:
 		profile_store = Profiles.new()
 	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
-		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F}
+		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F,
+		"jump": KEY_SPACE, "camera": KEY_C, "next_slot": KEY_TAB}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -162,8 +164,16 @@ func _physics_process(delta: float) -> void:
 				movement = intents[id]
 			players[id].move_on_host(movement, delta)
 		for id in pending_actions:
-			var request: Array = pending_actions[id]
-			shift.act(id, request[0], request[1], players)
+			for request in pending_actions[id]:
+				if request[0] == Shift.Action.JUMP:
+					players[id].jump_on_host()
+				else:
+					shift.act(id, request[0], request[1], players)
+					if request[0] == Shift.Action.NEXT_SLOT:
+						_send_inventory(id)
+					elif request[0] == Shift.Action.START:
+						for player_id in players:
+							_send_inventory(player_id)
 		pending_actions.clear()
 		shift.tick(delta, players, _respawn)
 		if network_tick == 0 and players.size() > 1:
@@ -185,6 +195,8 @@ func _physics_process(delta: float) -> void:
 			shown_items[id] = look
 			players[id].show_held(shift.held_model(item, mask))
 	if local:
+		local.update_camera()
+		reticle.visible = not menu.visible and not local.front_facing
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
 		header += "  ·  %s" % local.profile.name
 		if not lab_scene and shift.phase == Shift.Phase.READY and players.size() > 1:
@@ -207,7 +219,7 @@ func _send_intent(intent: Vector2) -> void:
 
 func request_action(action: int, aim := Vector3.ZERO) -> void:
 	if mode == Mode.HOST:
-		pending_actions[1] = [action, aim]
+		_queue_action(1, action, aim)
 	elif mode == Mode.CLIENT:
 		_send_action.rpc_id(1, action, aim)
 
@@ -215,8 +227,28 @@ func request_action(action: int, aim := Vector3.ZERO) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SWING:
-		pending_actions[id] = [action, aim]
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.JUMP and action != Shift.Action.START:
+		_queue_action(id, action, aim)
+
+
+func _queue_action(id: int, action: int, aim: Vector3) -> void:
+	var queue: Array = pending_actions.get(id, [])
+	if queue.size() < 4:
+		queue.append([action, aim])
+		pending_actions[id] = queue
+
+
+func _send_inventory(id: int) -> void:
+	if id != 1:
+		_receive_inventory.rpc_id(id, shift.active_slots[id], shift.pockets[id])
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_inventory(selected: int, slots: Array) -> void:
+	if mode == Mode.CLIENT:
+		var id := multiplayer.get_unique_id()
+		shift.active_slots[id] = selected
+		shift.pockets[id] = slots
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -312,6 +344,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("flashlight"):
 			local.toggle_flashlight()
+		elif event.is_action_pressed("jump"):
+			request_action(Shift.Action.JUMP)
+		elif event.is_action_pressed("camera"):
+			local.toggle_camera()
+		elif event.is_action_pressed("next_slot"):
+			request_action(Shift.Action.NEXT_SLOT)
+			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("use"):
 			request_action(Shift.Action.USE)
 		elif event.is_action_pressed("discard"):
@@ -334,10 +373,10 @@ func _lab_key(key: Key) -> bool:
 	if key == KEY_0 or key == KEY_KP_0:
 		shift.lab_clear()
 		return true
-	if key >= KEY_1 and key <= KEY_4:
+	if key >= KEY_1 and key <= KEY_8:
 		shift.lab_spawn(key - KEY_1)
 		return true
-	if key >= KEY_KP_1 and key <= KEY_KP_4:
+	if key >= KEY_KP_1 and key <= KEY_KP_8:
 		shift.lab_spawn(key - KEY_KP_1)
 		return true
 	return false
@@ -349,10 +388,18 @@ func _set_menu(open: bool) -> void:
 	menu.visible = open
 	connect_options.visible = mode == Mode.MENU and not lab_scene
 	leave.visible = mode != Mode.MENU
+	camera_button.visible = players.has(multiplayer.get_unique_id())
 	hud.visible = not open
 	reticle.visible = not open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+func _camera_from_menu() -> void:
+	var player: Player = players.get(multiplayer.get_unique_id())
+	if player:
+		player.toggle_camera()
+		_set_menu(false)
 
 
 func _open_creator(destination: int) -> void:
@@ -413,7 +460,7 @@ func _build_menu() -> void:
 	title.add_theme_color_override("font_color", Color("ffcf91"))
 	column.add_child(title)
 	status = Label.new()
-	status.text = "Local free practice · 1–4 release a specimen" if lab_scene else "After midnight · Host or join the night crew"
+	status.text = "Local free practice · 1–8 release a specimen" if lab_scene else "After midnight · Host or join the night crew"
 	column.add_child(status)
 	connect_options = VBoxContainer.new()
 	connect_options.add_theme_constant_override("separation", 8)
@@ -437,6 +484,7 @@ func _build_menu() -> void:
 		creator.build(profile_store)
 		creator.dismissed.connect(_close_creator)
 		creator.confirmed.connect(_confirm_creator)
+	camera_button = _add_button(column, "Switch camera (C)", _camera_from_menu)
 	_add_button(column, "Quit", get_tree().quit)
 	hud = Label.new()
 	hud.position = Vector2(16, 14)
@@ -488,7 +536,7 @@ func _build_room() -> void:
 	_box(Vector3(0, 1.95, -6), Vector3(7.06, 1.62, 0.23), wall, false)
 	for side in [-1, 1]:
 		_box(Vector3(side * 6.385, 1.95, -6), Vector3(1.23, 1.62, 0.23), wall, false)
-	_box(Vector3(0, 1.65, 6), Vector3(14, 3.3, 0.23), wall)
+	_build_side_rooms(wall)
 	_box(Vector3(-7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
 	_box(Vector3(7, 1.65, 0), Vector3(0.23, 3.3, 12), wall)
 	_box(Vector3(0, 3.36, 0), Vector3(14, 0.13, 12), Color("29262c"), false)
@@ -509,6 +557,48 @@ func _build_room() -> void:
 	add_child(lobby_camera)
 	lobby_camera.look_at(Vector3(0, 1.4, -3.5))
 	lobby_camera.make_current()
+
+
+func _build_side_rooms(wall: Color) -> void:
+	const CENTERS := [-4.65, 0.0, 4.65]
+	const NAMES := ["BREAK ROOM", "COLD STORAGE", "STOCKROOM"]
+	const FLOORS := [Color("50333a"), Color("394e59"), Color("4e4837")]
+	const LIGHTS := [Color("f1b57f"), Color("9ae2ff"), Color("d9d49e")]
+	for index in range(CENTERS.size()):
+		var x: float = CENTERS[index]
+		_box(Vector3(x, -0.12, 8.2), Vector3(4.68, 0.24, 4.4), FLOORS[index])
+		for side in [-1, 1]:
+			_box(Vector3(x + side * 1.67, 1.65, 6), Vector3(1.33, 3.3, 0.23), wall)
+		_box(Vector3(x, 2.82, 6), Vector3(2.02, 0.96, 0.25), wall)
+		_box(Vector3(x, 2.62, 5.855), Vector3(1.90, 0.33, 0.07), Color("2c252b"), false)
+		var sign_board := Label3D.new()
+		sign_board.text = NAMES[index]
+		sign_board.font_size = 54
+		sign_board.pixel_size = 0.0034
+		sign_board.modulate = LIGHTS[index]
+		sign_board.position = Vector3(x, 2.62, 5.806)
+		sign_board.rotation.y = PI
+		add_child(sign_board)
+		_box(Vector3(x, 3.19, 8.36), Vector3(0.94, 0.06, 0.22), LIGHTS[index], false)
+		var light := OmniLight3D.new()
+		light.position = Vector3(x, 2.99, 8.36)
+		light.light_color = LIGHTS[index]
+		light.light_energy = 1.04
+		light.omni_range = 5.4
+		add_child(light)
+	for x in [-7.0, -2.325, 2.325, 7.0]:
+		_box(Vector3(x, 1.65, 8.2), Vector3(0.23, 3.3, 4.4), wall)
+	_box(Vector3(0, 1.65, 10.4), Vector3(14, 3.3, 0.23), wall)
+	_box(Vector3(0, 3.36, 8.2), Vector3(14, 0.13, 4.4), Color("29262c"), false)
+	# Back-wall furniture leaves a clear lane in and out of each doorway.
+	_box(Vector3(-4.65, 0.38, 9.56), Vector3(2.2, 0.76, 0.64), Color("733d48"))
+	_box(Vector3(-4.65, 0.91, 9.83), Vector3(2.2, 0.64, 0.22), Color("8c4b55"))
+	for x in [-1.38, 1.38]:
+		_box(Vector3(x, 0.55, 9.52), Vector3(0.91, 1.10, 0.88), Color("53747f"))
+		_box(Vector3(x, 0.79, 9.05), Vector3(0.62, 0.045, 0.055), Color("b8d6df"), false)
+	for x in [3.35, 5.98]:
+		_box(Vector3(x, 0.36, 9.54), Vector3(1.03, 0.72, 0.84), Color("795f4c"))
+		_box(Vector3(x, 0.94, 9.60), Vector3(0.74, 0.44, 0.68), Color("9c7851"))
 
 
 func _box(at: Vector3, size: Vector3, tint: Color, solid := true) -> MeshInstance3D:

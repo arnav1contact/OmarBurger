@@ -69,7 +69,24 @@ func _host(room) -> bool:
 			if not _expect(room.shift.toppings.get(1, 0) == PICKLES and room.shift.cash == cash_before - 2,
 					"pickles were added and charged once"):
 				return false
+			room.request_action(Shift.Action.NEXT_SLOT)
+			await _settle()
+			if not _expect(room.shift.hands[1] == Shift.Item.EMPTY and room.shift.active_slots[1] == 1
+					and room.shift.pockets[1][0] == Vector2i(Shift.Item.CLASSIC_BURGER, PICKLES), "inventory kept burger and topping together"):
+				return false
+			room.request_action(Shift.Action.NEXT_SLOT)
+			room.request_action(Shift.Action.NEXT_SLOT)
+			await _settle()
 			await create_timer(0.20).timeout
+			_warp(room, client_id, Shift.Station.HANDOFF)
+			await _use(room, Shift.Station.HANDOFF)
+			if not await _wait(func(): return (room.shift.hands[client_id] == Shift.Item.CLASSIC_BURGER
+					and room.shift.toppings.get(client_id, 0) == PICKLES and room.shift.tray_item == Vector2i.ZERO), "guest collected the topped burger"):
+				return false
+			_warp(room, client_id, Shift.Station.WINDOW)
+			if not await _wait(func(): return room.shift.served == 1 and room.shift.special_index == 1, "guest served the shared special"):
+				return false
+			continue
 		await _use(room, Shift.Station.WINDOW)
 	if not _expect(room.shift.served == 4 and room.shift.cash == 91 and room.shift.phase == Shift.Phase.WON
 			and room.shift.toppings.is_empty() and room.shift.special_index == 1, "four orders and one special won the shift"):
@@ -101,6 +118,23 @@ func _client(room) -> bool:
 		return false
 	if not await _wait(func(): return room.shift.toppings.get(1, 0) == PICKLES, "topping replicated on the host's burger", 1500):
 		return false
+	if not await _wait(func(): return (room.shift.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, PICKLES)
+			and room.shift.nearby_station(room.players[id].position) == Shift.Station.HANDOFF), "tray replicated the topped burger"):
+		return false
+	room.request_action(Shift.Action.USE)
+	if not await _wait(func(): return (room.shift.toppings.get(id, 0) == PICKLES
+			and room.shift.nearby_station(room.players[id].position) == Shift.Station.WINDOW), "guest received the burger and its toppings"):
+		return false
+	room.request_action(Shift.Action.NEXT_SLOT)
+	if not await _wait(func(): return (room.shift.active_slots.get(id, 0) == 1 and room.shift.hands[id] == Shift.Item.EMPTY
+			and room.shift.pockets[id][0] == Vector2i(Shift.Item.CLASSIC_BURGER, PICKLES)), "guest received their stowed inventory"):
+		return false
+	room.request_action(Shift.Action.NEXT_SLOT)
+	room.request_action(Shift.Action.NEXT_SLOT)
+	if not await _wait(func(): return room.shift.active_slots.get(id, -1) == 0 and room.shift.toppings.get(id, 0) == PICKLES,
+			"guest equipped the original topped burger again"):
+		return false
+	room.request_action(Shift.Action.USE)
 	if not await _wait(func(): return room.shift.phase == Shift.Phase.WON, "win replicated", 1500):
 		return false
 	if not _expect(room.shift.served == 4 and room.shift.cash == 91 and room.shift.enemy == null and room.shift.special_index == 1,

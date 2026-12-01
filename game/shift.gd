@@ -12,16 +12,17 @@ const CLASSIC_COST := Ingredients.CATALOG[Ingredients.Kind.BEEF]["cost"]
 const CLASSIC_PAY := 19
 const MYSTERY_PAY := 32
 const MAX_HEALTH := 3
+const SLOT_COUNT := 3
 
 enum Phase { READY, OPEN, WON, LOST }
-enum Action { USE, DISCARD, SWING, START }
+enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
-enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE }
+enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF }
 
 const NAMES := ["empty hands", "Raw Ground Beef", "Raw Omar's Mystery Meat", "Grilled Ground Beef", "Grilled Omar's Mystery Meat", "Classic Burger", "Mystery Burger"]
 const STATIONS := [Vector3(-4.9, 0, -3.65), Vector3(-4.9, 0, -2.0), Vector3(0, 0, -4.4),
 	Vector3(4.8, 0, -3.65), Vector3(0, 0, -1.0), Vector3(5.43, 0, -1.35), Vector3(5.43, 0, 0.45),
-	Vector3(5.43, 0, 2.25), Vector3(5.43, 0, 4.05)]
+	Vector3(5.43, 0, 2.25), Vector3(5.43, 0, 4.05), Vector3(0, 0, 5.12)]
 const STATION_NAMES := ["Ground Beef  $5", "Omar's Mystery Meat  $2", "Grill", "Buns", "Order Window"]
 const MUTANT_SPAWN := Vector3(4.23, 0, -2.4)
 const LAB_SPAWN := Vector3(0, 0, 1.25)
@@ -38,6 +39,12 @@ var mutation_rng := RandomNumberGenerator.new()
 var message := "Press R to open the kitchen when your crew is ready."
 var hands: Dictionary = {}
 var toppings: Dictionary = {}
+var pockets: Dictionary = {}
+var active_slots: Dictionary = {}
+var tray_item := Vector2i.ZERO
+var tray_model: Node3D
+var shown_tray := Vector2i.ZERO
+var tray_sign: Label3D
 var health: Dictionary = {}
 var swings: Dictionary = {}
 var grill: Array[Dictionary] = []
@@ -60,13 +67,15 @@ func _ready() -> void:
 		sign_board.pixel_size = 0.004 if station >= Station.CHEESE or station == Station.MYSTERY else 0.005
 		sign_board.modulate = Color("fff0b9")
 		sign_board.position = point + Vector3.UP * (1.83 if station == Station.GRILL else 1.49)
-		if station >= Station.CHEESE:
+		if station >= Station.CHEESE and station <= Station.LETTUCE:
 			_ingredient_sign(sign_board, point, Ingredients.TOPPINGS[station - Station.CHEESE])
 		if station == Station.WINDOW:
 			sign_board.position.x -= 0.32
 		add_child(sign_board)
 		if station == Station.GRILL:
 			grill_sign = sign_board
+		if station == Station.HANDOFF:
+			tray_sign = sign_board
 		match station:
 			Station.STOCK:
 				_place_crate(point, Color("aa583e"))
@@ -80,6 +89,8 @@ func _ready() -> void:
 			Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
 				_place_crate(point, Color("68615b"))
 				_show_ingredient(point, Ingredients.TOPPINGS[station - Station.CHEESE])
+			Station.HANDOFF:
+				_place_crate(point, Color("6d484b"))
 
 
 func reset() -> void:
@@ -93,6 +104,9 @@ func reset() -> void:
 	grill.clear()
 	hands.clear()
 	toppings.clear()
+	pockets.clear()
+	active_slots.clear()
+	tray_item = Vector2i.ZERO
 	health.clear()
 	swings.clear()
 	_clear_enemy()
@@ -101,12 +115,16 @@ func reset() -> void:
 
 func add_player(id: int) -> void:
 	hands[id] = Item.EMPTY
+	pockets[id] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]
+	active_slots[id] = 0
 	health[id] = MAX_HEALTH
 
 
 func remove_player(id: int) -> void:
 	hands.erase(id)
 	toppings.erase(id)
+	pockets.erase(id)
+	active_slots.erase(id)
 	health.erase(id)
 	swings.erase(id)
 
@@ -141,6 +159,26 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary) -> void:
 				message = "Ingredient tossed."
 		Action.SWING:
 			_swing(id, player.position, aim)
+		Action.NEXT_SLOT:
+			_cycle_inventory(id)
+
+
+func _cycle_inventory(id: int) -> void:
+	var slots: Array = pockets[id]
+	var selected: int = active_slots[id]
+	slots[selected] = Vector2i(hands[id], toppings.get(id, 0))
+	selected = (selected + 1) % SLOT_COUNT
+	active_slots[id] = selected
+	_set_held(id, slots[selected])
+	slots[selected] = Vector2i.ZERO
+
+
+func _set_held(id: int, item: Vector2i) -> void:
+	hands[id] = item.x
+	if item.y == 0:
+		toppings.erase(id)
+	else:
+		toppings[id] = item.y
 
 
 func nearby_station(point: Vector3) -> int:
@@ -155,6 +193,8 @@ func nearby_station(point: Vector3) -> int:
 
 
 func station_name(station: int) -> String:
+	if station == Station.HANDOFF:
+		return "Pass Tray (%s)" % ("empty" if tray_item.x == Item.EMPTY else NAMES[tray_item.x])
 	if station < Station.CHEESE:
 		return STATION_NAMES[station]
 	var ingredient: Dictionary = Ingredients.CATALOG[Ingredients.TOPPINGS[station - Station.CHEESE]]
@@ -202,6 +242,21 @@ func _interact(id: int, station: int) -> void:
 				message = "The customer is waiting for a finished burger."
 		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
 			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE])
+		Station.HANDOFF:
+			_use_tray(id, held)
+
+
+func _use_tray(id: int, held: int) -> void:
+	if tray_item.x == Item.EMPTY and held != Item.EMPTY:
+		tray_item = Vector2i(held, toppings.get(id, 0))
+		_empty_hands(id)
+		message = "%s left on the pass tray." % NAMES[held]
+	elif held == Item.EMPTY and tray_item.x != Item.EMPTY:
+		_set_held(id, tray_item)
+		message = "%s collected from the pass tray." % NAMES[tray_item.x]
+		tray_item = Vector2i.ZERO
+	else:
+		message = "The pass tray is empty." if held == Item.EMPTY else "Switch to an empty slot before collecting from the tray."
 
 
 func _add_topping(id: int, held: int, kind: int) -> void:
@@ -259,7 +314,7 @@ func _assemble_mystery(id: int) -> void:
 	# Make the first experiment show the hook. Later experiments risk a 1-in-3 mutation.
 	if enemy == null and (mutants == 0 or mutation_rng.randf() < 1.0 / 3.0):
 		_empty_hands(id)
-		var kind := mutants % Mutant.NAMES.size()
+		var kind := Mutant.Kind.SKITTER if mutants == 0 else mutation_rng.randi_range(0, Mutant.NAMES.size() - 1)
 		mutants += 1
 		_release_mutant(MUTANT_SPAWN, kind)
 		message = "%s is loose! Aim and left-click to swing your spatula." % Mutant.NAMES[kind]
@@ -307,7 +362,7 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.WON, "SHIFT CLEARED! You served %d orders." % served)
 	elif remaining <= 0.0:
 		_finish(Phase.LOST, "SHIFT FAILED. You closed $%d short." % (target_cash - cash))
-	elif cash < MYSTERY_COST and grill.is_empty() and enemy == null and _all_hands_empty():
+	elif cash < MYSTERY_COST and grill.is_empty() and enemy == null and tray_item.x == Item.EMPTY and _all_inventory_empty():
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
 
 
@@ -347,10 +402,14 @@ func _clear_path(from: Vector3, to: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _all_hands_empty() -> bool:
+func _all_inventory_empty() -> bool:
 	for item in hands.values():
 		if item != Item.EMPTY:
 			return false
+	for slots in pockets.values():
+		for item in slots:
+			if item.x != Item.EMPTY:
+				return false
 	return true
 
 
@@ -363,6 +422,7 @@ func _finish(outcome: int, text: String) -> void:
 func snapshot() -> Dictionary:
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"message": message, "hands": hands, "health": health, "grill": grill, "toppings": toppings, "special": special_index,
+		"tray": tray_item,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "hurt": enemy.hurt_pose if enemy != null else 0.0}
@@ -377,6 +437,7 @@ func receive(state: Dictionary) -> void:
 	message = state.message
 	hands = state.hands
 	toppings = state.toppings
+	tray_item = state.tray
 	special_index = state.special
 	health = state.health
 	grill.assign(state.grill)
@@ -394,6 +455,15 @@ func receive(state: Dictionary) -> void:
 
 
 func update_visuals(delta: float, remote: bool) -> void:
+	if shown_tray != tray_item:
+		shown_tray = tray_item
+		if tray_model:
+			tray_model.queue_free()
+			tray_model = null
+		if tray_item.x != Item.EMPTY:
+			tray_model = held_model(tray_item.x, tray_item.y)
+			_show_display(STATIONS[Station.HANDOFF], tray_model)
+		tray_sign.text = "PASS TRAY · EMPTY" if tray_item.x == Item.EMPTY else "PASS TRAY · READY"
 	if enemy != null:
 		if remote:
 			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
@@ -435,7 +505,7 @@ func held_model(item: int, mask: int) -> Node3D:
 func briefing(id: int, point: Vector3) -> String:
 	if phase != Phase.OPEN:
 		var hint := "R  Open a new shift" if id == 1 else "Waiting for the host to open a shift"
-		return "%s\n%s\nWASD + mouse   ·   Esc menu" % [message, hint]
+		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
 	var seconds := ceili(remaining)
 	var station := nearby_station(point)
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
@@ -444,12 +514,23 @@ func briefing(id: int, point: Vector3) -> String:
 	if not extras.is_empty():
 		holding += "\nToppings: " + extras
 	if sandbox:
-		return "1 McSkitter   2 Jawbreaker   3 Slopwich   4 Bunshee   ·   0 Clear\nHealth ∞   ·   Holding: %s   ·   %s\nLMB Swing   ·   F Flashlight   ·   R Reset   ·   Esc Menu\n%s" % [
-			holding, prompt, message]
+		return "1 McSkitter  2 Jawbreaker  3 Slopwich  4 Bunshee\n5 Stack Attack  6 Sear-Scream  7 Pickleback  8 Cheddar Wrecker  ·  0 Clear\nHealth ∞   ·   Holding: %s   ·   %s\n%s\nLMB Swing   ·   Space Jump   ·   C Camera   ·   R Reset\n%s" % [
+			holding, prompt, inventory_text(id), message]
 	var special: String = Ingredients.CATALOG[Ingredients.SPECIALS[special_index]].name
-	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB spatula\n%s" % [
+	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB spatula\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
-		special, Ingredients.SPECIAL_BONUS, holding, prompt, message]
+		special, Ingredients.SPECIAL_BONUS, holding, prompt, inventory_text(id), message]
+
+
+func inventory_text(id: int) -> String:
+	var selected: int = active_slots.get(id, 0)
+	var slots: Array = pockets.get(id, [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO])
+	var labels := PackedStringArray()
+	for index in range(SLOT_COUNT):
+		var item: int = hands.get(id, Item.EMPTY) if index == selected else slots[index].x
+		var name: String = "—" if item == Item.EMPTY else NAMES[item]
+		labels.append("[%d %s]" % [index + 1, name] if index == selected else "%d %s" % [index + 1, name])
+	return "Tab  " + "  /  ".join(labels)
 
 
 func lab_spawn(kind: int) -> void:

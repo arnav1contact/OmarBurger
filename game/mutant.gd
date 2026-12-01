@@ -1,10 +1,10 @@
 extends CharacterBody3D
 
-enum Kind { SKITTER, JAWBREAKER, SLOPWICH, BUNSHEE }
-const NAMES := ["McSkitter", "The Jawbreaker", "Slopwich", "The Bunshee"]
-const SPEEDS := [2.6, 1.75, 2.15, 3.0]
-const HITS := [3, 5, 4, 2]
-const BITE_DELAYS := [1.1, 1.55, 0.95, 0.78]
+enum Kind { SKITTER, JAWBREAKER, SLOPWICH, BUNSHEE, STACK_ATTACK, SEAR_SCREAM, PICKLEBACK, CHEDDAR_WRECKER }
+const NAMES := ["McSkitter", "The Jawbreaker", "Slopwich", "The Bunshee", "Stack Attack", "Sear-Scream", "Pickleback", "Cheddar Wrecker"]
+const SPEEDS := [2.6, 1.75, 2.15, 3.0, 1.73, 3.3, 2.63, 1.85]
+const HITS := [3, 5, 4, 2, 6, 2, 3, 5]
+const BITE_DELAYS := [1.1, 1.55, 0.95, 0.78, 1.30, 0.81, 0.94, 1.23]
 
 var kind := 0
 var snapshot_position: Vector3
@@ -39,6 +39,14 @@ func setup(point: Vector3, variant: int) -> void:
 			_slopwich()
 		Kind.BUNSHEE:
 			_bunshee()
+		Kind.STACK_ATTACK:
+			_stack_attack()
+		Kind.SEAR_SCREAM:
+			_sear_scream()
+		Kind.PICKLEBACK:
+			_pickleback()
+		Kind.CHEDDAR_WRECKER:
+			_cheddar_wrecker()
 
 
 func _skitter() -> void:
@@ -87,6 +95,64 @@ func _bunshee() -> void:
 				Vector3(0.115, 0.3 - index * 0.045, 0.1), Color("927dc1"), visuals, true)
 			wisp.rotation.z = side * -0.35
 			legs.append(wisp)
+
+
+func _stack_attack() -> void:
+	_stack(Color("ba7642"), Color("472a24"), Color("d2a646"), 1.08)
+	for row in range(3):
+		var y := 0.79 + row * 0.20
+		_piece(Vector3(0, y, 0), Vector3(0.49 - row * 0.045, 0.12, 0.39), Color("542e27"), jaw)
+		_piece(Vector3(0, y + 0.089, 0), Vector3(0.47 - row * 0.042, 0.045, 0.39), Color("f6bf59"), jaw)
+	_piece(Vector3(0, 1.41, 0), Vector3(0.43, 0.18, 0.38), Color("d7924c"), jaw)
+	_eye(Vector3(-0.18, 1.33, 0.34), 0.117, Color("ffeb9c"), -0.45)
+	_eye(Vector3(0.175, 1.39, 0.34), 0.104, Color("ffeb9c"), 0.38)
+	_fangs(6, 0.49, 0.48, 0.12)
+	for side in [-1, 1]:
+		var foot := _piece(Vector3(side * 0.34, 0.18, 0.10), Vector3(0.29, 0.17, 0.27), Color("ab6844"))
+		legs.append(foot)
+		_limb(Vector3(side * 0.39, 0.93, -0.03), side, 0.75, Color("775135"))
+
+
+func _sear_scream() -> void:
+	_stack(Color("392b33"), Color("3f2729"), Color("af4a2e"), 0.94)
+	_piece(Vector3(0, 0.45, 0.42), Vector3(0.36, 0.12, 0.11), Color("b14421"), jaw, true)
+	_eye(Vector3(-0.20, 0.75, 0.40), 0.102, Color("ff9851"), 0.3)
+	_eye(Vector3(0.20, 0.78, 0.40), 0.124, Color("ff5c38"), -0.45)
+	_fangs(5, 0.41, 0.49, 0.17)
+	for side in [-1, 1]:
+		_limb(Vector3(side * 0.37, 0.31, 0.18), side, 0.92, Color("483037"))
+		_limb(Vector3(side * 0.33, 0.31, -0.23), side, 0.76, Color("483037"))
+		_piece(Vector3(side * 0.27, 0.97, -0.19), Vector3(0.072, 0.125, 0.057), Color("c86438"), jaw, true).rotation.z = side * 0.42
+
+
+func _pickleback() -> void:
+	_stack(Color("b58b4c"), Color("33452b"), Color("8ea540"), 0.99)
+	_eye(Vector3(-0.03, 0.84, 0.37), 0.20, Color("deed87"), 0.58)
+	_fangs(4, 0.42, 0.48, 0.15)
+	for index in range(5):
+		var x := (index - 2) * 0.16
+		var shard := _piece(Vector3(x, 0.87 - absf(x) * 0.29, -0.19),
+			Vector3(0.080, 0.25, 0.105), Color("5d943e"), jaw)
+		shard.rotation.z = x * -1.22
+		shard.rotation.x = -0.45
+	for side in [-1, 1]:
+		_limb(Vector3(side * 0.34, 0.34, -0.19), side, 1.22, Color("54613b"))
+		_limb(Vector3(side * 0.34, 0.31, 0.19), side, 0.87, Color("54613b"))
+
+
+func _cheddar_wrecker() -> void:
+	_stack(Color("df963d"), Color("62402d"), Color("fcb133"), 1.12)
+	var cheese := BoxMesh.new()
+	cheese.size = Vector3(1.12, 0.12, 0.78)
+	var visor := _mesh(cheese, Vector3(0, 0.71, 0.07), Color("e8a538"), jaw, false)
+	visor.rotation.y = 0.17
+	_eye(Vector3(-0.23, 0.82, 0.455), 0.124, Color("ffdd8f"), -0.42)
+	_eye(Vector3(0.23, 0.81, 0.46), 0.109, Color("ffdd8f"), 0.42)
+	_fangs(5, 0.48, 0.51, 0.14)
+	for side in [-1, 1]:
+		var fist := _piece(Vector3(side * 0.63, 0.52, 0.22), Vector3(0.26, 0.24, 0.26), Color("d78737"))
+		legs.append(fist)
+		_limb(Vector3(side * 0.39, 0.34, -0.12), side, 0.80, Color("8d6437"))
 
 
 func _stack(bun: Color, meat: Color, topping: Color, size: float) -> void:
@@ -150,8 +216,14 @@ func animate(delta: float) -> void:
 
 func chase(target: Vector3, speed: float) -> void:
 	var goal := target
+	var from_lane := _rear_lane(position.x)
+	var to_lane := _rear_lane(target.x)
+	if position.z >= 5.88 and (target.z < 5.88 or from_lane != to_lane):
+		goal = Vector3(from_lane, 0, position.z if position.z > 6.35 and absf(position.x - from_lane) > 0.52 else 5.45)
+	elif target.z > 6.15 and position.z > 0.1 and position.z < 6.35:
+		goal = Vector3(to_lane, 0, 5.45 if absf(position.x - to_lane) > 0.55 else 6.45)
 	# Circle the center counter instead of walking into it.
-	if (position.z > -1.0) != (target.z > -1.0) and absf(position.x) < 4.05:
+	elif (position.z > -1.0) != (target.z > -1.0) and absf(position.x) < 4.05:
 		var side := 1.0 if position.x >= 0.0 else -1.0
 		goal = Vector3(side * 4.35, 0.0, 0.0 if position.z > -1.0 else -2.0)
 	elif absf(position.x) >= 4.05 and absf(position.z + 1.0) < 0.95 and absf(target.x) < 4.05:
@@ -162,6 +234,10 @@ func chase(target: Vector3, speed: float) -> void:
 	move_and_slide()
 	if velocity.length_squared() > 0.01:
 		rotation.y = atan2(velocity.x, velocity.z)
+
+
+func _rear_lane(x: float) -> float:
+	return -4.65 if x < -2.325 else (4.65 if x > 2.325 else 0.0)
 
 
 func _piece(offset: Vector3, size: Vector3, tint: Color, parent: Node3D = null, glow := false) -> MeshInstance3D:
