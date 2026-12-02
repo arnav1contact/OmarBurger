@@ -45,7 +45,7 @@ func _ready() -> void:
 	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
 		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F,
 		"jump": KEY_SPACE, "camera": KEY_C, "next_slot": KEY_TAB, "browse_left": KEY_LEFT, "browse_right": KEY_RIGHT,
-		"lean_left": KEY_Z, "lean_right": KEY_X}
+		"lean_left": KEY_Z, "lean_right": KEY_X, "slide": KEY_CTRL}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -148,6 +148,11 @@ func _default_crew(id: int) -> Dictionary:
 	return look
 
 
+func _movement_input(yaw: float) -> Vector2:
+	var axes := Input.get_vector("left", "right", "forward", "back")
+	return axes.rotated(-yaw)
+
+
 func _physics_process(delta: float) -> void:
 	if mode == Mode.MENU:
 		return
@@ -156,9 +161,7 @@ func _physics_process(delta: float) -> void:
 	var intent := Vector2.ZERO
 	var lean_input := 0.0
 	if local and not menu.visible:
-		var axes := Input.get_vector("left", "right", "forward", "back")
-		var world := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, local.look_yaw)
-		intent = Vector2(world.x, world.z)
+		intent = _movement_input(local.look_yaw)
 		lean_input = Input.get_axis("lean_left", "lean_right")
 	network_tick = (network_tick + 1) % 3
 	if mode == Mode.HOST:
@@ -174,6 +177,9 @@ func _physics_process(delta: float) -> void:
 			for request in pending_actions[id]:
 				if request[0] == Shift.Action.JUMP:
 					players[id].jump_on_host()
+				elif request[0] == Shift.Action.SLIDE:
+					var direction: Vector3 = request[1]
+					players[id].slide_on_host(Vector2(direction.x, direction.z))
 				else:
 					shift.act(id, request[0], request[1], players, request[2])
 					if request[0] == Shift.Action.NEXT_SLOT:
@@ -185,9 +191,12 @@ func _physics_process(delta: float) -> void:
 		shift.tick(delta, players, _respawn)
 		if network_tick == 0 and players.size() > 1:
 			var snapshot := {}
+			var lowered := {}
 			for id in players:
 				snapshot[id] = players[id].position
-			_receive_snapshot.rpc(snapshot, shift.snapshot())
+				if players[id].posture != Player.Posture.STANDING:
+					lowered[id] = players[id].posture
+			_receive_snapshot.rpc(snapshot, shift.snapshot(), lowered)
 	elif local:
 		if network_tick == 0:
 			_send_intent.rpc_id(1, intent)
@@ -236,7 +245,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.JUMP and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SLIDE and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice)
 
 
@@ -261,7 +270,7 @@ func _receive_inventory(selected: int, slots: Array) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _receive_snapshot(snapshot: Dictionary, kitchen: Dictionary) -> void:
+func _receive_snapshot(snapshot: Dictionary, kitchen: Dictionary, lowered := {}) -> void:
 	if mode != Mode.CLIENT:
 		return
 	for id in players.keys():
@@ -274,11 +283,16 @@ func _receive_snapshot(snapshot: Dictionary, kitchen: Dictionary) -> void:
 				status.text = "Connected."
 				_set_menu(false)
 		var player: Player = players[id]
+		var posture: Player.Posture = lowered.get(id, Player.Posture.STANDING)
 		if id != multiplayer.get_unique_id():
 			var offset := (snapshot[id] as Vector3) - player.target
 			if offset.length_squared() > 0.005:
 				player.avatar.rotation.y = atan2(offset.x, offset.z)
 		player.target = snapshot[id]
+		# Use the position that has standing clearance before raising a trailing client pose.
+		if posture == Player.Posture.STANDING and player.posture != Player.Posture.STANDING:
+			player.position = player.target
+		player.posture = posture
 	shift.receive(kitchen)
 
 
@@ -320,7 +334,7 @@ func _remove_player(id: int) -> void:
 
 func _respawn(id: int) -> void:
 	players[id].position = _spawn_point()
-	players[id].velocity = Vector3.ZERO
+	players[id].reset_movement()
 
 
 func _reset(message: String) -> void:
@@ -355,6 +369,10 @@ func _input(event: InputEvent) -> void:
 			local.toggle_flashlight()
 		elif event.is_action_pressed("jump"):
 			request_action(Shift.Action.JUMP)
+		elif event.is_action_pressed("slide"):
+			# Carry the press-time direction so this request does not depend on a 20 Hz intent arriving first.
+			var direction := _movement_input(local.look_yaw)
+			request_action(Shift.Action.SLIDE, Vector3(direction.x, 0.0, direction.y))
 		elif event.is_action_pressed("camera"):
 			local.toggle_camera()
 		elif event.is_action_pressed("next_slot"):
@@ -509,7 +527,7 @@ func _build_menu() -> void:
 		creator.confirmed.connect(_confirm_creator)
 	camera_button = _add_button(column, "Switch camera (C)", _camera_from_menu)
 	lean_hint = Label.new()
-	lean_hint.text = "Hold Z / X to lean in first person"
+	lean_hint.text = "Hold Z / X to lean · Tap Ctrl while moving to slide"
 	lean_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(lean_hint)
 	_add_button(column, "Quit", get_tree().quit)

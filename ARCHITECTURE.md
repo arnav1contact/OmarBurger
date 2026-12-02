@@ -12,6 +12,8 @@ Clients send movement intent and reliable action requests. The host checks stati
 
 The host processes grounded jump requests, three-slot inventory, and the single shared pass tray. Stored items and the tray carry an item ID and topping mask together. Only the item in hand and shared tray appear in the common snapshots. The host sends stowed slots to their owner when selections or shifts change. The front-facing camera is local and uses a wall ray to keep the view inside the room. Mutants use doorway waypoints to follow players into the three rooms off the dining area.
 
+A slide request carries the move direction from the key press. The host checks the direction, grounded state, and recovery timer, then runs the burst with a shorter collision capsule. A wall ends the burst early. If a ceiling blocks standing, the cook can walk out at crouch speed. Position snapshots carry the active slide or crouch posture for the camera and avatar.
+
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
 
 `game/crew_creator.gd` edits three named presets stored by `game/crew_profiles.gd` in `user://crew_presets.cfg`. `game/crew_avatar.gd` builds the same model for the preview and gameplay. The client submits its selected preset on connect. The host validates and distributes the small appearance roster via reliable RPCs outside the movement snapshots.

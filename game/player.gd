@@ -5,10 +5,28 @@ const GRAVITY := 20.0
 const JUMP_SPEED := 5.8
 const EYE_HEIGHT := 1.53
 const LEAN_DISTANCE := 0.62
+const BODY_RADIUS := 0.30
+const STAND_HEIGHT := 1.65
+const CROUCH_HEIGHT := 0.95
+const CROUCH_EYE_HEIGHT := 0.76
+const SLIDE_SPEED := 8.5
+const SLIDE_DURATION := 0.42
+const SLIDE_RECOVERY := 0.65
+const NAME_HEIGHT := 2.38
+const HEALTH_HEIGHT := 2.16
 const Avatar = preload("res://game/crew_avatar.gd")
 const Props = preload("res://game/props.gd")
 
+enum Posture { STANDING, CROUCHED, SLIDING }
+
 var target: Vector3
+var posture := Posture.STANDING
+var body_shape := CapsuleShape3D.new()
+var body_collision := CollisionShape3D.new()
+var stand_clearance := CapsuleShape3D.new()
+var slide_direction := Vector2.ZERO
+var slide_time := 0.0
+var recovery_time := 0.0
 var look_yaw := 0.0
 var look_pitch := 0.0
 var view: Camera3D
@@ -29,13 +47,14 @@ var profile: Dictionary = {}
 func setup(spawn: Vector3, tint: Color) -> void:
 	position = spawn
 	target = spawn
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.3
-	shape.height = 1.65
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	collision.position.y = 0.83
-	add_child(collision)
+	body_shape.radius = BODY_RADIUS
+	body_shape.height = STAND_HEIGHT
+	body_collision.shape = body_shape
+	body_collision.position.y = STAND_HEIGHT * 0.5
+	add_child(body_collision)
+	stand_clearance.radius = BODY_RADIUS
+	# Only test the upper part of the standing capsule so the floor cannot block recovery.
+	stand_clearance.height = STAND_HEIGHT - CROUCH_HEIGHT + 2.0 * BODY_RADIUS
 	collision_layer = 0
 	collision_mask = 1
 
@@ -52,7 +71,7 @@ func set_profile(look: Dictionary) -> void:
 	avatar.apply(profile)
 	if name_tag == null:
 		name_tag = Label3D.new()
-		name_tag.position.y = 2.38
+		name_tag.position.y = NAME_HEIGHT
 		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		name_tag.pixel_size = 0.004
 		name_tag.font_size = 48
@@ -61,7 +80,7 @@ func set_profile(look: Dictionary) -> void:
 		add_child(name_tag)
 		name_tag.visible = view == null
 		health_bar = Label3D.new()
-		health_bar.position.y = 2.16
+		health_bar.position.y = HEALTH_HEIGHT
 		health_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		health_bar.pixel_size = 0.0044
 		health_bar.font_size = 38
@@ -119,15 +138,16 @@ func toggle_camera() -> void:
 
 
 func update_camera(lean_input: float, delta: float) -> void:
+	var eye_height := EYE_HEIGHT if posture == Posture.STANDING else CROUCH_EYE_HEIGHT
 	if not front_facing:
-		_update_lean(lean_input, delta)
+		_update_lean(lean_input, delta, eye_height)
 		return
 	lean = 0.0
-	view.position = Vector3.UP * EYE_HEIGHT
+	view.position = Vector3.UP * eye_height
 	view.rotation.z = 0.0
 	var direction := Vector3.FORWARD.rotated(Vector3.UP, look_yaw)
 	avatar.rotation.y = atan2(direction.x, direction.z)
-	var focus := global_position + Vector3.UP * 0.99
+	var focus := global_position + Vector3.UP * (eye_height - 0.54 * avatar.scale.y)
 	var shoulder := Vector3.RIGHT.rotated(Vector3.UP, look_yaw)
 	var desired := focus + direction * 2.6 + shoulder * 0.24 + Vector3.UP * 0.31
 	var ray := PhysicsRayQueryParameters3D.create(focus, desired, 1)
@@ -137,15 +157,15 @@ func update_camera(lean_input: float, delta: float) -> void:
 		front_view.look_at(focus)
 
 
-func _update_lean(lean_input: float, delta: float) -> void:
-	lean = move_toward(lean, lean_input, delta * 8.0)
+func _update_lean(lean_input: float, delta: float, eye_height: float) -> void:
+	lean = move_toward(lean, lean_input, delta * 8.0) if posture == Posture.STANDING else 0.0
 	var offset := Vector3.RIGHT.rotated(Vector3.UP, look_yaw) * lean * LEAN_DISTANCE
 	var fraction := 1.0
 	if not offset.is_zero_approx():
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = lean_clearance
 		query.collision_mask = collision_mask
-		query.transform.origin = global_position + Vector3.UP * EYE_HEIGHT
+		query.transform.origin = global_position + Vector3.UP * eye_height
 		var space := get_world_3d().direct_space_state
 		# A shape cast ignores overlaps at its origin. Suppress lean during those frames.
 		if not space.intersect_shape(query, 1).is_empty():
@@ -153,13 +173,45 @@ func _update_lean(lean_input: float, delta: float) -> void:
 		else:
 			query.motion = offset
 			fraction = space.cast_motion(query)[0]
-	view.position = Vector3.UP * EYE_HEIGHT + offset * fraction
+	view.position = Vector3.UP * eye_height + offset * fraction
 	view.rotation.z = -lean * fraction * 0.13
 
 
 func jump_on_host() -> void:
-	if is_on_floor():
+	if posture == Posture.STANDING and is_on_floor():
 		velocity.y = JUMP_SPEED
+
+
+func slide_on_host(direction: Vector2) -> void:
+	if posture != Posture.STANDING or not is_on_floor() or velocity.y > 0.0 or recovery_time > 0.0:
+		return
+	if not direction.is_finite() or direction.length_squared() < 0.25 or direction.length_squared() > 1.01:
+		return
+	slide_direction = direction.normalized()
+	slide_time = SLIDE_DURATION
+	_set_body_posture(Posture.SLIDING)
+
+
+func _set_body_posture(next: Posture) -> void:
+	posture = next
+	var height := STAND_HEIGHT if posture == Posture.STANDING else CROUCH_HEIGHT
+	body_shape.height = height
+	body_collision.position.y = height * 0.5
+
+
+func _can_stand() -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = stand_clearance
+	query.collision_mask = collision_mask
+	query.transform.origin = global_position + Vector3.UP * (STAND_HEIGHT - stand_clearance.height * 0.5)
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func reset_movement() -> void:
+	velocity = Vector3.ZERO
+	slide_time = 0.0
+	recovery_time = 0.0
+	_set_body_posture(Posture.STANDING)
 
 
 func look(relative: Vector2) -> void:
@@ -220,13 +272,27 @@ func flash_flame() -> void:
 
 func move_on_host(intent: Vector2, delta: float) -> void:
 	var before := position
-	velocity.x = intent.x * SPEED
-	velocity.z = intent.y * SPEED
+	recovery_time = maxf(0.0, recovery_time - delta)
+	var direction := intent
+	var speed := SPEED if posture == Posture.STANDING else SPEED * 0.55
+	if posture == Posture.SLIDING:
+		direction = slide_direction
+		speed = lerpf(SPEED * 0.55, SLIDE_SPEED, slide_time / SLIDE_DURATION)
+	velocity.x = direction.x * speed
+	velocity.z = direction.y * speed
 	velocity.y -= GRAVITY * delta
 	move_and_slide()
+	if posture == Posture.SLIDING:
+		slide_time = maxf(0.0, slide_time - delta)
+		if slide_time == 0.0 or is_on_wall() or not is_on_floor():
+			slide_time = 0.0
+			recovery_time = SLIDE_RECOVERY
+			_set_body_posture(Posture.CROUCHED)
+	if posture == Posture.CROUCHED and _can_stand():
+		_set_body_posture(Posture.STANDING)
 	_walk_from(before, delta)
-	if intent.length_squared() > 0.02:
-		avatar.rotation.y = atan2(intent.x, intent.y)
+	if direction.length_squared() > 0.02:
+		avatar.rotation.y = atan2(direction.x, direction.y)
 
 
 func interpolate_on_client(delta: float) -> void:
@@ -238,3 +304,13 @@ func interpolate_on_client(delta: float) -> void:
 func _walk_from(before: Vector3, delta: float) -> void:
 	var offset := position - before
 	avatar.walk(Vector2(offset.x, offset.z).length(), SPEED, delta)
+	avatar.scale.y = 1.0 if posture == Posture.STANDING else 0.59
+	if posture == Posture.SLIDING:
+		for leg in avatar.legs:
+			leg.rotation.x = -1.0
+		for arm in avatar.arms:
+			arm.rotation.x = -0.55
+		avatar.rotation.z = 0.0
+	if name_tag:
+		name_tag.position.y = NAME_HEIGHT * avatar.scale.y
+		health_bar.position.y = HEALTH_HEIGHT * avatar.scale.y

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-02 — Crouch slide
+
+- **Changed:** Tap **Ctrl** while moving on the floor to slide for up to 0.42 seconds, followed by 0.65 seconds of recovery. The host shortens the collision capsule for the slide, cuts the burst at a wall, and keeps the cook crouched until there is room to stand. Teammates see the lowered pose in position snapshots.
+- **Verified:** Godot 4.5.1 passed `--headless --script res://tests/slide_smoke.gd`, `--headless --script res://tests/crew_movement_smoke.gd`, and `--headless --script res://tests/lab_smoke.gd`. The slide test used two players in one offline process and replayed authoritative positions and postures through the client receiver. Two-process ENet, LAN, and internet play remain unverified for the slide.
+- **Next:** Prototype one intentional mutation with a distinctive drop and one legendary burger that uses it.
+
 ### 2026-12-02 — Crew walk and corner lean
 
 - **Changed:** Cooks swing their arms and high-step as they move. Teammates show their wardrobe names and three health pips overhead. Hold **Z / X** to lean left or right in first person. A swept camera shape limits the lean at walls, and movement stays host-authoritative.
