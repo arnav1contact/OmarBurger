@@ -20,4 +20,6 @@ Shirt, pants, and skin selections use stable catalog IDs with opaque colors defi
 
 ## Persistence and voice
 
+`game/scavenge.gd` schedules one optional pest or loose find at a time and owns the weighted drop tables. `game/pest.gd` implements room-bound pursuit and textured models. Loot enters the host's shared pantry. The host owns pantry counts, loadouts, damage, prices, and sale proceeds.
+
 Use a versioned local host save between shifts. Each player stores their own settings and cosmetic choices locally. Plan voice alongside transport, with distance attenuation, push-to-talk, and individual mute. Test voice on two separate machines while gameplay is running. Use an existing capture and codec solution after confirming compatibility.

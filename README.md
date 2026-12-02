@@ -161,6 +161,10 @@ Explore additional rooms through the doors off the dining area:
 - Cold Storage
 - Stockroom
 
+The Stockroom ramp leads to the basement. At most one roaming pest or loose ingredient is active at a time. Giant Rats favor the Break Room, Immortal Roaches favor storage, and Vengeful Chickens favor the basement. Press **E** to collect finds into the shared Loot Pantry in Cold Storage. Browse the pantry with **← / →**. Higher-rarity toppings earn higher payouts.
+
+Browse the **Weapon Rack** in the Break Room with **← / →**. Press **E** to buy and equip a machete, spiked bat, flamethrower, plunger, or frying pan from the shared till. Everyone starts with a free spatula.
+
 ## 👕 Crew Wardrobe
 
 <table>
@@ -229,6 +233,8 @@ Release one live specimen at a time.
 - **Esc → Back to title** — return to the regular menu.
 
 Spawns and progress remain inside the lab.
+
+The rack is free in the lab. **F5–F7** spawn the three pests, and **F8** places sample loot.
 
 ## 🌐 Multiplayer & Development Status
 
@@ -306,6 +312,14 @@ ingredient handling, and return-to-title functionality.
 | [AGENTS.md](AGENTS.md) | Repository development rules |
 | [AI.md](Alley%20Oop/AI.md) | AI development session guide |
 | [UPDATES.md](Alley%20Oop/UPDATES.md) | Development updates and handoffs |
+| [AUTOCODE_UPDATES.md](AUTOCODE_UPDATES.md) | Verified changes published by Codex Nightly |
+
+### Nightly control
+
+To stop Codex Nightly, add `EMERGENCY STOP AUTO AUTOMATION` on its own line anywhere in this README and commit to `main`. Remove that line to allow the next scheduled run. Put your game-development priorities between these markers.
+
+<!-- NIGHTLY-CONTROL:START -->
+<!-- NIGHTLY-CONTROL:END -->
 
 ## 🤝 Contributing
 

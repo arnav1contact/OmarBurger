@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Ingredients = preload("res://game/ingredients.gd")
+const Weapons = preload("res://game/weapons.gd")
 const PATTERNS := {
 	"raw": [Color("a5404c"), Color("e49b8a"), Color("f7c7ab"), 0.3],
 	"cooked": [Color("4d271c"), Color("93513a"), Color("c47a4b"), 0.21],
@@ -11,6 +12,13 @@ const PATTERNS := {
 	"mold": [Color("efc46b"), Color("53785d"), Color("acc18a"), 0.095],
 	"pickle": [Color("648437"), Color("a5bd51"), Color("d2d987"), 0.15],
 	"lettuce": [Color("55772e"), Color("8eae46"), Color("c8d77a"), 0.2],
+	"egg": [Color("dcc287"), Color("ae7e5b"), Color("efe1b2"), 0.22],
+	"caviar": [Color("35213e"), Color("624b74"), Color("996da0"), 0.29],
+	"glaze": [Color("242244"), Color("826cb1"), Color("f4c484"), 0.16],
+	"rat_fur": [Color("66545c"), Color("8d7f77"), Color("beb09c"), 0.29],
+	"roach_shell": [Color("462932"), Color("85502f"), Color("ac774d"), 0.17],
+	"chicken_feathers": [Color("b9a69a"), Color("ead9b8"), Color("fff0cf"), 0.44],
+	"cellar_cement": [Color("393439"), Color("57535a"), Color("676267"), 0.37],
 }
 
 static var textures: Dictionary = {}
@@ -50,6 +58,13 @@ static func ingredient(kind: int) -> Node3D:
 	if kind == Ingredients.Kind.VODKA:
 		return _bottle()
 	var model := Node3D.new()
+	if kind == Ingredients.Kind.BASEMENT_EGG:
+		_sphere(model, Vector3(0, 0.17, 0), Vector3(0.23, 0.34, 0.24), _pattern("egg")).rotation.z = -0.24
+		return model
+	if kind == Ingredients.Kind.MIDNIGHT_GLAZE:
+		_layer(model, Vector3.UP * 0.116, 0.111, 0.23, _pattern("glaze"))
+		_layer(model, Vector3.UP * 0.24, 0.104, 0.038, _paint(Color("e0ab58")))
+		return model
 	_layer(model, Vector3.UP * 0.012, 0.23, 0.026, _paint(Color("7f8892")))
 	if kind == Ingredients.Kind.MOLDY_CHEESE:
 		var wedge := PrismMesh.new()
@@ -82,6 +97,14 @@ static func _topping(model: Node3D, kind: int, y: float) -> void:
 				var angle := float(index) * TAU / 6.0
 				_sphere(model, Vector3(cos(angle) * 0.131, y, sin(angle) * 0.131),
 					Vector3(0.193, 0.025, 0.102), _pattern("lettuce")).rotation.y = -angle
+		Ingredients.Kind.BASEMENT_EGG:
+			_layer(model, Vector3(0, y, 0), 0.20, 0.021, _paint(Color("e9d7a3")))
+			_layer(model, Vector3(0.047, y + 0.013, 0.04), 0.10, 0.022, _paint(Color("dca641")))
+		Ingredients.Kind.ROACH_CAVIAR, Ingredients.Kind.MIDNIGHT_GLAZE:
+			var profile := "caviar" if kind == Ingredients.Kind.ROACH_CAVIAR else "glaze"
+			for index in range(7):
+				var angle := index * TAU / 7.0
+				_sphere(model, Vector3(cos(angle) * 0.166, y, sin(angle) * 0.166), Vector3(0.075, 0.042, 0.07), _pattern(profile))
 
 
 static func _bottle() -> Node3D:
@@ -135,6 +158,44 @@ static func spatula() -> Node3D:
 	var model := Node3D.new()
 	_box(model, Vector3(0, 0, 0.06), Vector3(0.055, 0.055, 0.24), _paint(Color("be4e38")))
 	_box(model, Vector3(0, 0, -0.13), Vector3(0.16, 0.024, 0.15), _paint(Color("bdc2be")))
+	return model
+
+
+static func weapon(kind: int) -> Node3D:
+	if kind == Weapons.Kind.SPATULA:
+		return spatula()
+	var model := Node3D.new()
+	var steel := _paint(Color("b1b6bc"))
+	var dark := _paint(Color("352c37"))
+	var wood := _paint(Color("986046"))
+	var orange := _paint(Color("aa5544"))
+	match kind:
+		Weapons.Kind.MACHETE:
+			_box(model, Vector3(0, 0, 0.09), Vector3(0.065, 0.07, 0.24), dark)
+			_box(model, Vector3(0, 0.02, -0.23), Vector3(0.025, 0.145, 0.43), steel)
+			_box(model, Vector3(0.001, -0.058, -0.23), Vector3(0.027, 0.018, 0.40), _paint(Color("d1cfd0")))
+		Weapons.Kind.SPIKED_BAT:
+			_sphere(model, Vector3(0, 0.015, -0.18), Vector3(0.15, 0.17, 0.60), wood)
+			_box(model, Vector3(0, 0, 0.12), Vector3(0.067, 0.075, 0.22), dark)
+			for index in range(4):
+				var tooth := _box(model, Vector3((0.064 if index % 2 == 0 else -0.064), 0.063, -0.18 - index * 0.065), Vector3(0.023, 0.12, 0.023), steel)
+				tooth.rotation.z = 0.50 if index % 2 == 0 else -0.50
+		Weapons.Kind.FLAMETHROWER:
+			_box(model, Vector3(0, 0.04, 0.03), Vector3(0.14, 0.12, 0.41), orange)
+			_box(model, Vector3(0, 0.07, -0.27), Vector3(0.072, 0.07, 0.29), steel)
+			_sphere(model, Vector3(0.102, -0.12, -0.045), Vector3(0.15, 0.14, 0.40), _paint(Color("d6a34f")))
+			_box(model, Vector3(0, -0.05, 0.15), Vector3(0.075, 0.16, 0.10), dark)
+		Weapons.Kind.PLUNGER:
+			_box(model, Vector3(0, 0, -0.095), Vector3(0.045, 0.05, 0.57), wood)
+			var cup := CylinderMesh.new()
+			cup.top_radius = 0.126
+			cup.bottom_radius = 0.055
+			cup.height = 0.12
+			_piece(model, cup, Vector3(0, 0, -0.42), orange).rotation.x = -PI * 0.5
+		Weapons.Kind.FRYING_PAN:
+			_box(model, Vector3(0, 0, 0.04), Vector3(0.058, 0.035, 0.33), dark)
+			_layer(model, Vector3(0, 0.015, -0.29), 0.195, 0.06, dark)
+			_layer(model, Vector3(0, 0.045, -0.29), 0.168, 0.009, _paint(Color("51404b")))
 	return model
 
 

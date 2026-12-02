@@ -10,6 +10,10 @@
 
 ## Directions to try
 
+- Give mutations a purpose. Prototype a few intentional recipes where defeated burger mutants drop distinct ingredients. Collect and combine them into a small set of legendary burgers, with **The Omar Burger** as the hardest one to craft.
+- Try a short breakout after the shift. Carry the crew's chosen legendary burger and active weapons into a compact co-op survival encounter. Start with one arena, one or two waves, and a clear escape. Tune the kitchen-to-breakout transition before adding a full horde mode.
+- Reward discoveries, clean shifts, first legendary burgers, and silly easter eggs with cosmetic accessories or shirt and pants colors. Keep the crew free to mix outfits independently. No cosmetic stats or fixed roles.
+
 - One small restaurant, one playable shift, one mutant, and one satisfying way to smack it are enough for a first playtest.
 - Experiment with flexible recipes, shared money, mutations influenced by ingredients, and upgrades between shifts. Try proximity voice and Steam invites once the core loop clicks.
 - Change the controls, recipes, shift length, art, tech, or progression whenever a simpler or funnier idea works better. Add features because they make a session better with friends.

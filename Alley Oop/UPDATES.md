@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-02 — Scavenging and weapon rack
+
+- **Changed:** Added a basement, three textured pests with weighted drops, six ingredient rarities, a shared pantry, and a five-weapon rack. Common staples remain purchasable.
+- **Verified:** Two local processes bought a bat, walked down and up the basement ramp, fought a chicken, collected its egg, and served an egg-topped burger. The regular two-player shift passed. Reviewed Windows renders of the pests and rack.
+- **Next:** Tune encounter cadence through a friend playtest. Make loot cues clearer, vary customer orders, and add focused sound feedback to the kitchen.
+
 ### 2026-11-30 — Expanded shack and crew handoffs
 
 - **Changed:** Added a front-facing camera (`C` or the pause button), grounded jumping (`Space`), three inventory slots (`Tab`), and a one-item pass tray. Added the Break Room, Cold Storage, and Stockroom. The wardrobe now shows Skin Tone 1–8. Added Stack Attack, Sear-Scream, Pickleback, and Cheddar Wrecker to the lab and future mutation rolls within a shift.

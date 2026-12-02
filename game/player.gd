@@ -4,6 +4,7 @@ const SPEED := 4.5
 const GRAVITY := 20.0
 const JUMP_SPEED := 5.8
 const Avatar = preload("res://game/crew_avatar.gd")
+const Props = preload("res://game/props.gd")
 
 var target: Vector3
 var look_yaw := 0.0
@@ -152,6 +153,19 @@ func animate_swing() -> void:
 	swing_tween = create_tween()
 	swing_tween.tween_property(hand_prop, "rotation_degrees:z", -63.0, 0.09)
 	swing_tween.tween_property(hand_prop, "rotation_degrees:z", 0.0, 0.18)
+
+
+func flash_flame() -> void:
+	var burst := Node3D.new()
+	view.add_child(burst)
+	var flame := Props._paint(Color("fc8a3c"))
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for index in range(4):
+		Props._sphere(burst, Vector3(0.23 - index * 0.049, -0.14 + index * 0.021, -0.90 - index * 0.20),
+			Vector3(0.088 + index * 0.055, 0.072 + index * 0.036, 0.18), flame)
+	var fade := burst.create_tween()
+	fade.tween_property(burst, "scale", Vector3.ONE * 1.14, 0.09)
+	fade.tween_callback(burst.queue_free)
 
 
 func move_on_host(intent: Vector2, delta: float) -> void:
