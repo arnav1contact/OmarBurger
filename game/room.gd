@@ -28,6 +28,7 @@ var hud: Label
 var reticle: Label
 var leave: Button
 var camera_button: Button
+var lean_hint: Label
 var lobby_camera: Camera3D
 var shift: Shift
 var profile_store: Profiles
@@ -43,7 +44,8 @@ func _ready() -> void:
 		profile_store = Profiles.new()
 	var keys := {"left": KEY_A, "right": KEY_D, "forward": KEY_W, "back": KEY_S,
 		"use": KEY_E, "discard": KEY_Q, "start_shift": KEY_R, "flashlight": KEY_F,
-		"jump": KEY_SPACE, "camera": KEY_C, "next_slot": KEY_TAB, "browse_left": KEY_LEFT, "browse_right": KEY_RIGHT}
+		"jump": KEY_SPACE, "camera": KEY_C, "next_slot": KEY_TAB, "browse_left": KEY_LEFT, "browse_right": KEY_RIGHT,
+		"lean_left": KEY_Z, "lean_right": KEY_X}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -152,10 +154,12 @@ func _physics_process(delta: float) -> void:
 	var local_id := multiplayer.get_unique_id()
 	var local: Player = players.get(local_id)
 	var intent := Vector2.ZERO
+	var lean_input := 0.0
 	if local and not menu.visible:
 		var axes := Input.get_vector("left", "right", "forward", "back")
 		var world := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, local.look_yaw)
 		intent = Vector2(world.x, world.z)
+		lean_input = Input.get_axis("lean_left", "lean_right")
 	network_tick = (network_tick + 1) % 3
 	if mode == Mode.HOST:
 		var now := Time.get_ticks_msec()
@@ -188,9 +192,10 @@ func _physics_process(delta: float) -> void:
 		if network_tick == 0:
 			_send_intent.rpc_id(1, intent)
 		for player in players.values():
-			player.position = player.position.lerp(player.target, minf(delta * 18.0, 1.0))
+			player.interpolate_on_client(delta)
 	shift.update_visuals(delta, mode == Mode.CLIENT)
 	for id in players:
+		players[id].show_health(shift.health.get(id, Shift.MAX_HEALTH), Shift.MAX_HEALTH)
 		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
 		var mask: int = shift.toppings.get(id, 0)
 		var tool := shift.weapon_for(id)
@@ -199,7 +204,7 @@ func _physics_process(delta: float) -> void:
 			shown_items[id] = look
 			players[id].show_held(shift.held_model(item, mask, tool))
 	if local:
-		local.update_camera()
+		local.update_camera(lean_input, delta)
 		reticle.visible = not menu.visible and not local.front_facing
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
 		header += "  ·  %s" % local.profile.name
@@ -406,6 +411,7 @@ func _set_menu(open: bool) -> void:
 	connect_options.visible = mode == Mode.MENU and not lab_scene
 	leave.visible = mode != Mode.MENU
 	camera_button.visible = players.has(multiplayer.get_unique_id())
+	lean_hint.visible = camera_button.visible
 	hud.visible = not open
 	reticle.visible = not open
 	if DisplayServer.get_name() != "headless":
@@ -502,6 +508,10 @@ func _build_menu() -> void:
 		creator.dismissed.connect(_close_creator)
 		creator.confirmed.connect(_confirm_creator)
 	camera_button = _add_button(column, "Switch camera (C)", _camera_from_menu)
+	lean_hint = Label.new()
+	lean_hint.text = "Hold Z / X to lean in first person"
+	lean_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(lean_hint)
 	_add_button(column, "Quit", get_tree().quit)
 	hud = Label.new()
 	hud.position = Vector2(16, 14)

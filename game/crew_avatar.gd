@@ -9,6 +9,11 @@ var headgear := Node3D.new()
 var will_details := Node3D.new()
 var propeller: Node3D
 var current_accessory := -1
+var legs: Array[Node3D] = []
+var arms: Array[Node3D] = []
+var will_legs: Array[Node3D] = []
+var stride := 0.0
+var walk_strength := 0.0
 
 
 func build() -> void:
@@ -18,11 +23,23 @@ func build() -> void:
 	var eyes := _paint(Color("fcf0d2"))
 	var pupils := _paint(Color("291c2b"))
 	for side in [-1, 1]:
-		_capsule(Vector3(side * 0.15, 0.37, 0), 0.127, 0.54, pants)
-		_sphere(Vector3(side * 0.15, 0.105, 0.075), Vector3(0.27, 0.20, 0.37), rubber)
-		var sleeve := _capsule(Vector3(side * 0.34, 0.97, 0), 0.105, 0.39, shirt)
+		var leg := Node3D.new()
+		leg.position = Vector3(side * 0.15, 0.60, 0)
+		add_child(leg)
+		legs.append(leg)
+		_capsule(Vector3(0, -0.23, 0), 0.127, 0.54, pants, leg)
+		_sphere(Vector3(0, -0.495, 0.075), Vector3(0.27, 0.20, 0.37), rubber, leg)
+		var details := Node3D.new()
+		details.position = -leg.position
+		leg.add_child(details)
+		will_legs.append(details)
+		var arm := Node3D.new()
+		arm.position = Vector3(side * 0.33, 1.12, 0)
+		add_child(arm)
+		arms.append(arm)
+		var sleeve := _capsule(Vector3(side * 0.01, -0.15, 0), 0.105, 0.39, shirt, arm)
 		sleeve.rotation.z = side * -0.23
-		_sphere(Vector3(side * 0.39, 0.73, 0.015), Vector3(0.18, 0.23, 0.18), skin)
+		_sphere(Vector3(side * 0.06, -0.39, 0.015), Vector3(0.18, 0.23, 0.18), skin, arm)
 		_sphere(Vector3(side * 0.25, 1.42, 0), Vector3(0.15, 0.24, 0.17), skin)
 	_sphere(Vector3(0, 1.43, 0), Vector3(0.54, 0.54, 0.54), skin)
 	for side in [-1, 1]:
@@ -36,11 +53,25 @@ func build() -> void:
 	apply(Profiles.defaults())
 
 
+func walk(distance: float, pace: float, delta: float) -> void:
+	var amount := clampf(distance / (pace * delta), 0.0, 1.0)
+	walk_strength = move_toward(walk_strength, amount, delta * 8.0)
+	stride = fposmod(stride + minf(distance, pace * delta) * 6.0, TAU)
+	var step := sin(stride) * walk_strength
+	for index in range(legs.size()):
+		var swing := step if index == 0 else -step
+		legs[index].rotation.x = swing * 0.88
+		arms[index].rotation.x = -swing * 0.67
+	rotation.z = step * 0.11
+
+
 func apply(look: Dictionary) -> void:
 	shirt.albedo_color = Profiles.color_for("shirt", look.shirt)
 	pants.albedo_color = Profiles.color_for("pants", look.pants)
 	skin.albedo_color = Profiles.color_for("skin", look.skin)
 	will_details.visible = look.pants == "will"
+	for details in will_legs:
+		details.visible = will_details.visible
 	var accessory: int = look.accessory
 	if accessory == current_accessory:
 		return
@@ -74,8 +105,8 @@ func _process(delta: float) -> void:
 
 func _build_will_details() -> void:
 	var crease := _paint(Color("2e4161"))
-	for side in [-1, 1]:
-		_box(Vector3(side * 0.15, 0.33, 0.127), Vector3(0.012, 0.36, 0.005), crease, will_details)
+	_box(Vector3(-0.15, 0.33, 0.127), Vector3(0.012, 0.36, 0.005), crease, will_legs[0])
+	_box(Vector3(0.15, 0.33, 0.127), Vector3(0.012, 0.36, 0.005), crease, will_legs[1])
 	_stain(Vector2(0.04, 0.61), [Vector2(-0.13, 0.02), Vector2(-0.091, 0.091), Vector2(-0.025, 0.105),
 		Vector2(0.034, 0.076), Vector2(0.107, 0.064), Vector2(0.15, -0.024), Vector2(0.088, -0.075),
 		Vector2(0.047, -0.091), Vector2(-0.03, -0.075), Vector2(-0.085, -0.043)], true)
@@ -113,7 +144,7 @@ func _stain(center: Vector2, outline: Array[Vector2], hips: bool) -> void:
 			_stain_vertex(mesh, center + b * outside, outside_color, hips)
 			_stain_vertex(mesh, center + b * ring, inside_color, hips)
 	mesh.surface_end()
-	_mesh(mesh, Vector3.ZERO, material, will_details)
+	_mesh(mesh, Vector3.ZERO, material, will_details if hips else will_legs[1])
 
 
 func _stain_vertex(mesh: ImmediateMesh, point: Vector2, tint: Color, hips: bool) -> void:
@@ -218,13 +249,14 @@ func _propeller_cap() -> void:
 	_sphere(Vector3.ZERO, Vector3(0.067, 0.061, 0.067), yellow, propeller)
 
 
-func _capsule(point: Vector3, radius: float, height: float, material: StandardMaterial3D) -> MeshInstance3D:
+func _capsule(point: Vector3, radius: float, height: float, material: StandardMaterial3D,
+		parent: Node3D = null) -> MeshInstance3D:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
 	mesh.radial_segments = 12
 	mesh.rings = 5
-	return _mesh(mesh, point, material, self)
+	return _mesh(mesh, point, material, self if parent == null else parent)
 
 
 func _sphere(point: Vector3, size: Vector3, material: StandardMaterial3D, parent: Node3D = null) -> MeshInstance3D:

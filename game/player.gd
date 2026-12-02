@@ -3,6 +3,8 @@ extends CharacterBody3D
 const SPEED := 4.5
 const GRAVITY := 20.0
 const JUMP_SPEED := 5.8
+const EYE_HEIGHT := 1.53
+const LEAN_DISTANCE := 0.62
 const Avatar = preload("res://game/crew_avatar.gd")
 const Props = preload("res://game/props.gd")
 
@@ -12,11 +14,15 @@ var look_pitch := 0.0
 var view: Camera3D
 var front_view: Camera3D
 var front_facing := false
+var lean := 0.0
+var lean_clearance := SphereShape3D.new()
 var flashlight: SpotLight3D
 var hand_prop: Node3D
 var swing_tween: Tween
 var avatar: Avatar
 var name_tag: Label3D
+var health_bar: Label3D
+var shown_health := Vector2i(-1, -1)
 var profile: Dictionary = {}
 
 
@@ -46,23 +52,43 @@ func set_profile(look: Dictionary) -> void:
 	avatar.apply(profile)
 	if name_tag == null:
 		name_tag = Label3D.new()
-		name_tag.position.y = 2.16
+		name_tag.position.y = 2.38
 		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		name_tag.pixel_size = 0.003
+		name_tag.pixel_size = 0.004
 		name_tag.font_size = 48
-		name_tag.outline_size = 10
+		name_tag.outline_size = 12
 		name_tag.modulate = Color("fff1cc")
 		add_child(name_tag)
 		name_tag.visible = view == null
+		health_bar = Label3D.new()
+		health_bar.position.y = 2.16
+		health_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		health_bar.pixel_size = 0.0044
+		health_bar.font_size = 38
+		health_bar.outline_size = 4
+		add_child(health_bar)
+		health_bar.visible = view == null
 	name_tag.text = profile.name
+
+
+func show_health(current: int, maximum: int) -> void:
+	if health_bar == null or shown_health == Vector2i(current, maximum):
+		return
+	shown_health = Vector2i(current, maximum)
+	health_bar.text = ("■ ".repeat(current) + "□ ".repeat(maximum - current)).strip_edges()
+	health_bar.modulate = Color("8ff0b5") if current == maximum else Color("ffc676")
+	if current <= 1:
+		health_bar.modulate = Color("ff857a")
 
 
 func enable_view() -> void:
 	avatar.hide()
 	if name_tag:
 		name_tag.hide()
+		health_bar.hide()
+	lean_clearance.radius = 0.20
 	view = Camera3D.new()
-	view.position.y = 1.53
+	view.position.y = EYE_HEIGHT
 	view.fov = 82.0
 	add_child(view)
 	view.make_current()
@@ -92,9 +118,13 @@ func toggle_camera() -> void:
 		view.make_current()
 
 
-func update_camera() -> void:
+func update_camera(lean_input: float, delta: float) -> void:
 	if not front_facing:
+		_update_lean(lean_input, delta)
 		return
+	lean = 0.0
+	view.position = Vector3.UP * EYE_HEIGHT
+	view.rotation.z = 0.0
 	var direction := Vector3.FORWARD.rotated(Vector3.UP, look_yaw)
 	avatar.rotation.y = atan2(direction.x, direction.z)
 	var focus := global_position + Vector3.UP * 0.99
@@ -107,6 +137,26 @@ func update_camera() -> void:
 		front_view.look_at(focus)
 
 
+func _update_lean(lean_input: float, delta: float) -> void:
+	lean = move_toward(lean, lean_input, delta * 8.0)
+	var offset := Vector3.RIGHT.rotated(Vector3.UP, look_yaw) * lean * LEAN_DISTANCE
+	var fraction := 1.0
+	if not offset.is_zero_approx():
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = lean_clearance
+		query.collision_mask = collision_mask
+		query.transform.origin = global_position + Vector3.UP * EYE_HEIGHT
+		var space := get_world_3d().direct_space_state
+		# A shape cast ignores overlaps at its origin. Suppress lean during those frames.
+		if not space.intersect_shape(query, 1).is_empty():
+			fraction = 0.0
+		else:
+			query.motion = offset
+			fraction = space.cast_motion(query)[0]
+	view.position = Vector3.UP * EYE_HEIGHT + offset * fraction
+	view.rotation.z = -lean * fraction * 0.13
+
+
 func jump_on_host() -> void:
 	if is_on_floor():
 		velocity.y = JUMP_SPEED
@@ -115,7 +165,7 @@ func jump_on_host() -> void:
 func look(relative: Vector2) -> void:
 	look_yaw -= relative.x * 0.0025
 	look_pitch = clampf(look_pitch - relative.y * 0.0025, -1.4, 1.4)
-	view.rotation = Vector3(look_pitch, look_yaw, 0.0)
+	view.rotation = Vector3(look_pitch, look_yaw, view.rotation.z)
 
 
 func show_held(model: Node3D) -> void:
@@ -131,7 +181,7 @@ func _attach_held() -> void:
 	if hand_prop == null:
 		return
 	var first_person := view != null and not front_facing
-	var holder: Node3D = view if first_person else avatar
+	var holder: Node3D = view if first_person else avatar.arms[1]
 	if hand_prop.get_parent() == null:
 		holder.add_child(hand_prop)
 	elif hand_prop.get_parent() != holder:
@@ -140,7 +190,7 @@ func _attach_held() -> void:
 		hand_prop.position = Vector3(0.32, -0.27, -0.70)
 		hand_prop.rotation_degrees = Vector3(-16, 0, 0)
 	else:
-		hand_prop.position = Vector3(0.37, 0.9, 0.22)
+		hand_prop.position = Vector3(0.37, 0.9, 0.22) - holder.position
 		hand_prop.rotation_degrees = Vector3.ZERO
 
 
@@ -169,9 +219,22 @@ func flash_flame() -> void:
 
 
 func move_on_host(intent: Vector2, delta: float) -> void:
+	var before := position
 	velocity.x = intent.x * SPEED
 	velocity.z = intent.y * SPEED
 	velocity.y -= GRAVITY * delta
 	move_and_slide()
+	_walk_from(before, delta)
 	if intent.length_squared() > 0.02:
 		avatar.rotation.y = atan2(intent.x, intent.y)
+
+
+func interpolate_on_client(delta: float) -> void:
+	var before := position
+	position = position.lerp(target, minf(delta * 18.0, 1.0))
+	_walk_from(before, delta)
+
+
+func _walk_from(before: Vector3, delta: float) -> void:
+	var offset := position - before
+	avatar.walk(Vector2(offset.x, offset.z).length(), SPEED, delta)

@@ -4,6 +4,13 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-02 — Crew walk and corner lean
+
+- **Changed:** Cooks swing their arms and high-step as they move. Teammates show their wardrobe names and three health pips overhead. Hold **Z / X** to lean left or right in first person. A swept camera shape limits the lean at walls, and movement stays host-authoritative.
+- **Verified:** Godot 4.5.1 passed `--headless --script res://tests/crew_movement_smoke.gd` and `--headless --script res://tests/lab_smoke.gd`. The crew check used two players in one offline process and replayed the host's shift snapshot through the client receiver. It checked the thin-wall sweep, lean around the corner, stride, wardrobe name, and health after damage and respawn. A Windows Compatibility render confirmed the name and health pips were legible at about three meters.
+- **Status:** Collision-constrained camera lean is playable. A crouch slide and live transport verification remain open.
+- **Next:** Prototype one intentional mutation with a unique drop and one legendary burger that uses it.
+
 ### 2026-12-02 — Scavenging and weapon rack
 
 - **Changed:** Added a basement, three textured pests with weighted drops, six ingredient rarities, a shared pantry, and a five-weapon rack. Common staples remain purchasable.
