@@ -5,7 +5,7 @@ Codex Nightly appends an entry when it verifies and publishes a game change. Eac
 
 __________
 
-## 2026-12-03 · Early run (India date)
+## 2026-12-03 · Early run
 
 - Starting revision: `05eb31a07094`
 - Checks: Godot startup, Mutation Lab, and two-player shift passed
