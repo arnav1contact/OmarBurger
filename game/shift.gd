@@ -66,6 +66,7 @@ var shown_tray := Vector2i.ZERO
 var tray_sign: Label3D
 var health: Dictionary = {}
 var swings: Dictionary = {}
+var last_hit_msec: Dictionary = {}
 var grill: Array[Dictionary] = []
 var enemy: Mutant
 var enemy_drops_heart := false
@@ -170,6 +171,7 @@ func reset() -> void:
 	tray_item = Vector2i.ZERO
 	health.clear()
 	swings.clear()
+	last_hit_msec.clear()
 	_clear_enemy()
 	message = "Press R to open the kitchen when your crew is ready."
 
@@ -189,6 +191,7 @@ func remove_player(id: int) -> void:
 	arms.erase(id)
 	health.erase(id)
 	swings.erase(id)
+	last_hit_msec.erase(id)
 
 
 func _start(players: Dictionary) -> void:
@@ -491,9 +494,11 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	var pest_reachable := pest != null and _in_reach(point, pest.position, aim, weapon.reach)
 	if pest_reachable and (not burger_reachable or pest.position.distance_squared_to(point) < enemy.position.distance_squared_to(point)):
 		message = scavenging.hit(weapon.damage)
+		last_hit_msec[id] = now + 1
 		return
 	if not burger_reachable:
 		return
+	last_hit_msec[id] = now + 1
 	enemy_health = maxi(0, enemy_health - int(weapon.damage))
 	if enemy_health <= 0:
 		var specimen: String = Mutant.NAMES[enemy.kind]
@@ -694,7 +699,8 @@ func snapshot() -> Dictionary:
 		loadout.append(arms[id])
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"breakout_left": breakout_left, "exit_count": exit_count,
-		"message": message, "hands": hands, "health": health, "grill": grill, "toppings": toppings, "special": special_index,
+		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
+		"grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
@@ -724,6 +730,7 @@ func receive(state: Dictionary) -> void:
 	mutation_loot.receive(state.heart_loot)
 	special_index = state.special
 	health = state.health
+	last_hit_msec = state.last_hits
 	grill.assign(state.grill)
 	if state.enemy == null:
 		_clear_enemy()

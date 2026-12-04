@@ -1,0 +1,94 @@
+extends SceneTree
+
+const Room = preload("res://game/main.tscn")
+const Profiles = preload("res://game/crew_profiles.gd")
+const Shift = preload("res://game/shift.gd")
+const HOST := 1
+const GUEST := 2
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var room = Room.instantiate()
+	room.profile_store = Profiles.new("res://tests/nonexistent_presets.cfg")
+	root.add_child(room)
+	room.set_physics_process(false)
+	room._spawn(HOST, Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91))
+	room._spawn(GUEST, Vector3(-3, 0.02, 3))
+	await physics_frame
+	await physics_frame
+	var passed := await _check_swings(room)
+	if passed:
+		print("PASS: confirmed swings flashed only for their attacker, expired locally, and did not replay from duplicate snapshots.")
+	quit(0 if passed else 1)
+
+
+func _check_swings(room) -> bool:
+	var kitchen: Shift = room.shift
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, room.players)
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, room.players, room._respawn)
+	kitchen.act(HOST, Shift.Action.USE, Vector3.ZERO, room.players)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy != null, "the host started the breakout"):
+		return false
+	var swing_point := kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	room.players[GUEST].position = swing_point
+	kitchen.act(GUEST, Shift.Action.SWING, Vector3.FORWARD, room.players)
+	var guest_hit := var_to_bytes(kitchen.snapshot())
+	room.players[HOST].position = swing_point
+	kitchen.act(HOST, Shift.Action.SWING, Vector3.BACK, room.players)
+	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
+	if not _expect(kitchen.enemy_health == 2 and kitchen.last_hit_msec.has(GUEST) and not kitchen.last_hit_msec.has(HOST),
+			"the guest hit landed and the host miss and cooldown produced no confirmation"):
+		return false
+	await _wait_for_swing(kitchen)
+	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
+	var host_hit := var_to_bytes(kitchen.snapshot())
+	await _wait_for_swing(kitchen)
+	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
+	if not _expect(kitchen.enemy == null, "the finishing swing landed"):
+		return false
+	var finishing_hit := var_to_bytes(kitchen.snapshot())
+
+	var positions := {HOST: swing_point, GUEST: swing_point}
+	room._reset("Switch to offline snapshot playback.")
+	room.mode = room.Mode.CLIENT
+	_play_snapshot(room, positions, guest_hit)
+	if not _expect(room.reticle.visible and room.reticle.text == "+", "the other cook's hit did not flash the local reticle"):
+		return false
+	_play_snapshot(room, positions, host_hit)
+	if not _expect(room.reticle.visible and room.reticle.text == "×", "the local hit flashed the first-person reticle"):
+		return false
+	_play_snapshot(room, positions, host_hit, 0.25)
+	if not _expect(room.reticle.text == "+", "a duplicate snapshot did not prolong the flash"):
+		return false
+	room.players[HOST].toggle_camera()
+	_play_snapshot(room, positions, host_hit)
+	if not _expect(not room.reticle.visible, "front-facing view hid the normal reticle"):
+		return false
+	_play_snapshot(room, positions, finishing_hit)
+	if not _expect(room.reticle.visible and room.reticle.text == "×", "the finishing hit flashed in front-facing view after the mutant disappeared"):
+		return false
+	room._set_menu(true)
+	_play_snapshot(room, positions, finishing_hit)
+	return _expect(not room.reticle.visible, "the pause menu hid the marker")
+
+
+func _wait_for_swing(kitchen: Shift) -> void:
+	while Time.get_ticks_msec() < int(kitchen.swings[HOST]):
+		await process_frame
+
+
+func _play_snapshot(room, positions: Dictionary, kitchen_state: PackedByteArray, delta := 0.0) -> void:
+	room._receive_snapshot(positions, bytes_to_var(kitchen_state))
+	room.network_tick = 0
+	room._physics_process(delta)
+
+
+func _expect(ok: bool, description: String) -> bool:
+	if not ok:
+		printerr("FAIL: " + description)
+	return ok

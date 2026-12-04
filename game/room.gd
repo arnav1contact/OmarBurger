@@ -8,6 +8,7 @@ const CrewCreator = preload("res://game/crew_creator.gd")
 const Props = preload("res://game/props.gd")
 const PORT := 26042
 const CAPACITY := 8
+const HIT_MARKER_TIME := 0.18
 const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
 	Color("ec83bb"), Color("80b46d"), Color("e18c57"), Color("a78aca")]
 
@@ -26,6 +27,8 @@ var address: LineEdit
 var status: Label
 var hud: Label
 var reticle: Label
+var seen_hit_msec := 0
+var hit_marker_time := 0.0
 var leave: Button
 var camera_button: Button
 var lean_hint: Label
@@ -217,7 +220,7 @@ func _physics_process(delta: float) -> void:
 			players[id].show_held(shift.held_model(item, mask, tool))
 	if local:
 		local.update_camera(lean_input, delta)
-		reticle.visible = not menu.visible and not local.front_facing
+		_update_reticle(local_id, local.front_facing, delta)
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
 		header += "  ·  %s" % local.profile.name
 		if not lab_scene and shift.phase == Shift.Phase.READY and players.size() > 1:
@@ -228,6 +231,18 @@ func _physics_process(delta: float) -> void:
 			for first in range(0, guests.size(), 2):
 				header += "\n" + "   /   ".join(guests.slice(first, first + 2))
 		hud.text = "%s\n%s" % [header, shift.briefing(local_id, local.position, rack_choice, pantry_choice)]
+
+
+func _update_reticle(id: int, front_facing: bool, delta: float) -> void:
+	var confirmed_hit: int = shift.last_hit_msec.get(id, 0)
+	hit_marker_time = maxf(0.0, hit_marker_time - delta)
+	if confirmed_hit > seen_hit_msec:
+		seen_hit_msec = confirmed_hit
+		hit_marker_time = HIT_MARKER_TIME if not menu.visible else 0.0
+	var hit := hit_marker_time > 0.0
+	reticle.text = "×" if hit else "+"
+	reticle.modulate = Color("ffdb76") if hit else Color.WHITE
+	reticle.visible = not menu.visible and (hit or not front_facing)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -349,6 +364,8 @@ func _reset(message: String) -> void:
 	for id in players.keys():
 		_remove_player(id)
 	crew_profiles.clear()
+	seen_hit_msec = 0
+	hit_marker_time = 0.0
 	shift.reset()
 	shift.update_visuals(0.0, false)
 	lobby_camera.make_current()

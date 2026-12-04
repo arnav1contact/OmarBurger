@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Confirmed weapon hits
+
+- **Changed:** An amber × briefly replaces the attacking cook's reticle when the host confirms a hit on a mutant or pest. It also flashes in front-facing view. Misses, cooldown rejections, and teammates' hits leave the reticle alone.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/hit_marker_smoke.gd` with two simulated cooks in one offline process. Serialized snapshots went through the room receiver. The check covered attacker-only feedback, duplicate snapshots, cooldown, the finishing blow, both camera views, and the pause menu.
+- **Next:** Play the shift and breakout on separate machines. Check bite warning and hit confirmation timing before tuning the encounter.
+
 ### 2026-12-04 — Shared breakout bite cue
 
 - **Changed:** An exclamation mark appears above a mutant during its bite windup so teammates can see the opening. The targeted cook still gets the dodge prompt. The client ages both cues from the remaining windup in the last snapshot.
