@@ -286,7 +286,8 @@ func _time_out() -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	var saved_burger := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
-	kitchen.tray_item = saved_burger
+	kitchen.hands[GUEST] = saved_burger.x
+	kitchen.toppings[GUEST] = saved_burger.y
 	kitchen.health[GUEST] = 2
 	_use(HOST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.MACHETE))
 	_use(HOST, Shift.Station.WINDOW)
@@ -296,9 +297,32 @@ func _time_out() -> bool:
 			"the rack closed once the breakout countdown started"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(0.25, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy != null and viewer.tray_item == Vector2i.ZERO
+			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
+			"the carrier could still load the first meal after the mutant arrived"):
+		return false
+	var time_before_load := kitchen.remaining
+	_use(GUEST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_load
+			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY,
+			"a delayed delivery loaded the meal without changing the fight clock"):
+		return false
 	_use(GUEST, Shift.Station.HANDOFF)
 	if not _expect(kitchen.tray_item == Vector2i.ZERO and kitchen.health[GUEST] == Shift.MAX_HEALTH,
 			"the first attempt spent the saved Brine King"):
+		return false
+	# Represent a spare Brine King still in the crew's inventory after the first meal.
+	kitchen.hands[HOST] = saved_burger.x
+	kitchen.toppings[HOST] = saved_burger.y | Ingredients.flag(Ingredients.Kind.LETTUCE)
+	_use(HOST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == Vector2i.ZERO and viewer.breakout_start_tray == saved_burger
+			and viewer.hands[HOST] == Shift.Item.CLASSIC_BURGER
+			and "Order Window to load" not in viewer.briefing(HOST, players[HOST].position),
+			"the spent meal could not be replaced with a second burger"):
 		return false
 	var before := kitchen.remaining
 	_bait_bites(GUEST, 3)

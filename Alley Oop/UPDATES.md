@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Deliver the first meal after the countdown
+
+- **Changed:** Cooks can still bring the crew's first Brine King to the Order Window after combat starts. The clock keeps running. Sharing the burger uses up the attempt's meal slot, while a retry restores the loaded burger.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. It loaded a guest's burger after the first mutant spawned, shared it, rejected a second burger, and restored the original on retry. Both HUDs used serialized host snapshots.
+- **Next:** Test a delivery across the countdown boundary on separate machines and check that the crew sees and can share the same meal.
+
 ### 2026-12-04 — Last call for the breakout meal
 
 - **Changed:** Any cook carrying a Brine King can load it at the Order Window during the countdown if the Pass Tray is empty. The timer keeps running, everyone sees when the burger is ready, and a retry restores it.
