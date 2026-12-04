@@ -2,7 +2,7 @@
 
 ## Next playable experiments
 
-1. Prototype a short co-op breakout after the shift. Carry equipped weapons and a crafted Brine King forward into a small horde encounter with an escape condition.
+1. Friend-playtest the shift and Stockroom breakout together. Tune the mutant wave, escape clock, and Brine King heal for a small crew before scaling to eight.
 2. Add more legendary recipes, an Omar Burger capstone, and cosmetic unlocks or easter eggs after the two-part run is fun in playtests.
 
 The first playable shift is in place. The next milestone is a friend playtest on separate machines to prove real internet connectivity and tune the cooking, time pressure, and mutant encounter. This roadmap can change as the group playtests.

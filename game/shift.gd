@@ -20,8 +20,14 @@ const BRINE_KING := "Brine King"
 const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
+const BREAKOUT_TIME := 60.0
+const BREAKOUT_BITE_PENALTY := 8.0
+const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
+const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
+const EXIT_POINT := Vector3(4.65, 0, 8)
+const EXIT_RADIUS := 1.7
 
-enum Phase { READY, OPEN, WON, LOST }
+enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST }
 enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -66,6 +72,11 @@ var enemy_hit_wait := 0.0
 var grill_sign: Label3D
 var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
+var breakout_left := 0
+var next_mutant_wait := 0.0
+var exit_count := 0
+var exit_sign: Label3D
+var exit_marker: MeshInstance3D
 
 
 func _ready() -> void:
@@ -73,6 +84,25 @@ func _ready() -> void:
 	pantry.resize(Ingredients.CATALOG.size())
 	add_child(scavenging)
 	add_child(mutation_loot)
+	if not sandbox:
+		exit_sign = Label3D.new()
+		exit_sign.position = EXIT_POINT + Vector3.UP * 2.1
+		exit_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		exit_sign.font_size = 48
+		exit_sign.pixel_size = 0.005
+		exit_sign.hide()
+		add_child(exit_sign)
+		var ring := TorusMesh.new()
+		ring.outer_radius = EXIT_RADIUS
+		ring.inner_radius = EXIT_RADIUS - 0.07
+		var marker_material := Props._paint(Color("b6ef54"))
+		marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		exit_marker = MeshInstance3D.new()
+		exit_marker.mesh = ring
+		exit_marker.material_override = marker_material
+		exit_marker.position = EXIT_POINT + Vector3.UP * 0.04
+		exit_marker.hide()
+		add_child(exit_marker)
 	for station in range(STATIONS.size()):
 		var point: Vector3 = STATIONS[station]
 		var sign_board := Label3D.new()
@@ -130,6 +160,9 @@ func reset() -> void:
 	pantry.fill(0)
 	scavenging.reset()
 	mutation_loot.reset()
+	breakout_left = 0
+	next_mutant_wait = 0.0
+	exit_count = 0
 	tray_item = Vector2i.ZERO
 	health.clear()
 	swings.clear()
@@ -170,11 +203,28 @@ func _start(players: Dictionary) -> void:
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
 	if not players.has(id):
 		return
-	if action == Action.START and id == 1 and (sandbox or phase != Phase.OPEN):
+	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT]):
 		_start(players)
+	var player: CharacterBody3D = players[id]
+	if phase == Phase.WON:
+		if action == Action.NEXT_SLOT:
+			_cycle_inventory(id)
+		elif action == Action.USE:
+			match nearby_station(player.position):
+				Station.HANDOFF:
+					_use_tray(id, hands[id])
+				Station.WINDOW:
+					if id == 1 and not sandbox:
+						_start_breakout()
+		return
+	if phase == Phase.BREAKOUT:
+		if action == Action.SWING:
+			_swing(id, player.position, aim)
+		elif action == Action.USE and nearby_station(player.position) == Station.HANDOFF:
+			_share_breakout_meal()
+		return
 	if phase != Phase.OPEN:
 		return
-	var player: CharacterBody3D = players[id]
 	match action:
 		Action.USE:
 			var found := mutation_loot.take(player.position)
@@ -372,7 +422,7 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 	toppings[id] = next_mask
 	message = "%s added. Stack another topping or serve it." % ingredient.name
 	if _is_brine_king(held, next_mask) and not _is_brine_king(held, mask):
-		message = "Legendary Brine King crafted! Pass it to a teammate or serve it for a $%d recipe bonus." % BRINE_KING_BONUS
+		message = "Legendary Brine King crafted! Save it on the Pass Tray for the breakout or serve it for a $%d bonus." % BRINE_KING_BONUS
 
 
 func _is_pickleback_recipe(mask: int) -> bool:
@@ -443,6 +493,12 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	enemy_health = maxi(0, enemy_health - int(weapon.damage))
 	if enemy_health <= 0:
 		var specimen: String = Mutant.NAMES[enemy.kind]
+		if phase == Phase.BREAKOUT:
+			_clear_enemy()
+			breakout_left -= 1
+			next_mutant_wait = 1.5
+			message = "%s flattened! Another is coming." % specimen if breakout_left > 0 else "Run to the Stockroom exit together!"
+			return
 		var dropped := enemy_drops_heart
 		if dropped:
 			mutation_loot.drop_loot(Ingredients.Kind.BRINE_HEART, enemy.position)
@@ -464,6 +520,9 @@ func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
 
 
 func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
+	if phase == Phase.BREAKOUT:
+		_tick_breakout(delta, players, respawn)
+		return
 	if phase != Phase.OPEN:
 		return
 	if not sandbox:
@@ -483,6 +542,53 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.LOST, "SHIFT FAILED. You closed $%d short." % (target_cash - cash))
 	elif cash < MYSTERY_COST and grill.is_empty() and enemy == null and tray_item.x == Item.EMPTY and _all_inventory_empty():
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
+
+
+func _start_breakout() -> void:
+	phase = Phase.BREAKOUT
+	remaining = BREAKOUT_TIME
+	breakout_left = BREAKOUT_MUTANTS.size()
+	swings.clear()
+	_spawn_breakout_mutant()
+
+
+func _spawn_breakout_mutant() -> void:
+	var index := BREAKOUT_MUTANTS.size() - breakout_left
+	var kind: int = BREAKOUT_MUTANTS[index]
+	_release_mutant(BREAKOUT_SPAWNS[index], kind)
+	message = "%s is loose in the dining room!" % Mutant.NAMES[kind]
+
+
+func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> void:
+	remaining = maxf(0.0, remaining - delta)
+	if enemy != null and remaining > 0.0:
+		_tick_enemy(delta, players, respawn)
+	if remaining <= 0.0:
+		_finish(Phase.BREAKOUT_LOST, "BREAKOUT FAILED. The crew ran out of time.")
+	elif enemy == null:
+		if breakout_left > 0:
+			next_mutant_wait -= delta
+			if next_mutant_wait <= 0.0:
+				_spawn_breakout_mutant()
+		else:
+			exit_count = 0
+			for player in players.values():
+				if player.position.distance_to(EXIT_POINT) < EXIT_RADIUS:
+					exit_count += 1
+			if exit_count > 0 and exit_count == players.size():
+				_finish(Phase.ESCAPED, "BREAKOUT CLEARED! The whole crew got out.")
+
+
+func _share_breakout_meal() -> void:
+	if not _is_brine_king(tray_item.x, tray_item.y):
+		return
+	if not health.values().any(func(hp): return hp < MAX_HEALTH):
+		message = "Save the Brine King for when someone gets bitten."
+		return
+	tray_item = Vector2i.ZERO
+	for id in health:
+		health[id] = mini(MAX_HEALTH, health[id] + 2)
+	message = "The crew shared the Brine King. Everyone recovered up to 2 health."
 
 
 func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
@@ -513,6 +619,12 @@ func _bite(id: int, respawn: Callable) -> void:
 		return
 	health[id] -= 1
 	if health[id] <= 0:
+		if phase == Phase.BREAKOUT:
+			health[id] = MAX_HEALTH
+			remaining = maxf(0.0, remaining - BREAKOUT_BITE_PENALTY)
+			respawn.call(id)
+			message = "A cook clocked back in. The crew lost %d seconds." % int(BREAKOUT_BITE_PENALTY)
+			return
 		_empty_hands(id)
 		health[id] = MAX_HEALTH
 		cash = maxi(0, cash - 8)
@@ -552,6 +664,7 @@ func snapshot() -> Dictionary:
 		loadout.append(id)
 		loadout.append(arms[id])
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
+		"breakout_left": breakout_left, "exit_count": exit_count,
 		"message": message, "hands": hands, "health": health, "grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
@@ -565,6 +678,8 @@ func receive(state: Dictionary) -> void:
 	cash = state.cash
 	target_cash = state.target
 	served = state.served
+	breakout_left = state.breakout_left
+	exit_count = state.exit_count
 	message = state.message
 	hands = state.hands
 	toppings = state.toppings
@@ -593,6 +708,11 @@ func receive(state: Dictionary) -> void:
 
 
 func update_visuals(delta: float, remote: bool) -> void:
+	if exit_sign != null:
+		exit_sign.visible = phase == Phase.BREAKOUT
+		exit_sign.text = "STOCKROOM EXIT\n%s" % ("RALLY HERE" if breakout_left == 0 else "LOCKED")
+		exit_sign.modulate = Color("b6ef54") if breakout_left == 0 else Color("ff9d7c")
+		exit_marker.visible = exit_sign.visible and breakout_left == 0
 	scavenging.update_visuals(delta, remote)
 	mutation_loot.update_visuals(delta, remote)
 	if shown_tray != tray_item:
@@ -643,6 +763,22 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 
 
 func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
+	if phase == Phase.BREAKOUT:
+		var goal := "Flatten the mutants (%d left)" % breakout_left
+		if breakout_left == 0:
+			goal = "Rally at the Stockroom exit (%d / %d crew)" % [exit_count, health.size()]
+		var meal := ""
+		if _is_brine_king(tray_item.x, tray_item.y):
+			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
+		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
+		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, message]
+	if phase == Phase.WON:
+		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
+		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
+		if nearby_station(point) == Station.HANDOFF:
+			tray_hint += "  ·  E %s  ·  Tab switch slots" % station_name(Station.HANDOFF)
+		var restart_hint := "\nR  Open a new shift" if id == 1 else ""
+		return "%s\n%s\n%s%s" % [message, start_hint, tray_hint, restart_hint]
 	if phase != Phase.OPEN:
 		var hint := "R  Open a new shift" if id == 1 else "Waiting for the host to open a shift"
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]

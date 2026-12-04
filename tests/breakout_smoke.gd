@@ -1,0 +1,195 @@
+extends SceneTree
+
+const Room = preload("res://game/main.tscn")
+const Profiles = preload("res://game/crew_profiles.gd")
+const Shift = preload("res://game/shift.gd")
+const Ingredients = preload("res://game/ingredients.gd")
+const Weapons = preload("res://game/weapons.gd")
+const HOST := 1
+const GUEST := 2
+
+var kitchen: Shift
+var viewer: Shift
+var players := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var room = Room.instantiate()
+	room.profile_store = Profiles.new("res://tests/nonexistent_presets.cfg")
+	root.add_child(room)
+	room.set_physics_process(false)
+	room._spawn(HOST, Vector3(-3, 0.02, 3))
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen = room.shift
+	players = room.players
+	viewer = Shift.new()
+	root.add_child(viewer)
+	await physics_frame
+	await physics_frame
+	var passed := await _escape()
+	if passed:
+		passed = _time_out()
+	if passed:
+		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
+	quit(0 if passed else 1)
+
+
+func _escape() -> bool:
+	_act(HOST, Shift.Action.START)
+	_use(HOST, Shift.Station.WINDOW)
+	if not _expect(kitchen.phase == Shift.Phase.OPEN, "an unfinished shift could not start the breakout"):
+		return false
+	_use(HOST, Shift.Station.RACK, 1)
+	_use(GUEST, Shift.Station.STOCK)
+	_use(GUEST, Shift.Station.GRILL)
+	kitchen.tick(Shift.COOK_TIME, players, _respawn)
+	_use(GUEST, Shift.Station.GRILL)
+	_use(GUEST, Shift.Station.BUNS)
+	kitchen.pantry[Ingredients.Kind.BRINE_HEART] = 1
+	_use(GUEST, Shift.Station.PANTRY, Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART))
+	_use(GUEST, Shift.Station.PICKLES)
+	_act(GUEST, Shift.Action.NEXT_SLOT)
+	_win_shift()
+	_use(GUEST, Shift.Station.WINDOW)
+	players[HOST].position = Vector3(-5, 0.02, 3)
+	_act(HOST, Shift.Action.USE)
+	if not _expect(kitchen.phase == Shift.Phase.WON, "a guest and a distant host could not start the breakout"):
+		return false
+	for step in range(2):
+		_act(GUEST, Shift.Action.NEXT_SLOT)
+	_use(GUEST, Shift.Station.HANDOFF)
+	_use(HOST, Shift.Station.WINDOW)
+	_act(HOST, Shift.Action.START)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.enemy != null
+			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
+			and viewer.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+			and viewer.remaining == Shift.BREAKOUT_TIME and not viewer.exit_marker.visible,
+			"the breakout snapshot kept the weapons and meal, started the timer, and locked the exit"):
+		return false
+
+	_use(HOST, Shift.Station.HANDOFF)
+	if not _expect(kitchen.tray_item != Vector2i.ZERO, "a healthy crew saved the meal for later"):
+		return false
+	_bait_bites(GUEST, 2)
+	_act(GUEST, Shift.Action.USE)
+	if not _expect(kitchen.health[GUEST] == 1 and kitchen.tray_item != Vector2i.ZERO,
+			"a bitten cook could not use the tray from across the room"):
+		return false
+	_use(GUEST, Shift.Station.HANDOFF)
+	_use(HOST, Shift.Station.HANDOFF)
+	_replay_snapshot()
+	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO,
+			"competing meal requests healed the crew and consumed the saved burger once"):
+		return false
+	_bait_bites(GUEST, 1)
+	_use(GUEST, Shift.Station.HANDOFF)
+	if not _expect(kitchen.health[GUEST] == 2, "the consumed meal could not be used again"):
+		return false
+
+	for index in range(Shift.BREAKOUT_MUTANTS.size()):
+		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
+			return false
+		for swing in range(2):
+			if kitchen.enemy == null:
+				break
+			var point := kitchen.enemy.position
+			if kitchen.enemy_health > int(Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].damage):
+				players[GUEST].position = point + Vector3(0, 0.02, 1.35)
+				_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+			players[HOST].position = point + Vector3(0, 0.02, 1.35)
+			_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
+			await create_timer(0.85).timeout
+		if not _expect(kitchen.enemy == null, "equipped weapons could defeat the mutant in the dining room"):
+			return false
+		if kitchen.breakout_left > 0:
+			kitchen.tick(0.7, players, _respawn)
+			if not _expect(kitchen.enemy == null, "each cleared mutant left a short breather"):
+				return false
+			kitchen.tick(0.85, players, _respawn)
+
+	players[HOST].position = Shift.EXIT_POINT + Vector3(-0.5, 0.02, 0)
+	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_count == 1
+			and viewer.exit_marker.visible
+			and "1 / 2 crew" in viewer.briefing(HOST, players[HOST].position), "one cook at the exit had to wait for the other"):
+		return false
+	for frame in range(35):
+		await physics_frame
+		players[GUEST].move_on_host(Vector2.DOWN, 1.0 / 60.0)
+		kitchen.tick(1.0 / 60.0, players, _respawn)
+		if kitchen.phase == Shift.Phase.ESCAPED:
+			break
+	_replay_snapshot()
+	return _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
+			and viewer.cash == kitchen.target_cash, "the whole crew escaped without changing the shift till")
+
+
+func _time_out() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	var before := kitchen.remaining
+	_bait_bites(GUEST, 3)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.health[GUEST] == Shift.MAX_HEALTH
+			and is_equal_approx(kitchen.remaining, before - 3.6 - Shift.BREAKOUT_BITE_PENALTY)
+			and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA, "an unsupplied crew could play and a knockout cost time"):
+		return false
+	players[HOST].position = Shift.EXIT_POINT
+	players[GUEST].position = Shift.EXIT_POINT
+	kitchen.tick(0.0, players, _respawn)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT, "the exit stayed locked while mutants remained"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.enemy == null, "timeout cleared the encounter on the client"):
+		return false
+	_act(HOST, Shift.Action.START)
+	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
+			and kitchen.exit_count == 0 and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
+
+
+func _win_shift() -> void:
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, _respawn)
+
+
+func _bait_bites(id: int, count: int) -> void:
+	for bite in range(count):
+		players[id].position = kitchen.enemy.position + Vector3(0, 0.02, 0.65)
+		kitchen.tick(1.2, players, _respawn)
+
+
+func _respawn(id: int) -> void:
+	players[id].position = Vector3(0, 0.02, 2)
+
+
+func _use(id: int, station: int, choice := 0) -> void:
+	var offset := Vector3(0, 0.02, 0.91)
+	if station in [Shift.Station.RACK, Shift.Station.STOCK, Shift.Station.PANTRY]:
+		offset = Vector3(0.74, 0.02, 0)
+	elif station == Shift.Station.PICKLES:
+		offset = Vector3(-0.88, 0.02, 0)
+	players[id].position = Shift.STATIONS[station] + offset
+	kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
+
+
+func _act(id: int, action: int, aim := Vector3.ZERO) -> void:
+	kitchen.act(id, action, aim, players)
+
+
+func _replay_snapshot() -> void:
+	viewer.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	viewer.update_visuals(0.0, true)
+
+
+func _expect(ok: bool, description: String) -> bool:
+	if not ok:
+		printerr("FAIL: " + description)
+	return ok

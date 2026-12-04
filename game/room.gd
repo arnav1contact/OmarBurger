@@ -207,6 +207,9 @@ func _physics_process(delta: float) -> void:
 		players[id].show_health(shift.health.get(id, Shift.MAX_HEALTH), Shift.MAX_HEALTH)
 		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
 		var mask: int = shift.toppings.get(id, 0)
+		if shift.phase == Shift.Phase.BREAKOUT:
+			item = Shift.Item.EMPTY
+			mask = 0
 		var tool := shift.weapon_for(id)
 		var look := Vector3i(item, mask, tool if item == Shift.Item.EMPTY else 0)
 		if shown_items.get(id, Vector3i(-1, 0, 0)) != look:

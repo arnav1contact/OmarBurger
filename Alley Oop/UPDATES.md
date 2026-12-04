@@ -4,6 +4,13 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Stockroom breakout
+
+- **Changed:** After a won shift, the host can press **E** at the Order Window to begin a 60-second breakout. The crew keeps its equipped weapons and fights three consecutive mutants, then rallies inside the marked Stockroom exit. Knockouts respawn the cook and cost the crew eight seconds.
+- **Payoff:** Save a Brine King on the Pass Tray before starting. Once anyone is hurt, any cook can press **E** at the tray to share it and restore up to two health to each teammate, including themselves.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process and serialized snapshots through the client receiver. The check covered start authorization, weapons, competing requests to share the meal, combat, walking through the Stockroom doorway to rally, timeout, and restart. The Brine King, Mutation Lab, slide, and crew movement checks also passed. Live ENet, LAN, and internet play remain unverified for the breakout.
+- **Next:** Play the two-part run with friends and tune the clock, wave pacing, and heal payoff.
+
 ### 2026-12-04 — Pickleback and the Brine King
 
 - **Changed:** Add Dill Pickles and Shredded Lettuce to a Classic Burger to summon Pickleback. The topping prompt warns the cook before the last ingredient goes on. Defeat Pickleback and pick up its Brine Heart for the crew pantry. Add the heart and Dill Pickles to another Classic to craft the legendary Brine King. It can go through the pass tray or earn a $10 recipe bonus at the window on top of the usual topping and special payouts.
