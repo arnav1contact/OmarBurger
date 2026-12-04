@@ -125,10 +125,21 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	if not await _walk_until(room, "forward", func(): return cook.position.z <= 5.3):
 		return _expect(false, "the cook could reach the dining room from the side room")
-	if not await _walk_until(room, "right", func(): return cook.position.x >= 4.55):
+	cook.set_look(-PI * 0.5, -0.27)
+	var floor_route: Node3D = room.exit_floor_route
+	if not _expect(floor_route.visible and _chevron_in_view(cook.view, floor_route.get_child(5), Vector3.RIGHT),
+			"an eastbound floor arrow was in view from the side room doorway"):
+		return false
+	if not await _walk_until(room, "forward", func(): return cook.position.x >= 4.55):
 		return _expect(false, "the cook could reach the Stockroom doorway")
-	if not await _walk_until(room, "back", func(): return kitchen.phase == Shift.Phase.ESCAPED):
+	cook.set_look(PI, -0.45)
+	if not _expect(_chevron_in_view(cook.view, floor_route.get_child(-1), Vector3.BACK),
+			"the next arrow pointed through the Stockroom doorway"):
+		return false
+	if not await _walk_until(room, "forward", func(): return kitchen.phase == Shift.Phase.ESCAPED):
 		return _expect(false, "the cook could rally at the exit from the side room")
+	if not _expect(not floor_route.visible, "the floor route disappeared after escape"):
+		return false
 	cook.set_look(1.3, -0.1)
 	_press(room, KEY_ESCAPE)
 	if not _expect(room.exit_drill_button.visible and room.exit_drill_button.text == "Repeat exit route",
@@ -162,6 +173,12 @@ func _walk_until(room, action: StringName, reached: Callable) -> bool:
 			break
 	Input.action_release(action)
 	return reached.call()
+
+
+func _chevron_in_view(camera: Camera3D, arrow: Node3D, direction: Vector3) -> bool:
+	var sight := PhysicsRayQueryParameters3D.create(camera.global_position, arrow.global_position, 1)
+	return arrow.global_basis.z.is_equal_approx(direction) and camera.is_position_in_frustum(arrow.global_position) \
+		and camera.get_world_3d().direct_space_state.intersect_ray(sight).is_empty()
 
 
 func _use(room, station: int, offset: Vector3) -> void:

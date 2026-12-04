@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Stockroom floor arrows
+
+- **Changed:** Bright floor chevrons lead across the dining room and turn through the Stockroom doorway when the rally opens. They appear during regular breakouts and solo exit drills.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_rehearsal_smoke.gd` with one offline cook. Walking from both side rooms, the test checked that the arrows ahead were in the first-person camera's view and clear of room collision, followed the marked turn, and confirmed the arrows went dark after escape.
+- **Next:** Check rendered arrow and sign readability while moving, then compare regrouping with friends on separate machines.
+
 ### 2026-12-04 — Repeat the exit route
 
 - **Changed:** After completing or timing out of a solo exit drill, choose **Repeat exit route** from the pause menu. The next attempt begins from the same position and look direction with a fresh countdown. **R** still returns to regular rehearsal prep so you can choose a different room.

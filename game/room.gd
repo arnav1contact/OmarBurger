@@ -41,6 +41,7 @@ var lobby_camera: Camera3D
 var shift: Shift
 var stockroom_sign: Label3D
 var exit_route_signs: Array[Label3D] = []
+var exit_floor_route: Node3D
 var profile_store: Profiles
 var creator: CrewCreator
 var next_after_creator := Mode.MENU
@@ -732,6 +733,31 @@ func _build_side_rooms(wall: Color) -> void:
 	_build_basement(wall)
 	if not lab_scene:
 		_add_exit_route_sign("EXIT UP RAMP", Vector3(Shift.EXIT_POINT.x, 0.5, 14.78))
+		_build_exit_floor_route()
+
+
+func _build_exit_floor_route() -> void:
+	exit_floor_route = Node3D.new()
+	exit_floor_route.hide()
+	add_child(exit_floor_route)
+	var paint := Props._paint(EXIT_SIGN_COLOR)
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var arm := BoxMesh.new()
+	arm.size = Vector3(0.085, 0.016, 0.44)
+	for x in [-4.65, -3.1, -1.55, 0.0, 1.55, 3.1]:
+		_add_exit_chevron(Vector3(x, 0.026, 5.2), PI * 0.5, arm, paint)
+	for z in [5.2, 6.65]:
+		_add_exit_chevron(Vector3(Shift.EXIT_POINT.x, 0.026, z), 0.0, arm, paint)
+
+
+func _add_exit_chevron(point: Vector3, yaw: float, arm: BoxMesh, paint: StandardMaterial3D) -> void:
+	var chevron := Node3D.new()
+	chevron.position = point
+	chevron.rotation.y = yaw
+	exit_floor_route.add_child(chevron)
+	for side in [-1, 1]:
+		var stroke := Props._piece(chevron, arm, Vector3(side * 0.135, 0, 0), paint)
+		stroke.rotation.y = -side * PI * 0.25
 
 
 func _add_exit_route_sign(caption: String, point: Vector3) -> void:
@@ -751,6 +777,8 @@ func _update_exit_route(rally_open: bool) -> void:
 	stockroom_sign.modulate = EXIT_SIGN_COLOR if rally_open else STOCKROOM_SIGN_COLOR
 	for route_sign in exit_route_signs:
 		route_sign.visible = rally_open
+	if exit_floor_route != null:
+		exit_floor_route.visible = rally_open
 
 
 func _build_basement(wall: Color) -> void:
