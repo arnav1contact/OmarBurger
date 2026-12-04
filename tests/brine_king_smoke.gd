@@ -171,21 +171,27 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 	room._queue_action(GUEST, Shift.Action.USE, Vector3.ZERO, observed_revision)
 	room.network_tick = 0
 	room._physics_process(0.0)
+	# Another station can update shared feedback before the receiver sees the swaps.
+	_use(GUEST, Shift.Station.STOCK)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var tray_point := _station_point(Shift.Station.HANDOFF)
 	var winner := client_view.briefing(HOST, tray_point)
 	var other_cook := client_view.briefing(GUEST, tray_point)
 	if not _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == lettuce
 			and client_view.tray_item.y == Shift.BRINE_KING_RECIPE and "Swapped Brine King" in winner
-			and "Pass Tray changed" not in winner and "Pass Tray changed" in other_cook,
-			"the winner saw the swap and only the rejected cook saw a retry prompt"):
+			and "Pass Tray changed" not in winner and "Pass Tray changed" in other_cook
+			and "Swapped Brine King" not in other_cook and "hands are full" in client_view.message
+			and "Swapped Brine King" in client_view.briefing(HOST, players[GUEST].position)
+			and "Pass Tray changed" not in client_view.briefing(GUEST, players[GUEST].position),
+			"the later station message preserved the winner's receipt and the other cook's local tray prompt"):
 		return false
+	players[GUEST].position = tray_point
 	_use(HOST, Shift.Station.HANDOFF)
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
 	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
 			"the stale request stayed invalid after the original burger returned"):
 		return false
-	kitchen.tick(Shift.TRAY_RETRY_TIME, players, func(_id): pass)
+	kitchen.tick(Shift.TRAY_FEEDBACK_TIME, players, func(_id): pass)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect("Pass Tray changed" not in client_view.briefing(GUEST, tray_point),
 			"an unused retry prompt expired"):

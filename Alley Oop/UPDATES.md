@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Keep Pass Tray confirmations visible
+
+- **Changed:** Each cook gets their own short Pass Tray confirmation alongside shared kitchen updates. A cook can read what they just collected or swapped while walking away. Retry prompts stay near the tray.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. An unrelated station update reached the snapshot before playback, and both cooks still saw the correct handoff outcome. The test also checked leaving the tray, expiration, and a successful retry.
+- **Next:** Compare the two cooks' HUDs while they move away from the tray during a separate-machine playtest.
+
 ### 2026-12-04 — Pass Tray retry feedback
 
 - **Changed:** When a handoff loses a race at the tray, only that cook sees the retry prompt. The successful cook sees the swap confirmation. The retry prompt clears after the cook tries again against the current tray or after 2.5 seconds.
