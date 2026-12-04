@@ -274,8 +274,8 @@ func _physics_process(delta: float) -> void:
 
 func _rally_waiting() -> String:
 	var missing := PackedStringArray()
-	for id in players:
-		if not shift.exit_ready.has(id):
+	for id in shift.exit_crew:
+		if players.has(id) and not shift.exit_ready.has(id):
 			missing.append(players[id].profile.name)
 	var lines := PackedStringArray()
 	for first in range(0, missing.size(), 3):

@@ -7,6 +7,7 @@ const Ingredients = preload("res://game/ingredients.gd")
 const Weapons = preload("res://game/weapons.gd")
 const HOST := 1
 const GUEST := 2
+const LATE_COOK := 3
 const BITE_READY_STEP := 1.2
 
 var kitchen: Shift
@@ -168,6 +169,15 @@ func _escape(room) -> bool:
 			and room._rally_waiting() == "\nStill outside the exit\n" + players[GUEST].profile.name,
 			"the snapshot identified the cook inside and the roster named only the cook still outside"):
 		return false
+	room._spawn(LATE_COOK, Shift.EXIT_POINT + Vector3(0.5, 0.02, 0))
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_crew == PackedInt32Array([HOST, GUEST])
+			and viewer.exit_ready == PackedInt32Array([HOST])
+			and "Joined after the exit opened" in viewer.briefing(LATE_COOK, players[LATE_COOK].position),
+			"a late arrival inside the zone neither replaced the missing cook nor joined the required roster"):
+		return false
+	players[LATE_COOK].position = Vector3(-4.65, 0.02, 8.25)
 	var rally_point: Vector3 = players[HOST].position
 	players[HOST].position = Vector3(4.1, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)
@@ -184,11 +194,13 @@ func _escape(room) -> bool:
 			break
 	_replay_snapshot()
 	_update_room_view(room)
-	return _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
+	var escaped := _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
 			and ("Stockroom rally 2 / 2 crew  ·  %.1fs left" % kitchen.remaining) in viewer.message
 			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
-			"the whole crew escaped and the recap showed the clear, rally, and remaining time")
+			"the original two cooks escaped while the late cook stayed outside and the recap used the rally roster")
+	room._remove_player(LATE_COOK)
+	return escaped
 
 
 func _update_room_view(room) -> void:
@@ -305,6 +317,7 @@ func _time_out() -> bool:
 	_use(HOST, Shift.Station.WINDOW)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.breakout_left == 3 and viewer.exit_ready.is_empty()
+			and viewer.exit_crew.is_empty()
 			and viewer.remaining == Shift.BREAKOUT_COUNTDOWN and viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
 			and viewer.weapon_for(HOST) == Weapons.Kind.MACHETE and viewer.cash == cash_before_purchase,
 			"retry restored the starting health and tray while keeping equipment and the till"):
@@ -346,10 +359,16 @@ func _large_rally(room) -> bool:
 			and roster.size() == 4 and ", ".join(roster.slice(1)).split(", ").size() == 7,
 			"an eight-cook rally showed all seven missing cooks across three lines"):
 		return false
+	room._remove_player(GUEST)
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.exit_crew.size() == 7 and not viewer.exit_crew.has(GUEST)
+			and "1 / 7 crew" in viewer.briefing(HOST, players[HOST].position), "departure reduced the required headcount"):
+		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()
 	return _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Time ran out during the rally" in viewer.message
-			and "Stockroom rally 1 / 8 crew" in viewer.message, "the rally timeout explained how many cooks reached the exit")
+			and "Stockroom rally 1 / 7 crew" in viewer.message, "the rally timeout kept the updated headcount")
 
 
 func _bait_bites(id: int, count: int) -> void:

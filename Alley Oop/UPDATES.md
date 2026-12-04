@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Stable Stockroom rally roster
+
+- **Changed:** The host sets the rally roster when the Stockroom exit opens. A friend who connects during the rally can follow the crew without holding up the escape. A cook who disconnects drops off the required roster.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd`. In one offline process, two cooks reached the exit while a third joined late and stayed outside. An eight-cook fixture verified that a departure reduced the headcount, and the snapshot receiver used that headcount in the recap.
+- **Next:** In a separate-machine playtest, join and disconnect during the final rally and compare the roster, prompts, and result on each screen.
+
 ### 2026-12-04 — Clear route past the Pass Tray
 
 - **Changed:** The Stockroom chevrons now lead around the Pass Tray on the dining-room side. Arrows at the Break Room and Cold Storage doors lead into that lane.
