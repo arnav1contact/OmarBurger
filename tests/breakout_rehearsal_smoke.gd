@@ -5,12 +5,17 @@ const Profiles = preload("res://game/crew_profiles.gd")
 const Shift = preload("res://game/shift.gd")
 const Weapons = preload("res://game/weapons.gd")
 
+var capture_folder := ""
+
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 1 and DisplayServer.get_name() != "headless":
+		capture_folder = args[0]
 	var room = Room.instantiate()
 	room.profile_store = Profiles.new("res://tests/nonexistent_presets.cfg")
 	root.add_child(room)
@@ -123,20 +128,21 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 	var saved: Vector3 = cook.position
 	room.exit_drill_button.pressed.emit()
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
-	if not await _walk_until(room, "forward", func(): return cook.position.z <= 5.3):
+	var source := "break-room" if start.x < 0.0 else "cold-storage"
+	if not await _walk_until(room, "forward", func(): return cook.position.z <= 4.3, source + "-door"):
 		return _expect(false, "the cook could reach the dining room from the side room")
 	cook.set_look(-PI * 0.5, -0.27)
 	var floor_route: Node3D = room.exit_floor_route
 	if not _expect(floor_route.visible and _chevron_in_view(cook.view, floor_route.get_child(5), Vector3.RIGHT),
 			"an eastbound floor arrow was in view from the side room doorway"):
 		return false
-	if not await _walk_until(room, "forward", func(): return cook.position.x >= 4.55):
+	if not await _walk_until(room, "forward", func(): return cook.position.x >= 4.55, source + "-crossing"):
 		return _expect(false, "the cook could reach the Stockroom doorway")
 	cook.set_look(PI, -0.45)
 	if not _expect(_chevron_in_view(cook.view, floor_route.get_child(-1), Vector3.BACK),
 			"the next arrow pointed through the Stockroom doorway"):
 		return false
-	if not await _walk_until(room, "forward", func(): return kitchen.phase == Shift.Phase.ESCAPED):
+	if not await _walk_until(room, "forward", func(): return kitchen.phase == Shift.Phase.ESCAPED, source + "-turn"):
 		return _expect(false, "the cook could rally at the exit from the side room")
 	if not _expect(not floor_route.visible, "the floor route disappeared after escape"):
 		return false
@@ -164,11 +170,17 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 	return _expect(kitchen.phase == Shift.Phase.WON and not kitchen.exit_drill, "reset returned to regular prep")
 
 
-func _walk_until(room, action: StringName, reached: Callable) -> bool:
+func _walk_until(room, action: StringName, reached: Callable, capture_name := "") -> bool:
 	Input.action_press(action)
 	for frame in range(180):
 		await physics_frame
 		room._physics_process(1.0 / 60.0)
+		if frame == 4 and not capture_folder.is_empty() and not capture_name.is_empty():
+			await RenderingServer.frame_post_draw
+			var output := capture_folder.path_join(capture_name + ".png")
+			if root.get_texture().get_image().save_png(output) != OK:
+				Input.action_release(action)
+				return _expect(false, "could not save a route capture")
 		if reached.call():
 			break
 	Input.action_release(action)

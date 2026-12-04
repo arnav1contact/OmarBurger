@@ -745,8 +745,11 @@ func _build_exit_floor_route() -> void:
 	var arm := BoxMesh.new()
 	arm.size = Vector3(0.085, 0.016, 0.44)
 	for x in [-4.65, -3.1, -1.55, 0.0, 1.55, 3.1]:
-		_add_exit_chevron(Vector3(x, 0.026, 5.2), PI * 0.5, arm, paint)
-	for z in [5.2, 6.65]:
+		_add_exit_chevron(Vector3(x, 0.026, 4.2), PI * 0.5, arm, paint)
+	# Feed the two side doors into the dining lane, skirting the Pass Tray by Cold Storage.
+	_add_exit_chevron(Vector3(-4.65, 0.026, 5.4), PI, arm, paint)
+	_add_exit_chevron(Vector3(0.56, 0.026, 5.6), PI * 0.8, arm, paint)
+	for z in [4.2, 5.45, 6.65]:
 		_add_exit_chevron(Vector3(Shift.EXIT_POINT.x, 0.026, z), 0.0, arm, paint)
 
 

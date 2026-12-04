@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Clear route past the Pass Tray
+
+- **Changed:** The Stockroom chevrons now lead around the Pass Tray on the dining-room side. Arrows at the Break Room and Cold Storage doors lead into that lane.
+- **Verified:** Godot 4.5.1 ran the solo rehearsal in Windows Compatibility mode with one offline cook. Moving captures showed the tray obscuring part of the original trail. After the move, the arrows stayed visible alongside the tray through the Stockroom turn. To capture the same views, run `godot --path . --script res://tests/breakout_rehearsal_smoke.gd -- <existing-output-folder>` with a display.
+- **Next:** Compare regrouping with friends on separate machines, especially when cooks start from different rooms.
+
 ### 2026-12-04 — Stockroom floor arrows
 
 - **Changed:** Bright floor chevrons lead across the dining room and turn through the Stockroom doorway when the rally opens. They appear during regular breakouts and solo exit drills.
