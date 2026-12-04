@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Gear up after closing
+
+- **Changed:** After winning the shift, cooks can spend the remaining till at the Break Room Weapon Rack. The prep HUD shows the shared balance and the selected weapon's price. The rack closes when the host starts the breakout, and each cook carries their equipped weapon into the fight.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. It checked the cooking reserve, rack prompts, duplicate requests, two cooks competing for the last purchase, and the resulting loadout through escape. The check replayed serialized host snapshots locally. Live multiplayer playtesting is still pending.
+- **Next:** Play the shift and breakout on separate machines. Check bite and hit feedback timing and see which weapons crews choose before tuning the encounter.
+
 ### 2026-12-04 — Confirmed weapon hits
 
 - **Changed:** An amber × briefly replaces the attacking cook's reticle when the host confirms a hit on a mutant or pest. It also flashes in front-facing view. Misses, cooldown rejections, and teammates' hits leave the reticle alone.

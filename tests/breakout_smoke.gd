@@ -44,7 +44,13 @@ func _escape() -> bool:
 	_use(HOST, Shift.Station.WINDOW)
 	if not _expect(kitchen.phase == Shift.Phase.OPEN, "an unfinished shift could not start the breakout"):
 		return false
-	_use(HOST, Shift.Station.RACK, 1)
+	var starting_cash := kitchen.cash
+	kitchen.cash = Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].price
+	_use(HOST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT))
+	if not _expect(kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA and "patty" in kitchen.message,
+			"the open shift reserved enough cash for another patty"):
+		return false
+	kitchen.cash = starting_cash
 	_use(GUEST, Shift.Station.STOCK)
 	_use(GUEST, Shift.Station.GRILL)
 	kitchen.tick(Shift.COOK_TIME, players, _respawn)
@@ -63,6 +69,9 @@ func _escape() -> bool:
 	for step in range(2):
 		_act(GUEST, Shift.Action.NEXT_SLOT)
 	_use(GUEST, Shift.Station.HANDOFF)
+	if not _gear_up():
+		return false
+	var prepared_cash := kitchen.cash
 	_use(HOST, Shift.Station.WINDOW)
 	_act(HOST, Shift.Action.START)
 	_replay_snapshot()
@@ -134,7 +143,33 @@ func _escape() -> bool:
 			break
 	_replay_snapshot()
 	return _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
-			and viewer.cash == kitchen.target_cash, "the whole crew escaped without changing the shift till")
+			and viewer.cash == prepared_cash, "the whole crew escaped without changing the prepared till")
+
+
+func _gear_up() -> bool:
+	var choice := Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT)
+	var price: int = Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].price
+	# Model a crew with only one purchase left in the budget after gearing up.
+	kitchen.cash = price
+	_use(HOST, Shift.Station.RACK, -1)
+	if not _expect(kitchen.cash == price and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA,
+			"an invalid rack selection did not spend the shared budget"):
+		return false
+	_replay_snapshot()
+	var briefing := viewer.briefing(HOST, players[HOST].position, choice)
+	if not _expect("Till $%d" % price in briefing and "E equip Spiked Bat ($%d)" % price in briefing,
+			"the won shift showed the shared balance and selected rack price"):
+		return false
+	_use(HOST, Shift.Station.RACK, choice)
+	_use(HOST, Shift.Station.RACK, choice)
+	if not _expect("already equipped" in kitchen.message, "a repeated equip did not charge the cook again"):
+		return false
+	_use(GUEST, Shift.Station.RACK, choice)
+	_replay_snapshot()
+	return _expect(viewer.phase == Shift.Phase.WON and viewer.cash == 0
+			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT
+			and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA and "can't cover" in viewer.message,
+			"only the first request could spend the final shared dollars after the shift win")
 
 
 func _dodge_bite() -> bool:
@@ -173,6 +208,11 @@ func _time_out() -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	_use(HOST, Shift.Station.WINDOW)
+	var cash_before_purchase := kitchen.cash
+	_use(GUEST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT))
+	if not _expect(kitchen.cash == cash_before_purchase and kitchen.weapon_for(GUEST) == Weapons.Kind.SPATULA,
+			"the rack closed once the breakout started"):
+		return false
 	var before := kitchen.remaining
 	_bait_bites(GUEST, 3)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.health[GUEST] == Shift.MAX_HEALTH

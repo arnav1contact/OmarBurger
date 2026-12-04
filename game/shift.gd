@@ -220,6 +220,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 			match nearby_station(player.position):
 				Station.HANDOFF:
 					_use_tray(id, hands[id])
+				Station.RACK:
+					_buy_weapon(id, choice)
 				Station.WINDOW:
 					if id == 1 and not sandbox:
 						_start_breakout()
@@ -363,10 +365,14 @@ func _buy_weapon(id: int, choice: int) -> void:
 		return
 	var kind: int = Weapons.STOCK[choice]
 	var weapon: Dictionary = Weapons.CATALOG[kind]
+	var reserve := MYSTERY_COST if phase == Phase.OPEN else 0
 	if weapon_for(id) == kind:
 		message = "%s is already equipped." % weapon.name
-	elif not sandbox and cash < weapon.price + MYSTERY_COST:
-		message = "Keep $%d in the till for a patty. %s costs $%d." % [MYSTERY_COST, weapon.name, weapon.price]
+	elif not sandbox and cash < weapon.price + reserve:
+		if reserve > 0:
+			message = "Keep $%d in the till for a patty. %s costs $%d." % [reserve, weapon.name, weapon.price]
+		else:
+			message = "The till can't cover %s ($%d)." % [weapon.name, weapon.price]
 	else:
 		arms[id] = kind
 		if not sandbox:
@@ -817,10 +823,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
 		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
-		if nearby_station(point) == Station.HANDOFF:
+		var prep_station := nearby_station(point)
+		var rack_hint := "Gear up at the Weapon Rack in the Break Room"
+		if prep_station == Station.RACK:
+			rack_hint = _rack_prompt(rack_choice)
+		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  E %s  ·  Tab switch slots" % station_name(Station.HANDOFF)
 		var restart_hint := "\nR  Open a new shift" if id == 1 else ""
-		return "%s\n%s\n%s%s" % [message, start_hint, tray_hint, restart_hint]
+		return "%s\nTill $%d  ·  %s\n%s\n%s%s" % [message, cash, rack_hint, start_hint, tray_hint, restart_hint]
 	if phase != Phase.OPEN:
 		var hint := "R  Open a new shift" if id == 1 else "Waiting for the host to open a shift"
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
@@ -836,8 +846,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if find == Ingredients.Kind.BRINE_HEART:
 			prompt = "← / → browse   ·   E add Brine Heart [%d stocked]\nBrine King: Classic + Dill Pickles + Brine Heart" % pantry[find]
 	elif station == Station.RACK:
-		var weapon: Dictionary = Weapons.CATALOG[Weapons.STOCK[rack_choice]]
-		prompt = "← / → browse   ·   E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
+		prompt = _rack_prompt(rack_choice)
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
@@ -863,6 +872,11 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB %s\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
+
+
+func _rack_prompt(choice: int) -> String:
+	var weapon: Dictionary = Weapons.CATALOG[Weapons.STOCK[choice]]
+	return "← / → browse   ·   E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
 
 
 func inventory_text(id: int) -> String:
