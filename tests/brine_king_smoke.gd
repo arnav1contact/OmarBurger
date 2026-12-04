@@ -34,11 +34,13 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
+		passed = _swap_at_tray(client_view)
+	if passed:
 		passed = _recover_burgers(room, client_view)
 	if passed:
 		passed = _recover_after_knockout(room, client_view)
 	if passed:
-		print("PASS: two offline cooks crafted and served a Brine King and checked recovery after departure and knockout.")
+		print("PASS: two offline cooks crafted, swapped, and served burgers and checked recovery after departure and knockout.")
 	quit(0 if passed else 1)
 
 
@@ -141,6 +143,36 @@ func _cook_classic(id: int) -> void:
 	_use(id, Shift.Station.BUNS)
 
 
+func _swap_at_tray(client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var pickles := Ingredients.flag(Ingredients.Kind.PICKLES)
+	var lettuce := Ingredients.flag(Ingredients.Kind.LETTUCE)
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[HOST] = pickles
+	_use(HOST, Shift.Station.HANDOFF)
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[HOST] = Shift.BRINE_KING_RECIPE
+	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[GUEST] = lettuce
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("E swap for Classic Burger" in client_view.briefing(HOST, _station_point(Shift.Station.HANDOFF)),
+			"an occupied tray offered to swap the held burger"):
+		return false
+	players[GUEST].position = Vector3(-5, 0.02, 3)
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
+	if not _expect(kitchen.toppings[GUEST] == lettuce and kitchen.tray_item.y == pickles,
+			"a distant request could not swap the burgers"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	_use(GUEST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var passed := _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == Shift.BRINE_KING_RECIPE
+			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce),
+			"two swaps exchanged each complete burger once against the current tray state")
+	kitchen.reset()
+	return passed
+
+
 func _recover_burgers(room, client_view: Shift) -> bool:
 	room.mode = room.Mode.HOST
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
@@ -171,6 +203,10 @@ func _recover_burgers(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.toppings[HOST] == brine.y and client_view.tray_item == topped
 			and kitchen.recovered_burgers.is_empty(), "the stowed burger followed with its toppings intact"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	if not _expect(kitchen.toppings[HOST] == topped.y and kitchen.tray_item == brine,
+			"the gear-up swap chose which recovered Brine King went into the breakout"):
 		return false
 	kitchen.health[HOST] = 1
 	_use(HOST, Shift.Station.WINDOW)

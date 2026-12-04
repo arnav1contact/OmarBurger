@@ -445,18 +445,20 @@ func _buy_weapon(id: int, choice: int) -> void:
 
 
 func _use_tray(id: int, held: int) -> void:
-	if tray_item.x == Item.EMPTY and held != Item.EMPTY:
-		tray_item = Vector2i(held, toppings.get(id, 0))
-		_empty_hands(id)
+	var incoming := tray_item
+	if incoming.x == Item.EMPTY and held == Item.EMPTY:
+		message = "The pass tray is empty."
+		return
+	tray_item = Vector2i(held, toppings.get(id, 0))
+	_set_held(id, incoming)
+	if incoming.x == Item.EMPTY:
 		message = "%s left on the pass tray." % _item_name(tray_item.x, tray_item.y)
-	elif held == Item.EMPTY and tray_item.x != Item.EMPTY:
-		_set_held(id, tray_item)
-		message = "%s collected from the pass tray." % _item_name(tray_item.x, tray_item.y)
-		tray_item = Vector2i.ZERO
+	elif held == Item.EMPTY:
+		message = "%s collected from the pass tray." % _item_name(incoming.x, incoming.y)
 		if _refill_recovered_tray():
 			message += " A recovered Brine King is ready on the tray."
 	else:
-		message = "The pass tray is empty." if held == Item.EMPTY else "Switch to an empty slot before collecting from the tray."
+		message = "Swapped %s for %s at the Pass Tray." % [_item_name(tray_item.x, tray_item.y), _item_name(incoming.x, incoming.y)]
 
 
 func _refill_recovered_tray() -> bool:
@@ -968,7 +970,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if prep_station == Station.RACK:
 			rack_hint = _rack_prompt(rack_choice)
 		if prep_station == Station.HANDOFF:
-			tray_hint += "  ·  E %s  ·  Tab switch slots" % station_name(Station.HANDOFF)
+			tray_hint += "  ·  %s  ·  Tab switch slots" % _tray_prompt(hands.get(id, Item.EMPTY))
 		var restart_hint := "\n" + restart if id == 1 else ""
 		if rehearsal:
 			restart_hint += "  ·  Esc for exit drill"
@@ -989,6 +991,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			prompt = "← / → browse   ·   E add Brine Heart [%d stocked]\nBrine King: Classic + Dill Pickles + Brine Heart" % pantry[find]
 	elif station == Station.RACK:
 		prompt = _rack_prompt(rack_choice)
+	elif station == Station.HANDOFF:
+		prompt = _tray_prompt(item)
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
@@ -1014,6 +1018,13 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB %s\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
+
+
+func _tray_prompt(held: int) -> String:
+	if tray_item.x != Item.EMPTY:
+		var action := "collect" if held == Item.EMPTY else "swap for"
+		return "E %s %s at the Pass Tray" % [action, _item_name(tray_item.x, tray_item.y)]
+	return "Pass Tray empty" if held == Item.EMPTY else "E leave held item on the Pass Tray"
 
 
 func _rack_prompt(choice: int) -> String:

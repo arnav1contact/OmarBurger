@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Swap items on the Pass Tray
+
+- **Changed:** Press **E** at an occupied Pass Tray with an item in hand to swap the two. This works during cooking and gear-up, so a cook can leave a Brine King for the breakout while picking up the item already on the tray.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. It checked successive swaps, range validation, topping masks in serialized snapshots, and a swapped Brine King healing the crew.
+- **Next:** Play a shift on separate machines and check how the swap feels when two cooks reach the tray together.
+
 ### 2026-12-04 — Save the burger after a knockout
 
 - **Changed:** A cook who gets knocked out while holding a Brine King sends it to the Pass Tray with its toppings intact. If the tray is occupied, the burger appears when the crew clears it. The cook still respawns, the till loses $8, and stowed items stay in their slots.
