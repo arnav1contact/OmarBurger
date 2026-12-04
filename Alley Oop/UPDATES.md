@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Recover a departing cook's Brine King
+
+- **Changed:** If a cook leaves during the shift or gear-up, their held and stowed Brine Kings go to the Pass Tray. An occupied tray keeps its current item. Recovered burgers appear as it clears, with their toppings intact.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` using two simulated cooks in one offline process. The host departure handler preserved an occupied tray, recovered held and stowed burgers once, and displayed them through serialized snapshots. A recovered burger healed the cook in the breakout.
+- **Next:** In the separate-machine playtest, have a cook disconnect with a stowed Brine King and check that the remaining crew can retrieve and share it.
+
 ### 2026-12-04 — Stable Stockroom rally roster
 
 - **Changed:** The host sets the rally roster when the Stockroom exit opens. A friend who connects during the rally can follow the crew without holding up the escape. A cook who disconnects drops off the required roster.

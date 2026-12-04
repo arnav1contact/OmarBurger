@@ -34,7 +34,9 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
-		print("PASS: two offline cooks summoned Pickleback, shared one Brine Heart, and served a Brine King.")
+		passed = _recover_burgers(room, client_view)
+	if passed:
+		print("PASS: two offline cooks crafted and served a Brine King and recovered held and stowed burgers after departure.")
 	quit(0 if passed else 1)
 
 
@@ -135,6 +137,56 @@ func _cook_classic(id: int) -> void:
 	kitchen.tick(Shift.COOK_TIME, players, func(_id): pass)
 	_use(id, Shift.Station.GRILL)
 	_use(id, Shift.Station.BUNS)
+
+
+func _recover_burgers(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	_use(HOST, Shift.Station.STOCK)
+	_use(HOST, Shift.Station.HANDOFF)
+	var brine := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	var topped := Vector2i(brine.x, brine.y | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	kitchen.hands[GUEST] = topped.x
+	kitchen.toppings[GUEST] = topped.y
+	kitchen.act(GUEST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	kitchen.hands[GUEST] = brine.x
+	kitchen.toppings[GUEST] = brine.y
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, func(_id): pass)
+	room._peer_left(GUEST)
+	room._peer_left(GUEST)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and not client_view.hands.has(GUEST)
+			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_RAW, 0)
+			and kitchen.recovered_burgers.size() == 2, "departure kept the tray item and queued both burgers exactly once"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	if not _expect(kitchen.hands[HOST] == Shift.Item.CLASSIC_RAW and kitchen.tray_item == brine,
+			"clearing the tray surfaced the held burger"):
+		return false
+	kitchen.act(HOST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	_use(HOST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.toppings[HOST] == brine.y and client_view.tray_item == topped
+			and kitchen.recovered_burgers.is_empty(), "the stowed burger followed with its toppings intact"):
+		return false
+	kitchen.health[HOST] = 1
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, func(_id): pass)
+	_use(HOST, Shift.Station.HANDOFF)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.tray_item == Vector2i.ZERO and kitchen.health[HOST] == Shift.MAX_HEALTH,
+			"the recovered burger could still heal the crew in the breakout"):
+		return false
+
+	kitchen.reset()
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen.hands[GUEST] = brine.x
+	kitchen.toppings[GUEST] = brine.y
+	room._peer_left(GUEST)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	return _expect(client_view.tray_item == brine and kitchen.recovered_burgers.is_empty(),
+			"an empty tray received a departing cook's burger immediately during cooking")
 
 
 func _station_point(station: int) -> Vector3:

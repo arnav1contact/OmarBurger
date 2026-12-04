@@ -64,6 +64,7 @@ var pantry := PackedByteArray()
 var scavenging := Scavenge.new()
 var mutation_loot := Scavenge.new()
 var tray_item := Vector2i.ZERO
+var recovered_burgers: Array[Vector2i] = []
 var tray_model: Node3D
 var shown_tray := Vector2i.ZERO
 var tray_sign: Label3D
@@ -182,6 +183,7 @@ func reset() -> void:
 	exit_ready.clear()
 	exit_crew.clear()
 	tray_item = Vector2i.ZERO
+	recovered_burgers.clear()
 	health.clear()
 	swings.clear()
 	last_hit_msec.clear()
@@ -209,6 +211,24 @@ func remove_player(id: int) -> void:
 	var rally_index := exit_crew.find(id)
 	if rally_index >= 0:
 		exit_crew.remove_at(rally_index)
+
+
+func recover_departing_burgers(id: int) -> void:
+	if phase not in [Phase.OPEN, Phase.WON] or not hands.has(id):
+		return
+	var items: Array = pockets[id].duplicate()
+	items.push_front(Vector2i(hands[id], toppings.get(id, 0)))
+	var queued := recovered_burgers.size()
+	for item: Vector2i in items:
+		if _is_brine_king(item.x, item.y):
+			recovered_burgers.append(item)
+	if recovered_burgers.size() == queued:
+		return
+	if tray_item == Vector2i.ZERO:
+		tray_item = recovered_burgers.pop_front()
+		message = "A departing cook's Brine King is ready on the Pass Tray."
+	else:
+		message = "A departing cook's Brine King is saved. Clear the Pass Tray to collect it."
 
 
 func _start(players: Dictionary) -> void:
@@ -434,6 +454,9 @@ func _use_tray(id: int, held: int) -> void:
 		_set_held(id, tray_item)
 		message = "%s collected from the pass tray." % _item_name(tray_item.x, tray_item.y)
 		tray_item = Vector2i.ZERO
+		if not recovered_burgers.is_empty():
+			tray_item = recovered_burgers.pop_front()
+			message += " A recovered Brine King is ready on the tray."
 	else:
 		message = "The pass tray is empty." if held == Item.EMPTY else "Switch to an empty slot before collecting from the tray."
 

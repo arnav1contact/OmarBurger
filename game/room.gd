@@ -146,7 +146,8 @@ func _peer_joined(id: int) -> void:
 
 
 func _peer_left(id: int) -> void:
-	if mode == Mode.HOST:
+	if mode == Mode.HOST and players.has(id):
+		shift.recover_departing_burgers(id)
 		_remove_player(id)
 		if players.size() > 1:
 			_receive_crew_profiles.rpc(crew_profiles)
