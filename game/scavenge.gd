@@ -115,6 +115,11 @@ func sample(kind: int) -> void:
 		_spawn_pest(kind, LAB_POINT)
 
 
+func drop_loot(kind: int, at: Vector3) -> void:
+	_remove_drop()
+	_make_drop(kind, at)
+
+
 func pack() -> PackedFloat32Array:
 	var point := pest.position if pest != null else Vector3.ZERO
 	return PackedFloat32Array([site, pest.kind if pest != null else -1, point.x, point.y, point.z,

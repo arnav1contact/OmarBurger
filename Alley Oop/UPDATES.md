@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Pickleback and the Brine King
+
+- **Changed:** Add Dill Pickles and Shredded Lettuce to a Classic Burger to summon Pickleback. The topping prompt warns the cook before the last ingredient goes on. Defeat Pickleback and pick up its Brine Heart for the crew pantry. Add the heart and Dill Pickles to another Classic to craft the legendary Brine King. It can go through the pass tray or earn a $10 recipe bonus at the window on top of the usual topping and special payouts.
+- **Verified:** Godot 4.5.1 passed headless startup and `--headless --path . --script res://tests/brine_king_smoke.gd`, plus the lab, slide, and crew movement smoke tests. Two simulated cooks in one offline process competed for the heart, handed off the burger, served it once, and finished the shift with ordinary Classics. Serialized host snapshots went through the client receiver. Live ENet, LAN, and internet play remain unverified for this slice.
+- **Next:** Carry equipped weapons and a crafted Brine King into a short co-op breakout with an escape condition.
+
 ### 2026-12-02 — Crouch slide
 
 - **Changed:** Tap **Ctrl** while moving on the floor to slide for up to 0.42 seconds, followed by 0.65 seconds of recovery. The host shortens the collision capsule for the slide, cuts the burst at a wall, and keeps the cook crouched until there is room to stand. Teammates see the lowered pose in position snapshots.

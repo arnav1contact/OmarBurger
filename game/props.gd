@@ -65,6 +65,11 @@ static func ingredient(kind: int) -> Node3D:
 		_layer(model, Vector3.UP * 0.116, 0.111, 0.23, _pattern("glaze"))
 		_layer(model, Vector3.UP * 0.24, 0.104, 0.038, _paint(Color("e0ab58")))
 		return model
+	if kind == Ingredients.Kind.BRINE_HEART:
+		var brine := _paint(Color("b6ef54"))
+		_sphere(model, Vector3(-0.085, 0.17, 0), Vector3(0.21, 0.24, 0.17), brine).rotation.z = 0.48
+		_sphere(model, Vector3(0.085, 0.17, 0), Vector3(0.21, 0.24, 0.17), brine).rotation.z = -0.48
+		return model
 	_layer(model, Vector3.UP * 0.012, 0.23, 0.026, _paint(Color("7f8892")))
 	if kind == Ingredients.Kind.MOLDY_CHEESE:
 		var wedge := PrismMesh.new()
@@ -79,6 +84,8 @@ static func ingredient(kind: int) -> Node3D:
 
 static func _topping(model: Node3D, kind: int, y: float) -> void:
 	match kind:
+		Ingredients.Kind.BRINE_HEART:
+			_layer(model, Vector3(0, y, 0), 0.207, 0.027, _paint(Color("b6ef54")))
 		Ingredients.Kind.MOLDY_CHEESE:
 			_box(model, Vector3(0.025, y, 0), Vector3(0.38, 0.022, 0.34), _pattern("mold")).rotation.y = 0.32
 		Ingredients.Kind.VODKA:

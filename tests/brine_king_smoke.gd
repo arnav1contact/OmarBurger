@@ -1,0 +1,157 @@
+extends SceneTree
+
+const Room = preload("res://game/main.tscn")
+const Profiles = preload("res://game/crew_profiles.gd")
+const Shift = preload("res://game/shift.gd")
+const Ingredients = preload("res://game/ingredients.gd")
+const Mutant = preload("res://game/mutant.gd")
+const Pest = preload("res://game/pest.gd")
+const Scavenge = preload("res://game/scavenge.gd")
+const HEART := Ingredients.Kind.BRINE_HEART
+const HOST := 1
+const GUEST := 2
+
+var kitchen: Shift
+var players := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var room = Room.instantiate()
+	room.profile_store = Profiles.new("res://tests/nonexistent_presets.cfg")
+	root.add_child(room)
+	room.set_physics_process(false)
+	room._spawn(HOST, Vector3(-3, 0.02, 3))
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen = room.shift
+	players = room.players
+	var client_view := Shift.new()
+	root.add_child(client_view)
+	await physics_frame
+	await physics_frame
+	var passed := _play_recipe(client_view)
+	if passed:
+		print("PASS: two offline cooks summoned Pickleback, shared one Brine Heart, and served a Brine King.")
+	quit(0 if passed else 1)
+
+
+func _play_recipe(client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var heart_choice := Ingredients.FINDS.find(HEART)
+	_cook_classic(HOST)
+	_cook_classic(GUEST)
+	_use(GUEST, Shift.Station.PANTRY, heart_choice)
+	if not _expect(kitchen.pantry[HEART] == 0 and not kitchen.toppings.has(GUEST), "empty pantry refused a heart"):
+		return false
+	_use(HOST, Shift.Station.PICKLES)
+	_use(GUEST, Shift.Station.LETTUCE)
+	if not _expect("Summons Pickleback" in kitchen.briefing(HOST, _station_point(Shift.Station.LETTUCE)),
+			"finishing the mutation recipe warned the cook"):
+		return false
+	_use(HOST, Shift.Station.LETTUCE)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.PICKLEBACK
+			and kitchen.hands[HOST] == Shift.Item.EMPTY and not kitchen.toppings.has(HOST), "the completed recipe became Pickleback"):
+		return false
+	var cash_before := kitchen.cash
+	_use(GUEST, Shift.Station.PICKLES)
+	if not _expect(kitchen.cash == cash_before and kitchen.mutants == 1
+			and kitchen.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.LETTUCE), "a competing recipe spent nothing while Pickleback was alive"):
+		return false
+
+	# Leave an unrelated find on the floor while defeating Pickleback.
+	kitchen.scavenging.sample(Pest.NAMES.size())
+	_use(HOST, Shift.Station.RACK, 4)
+	var drop_at := kitchen.enemy.position
+	for id in [HOST, GUEST]:
+		players[id].position = drop_at + Vector3(0, 0.02, 1.35)
+		kitchen.act(id, Shift.Action.SWING, Vector3.FORWARD, players)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.enemy == null and client_view.mutation_loot.drop_kind == HEART
+			and client_view.mutation_loot.drop_position.is_equal_approx(drop_at)
+			and client_view.scavenging.drop_kind == Ingredients.Kind.BASEMENT_EGG, "the heart and unrelated find replicated independently"):
+		return false
+	cash_before = kitchen.cash
+	_use(GUEST, Shift.Station.PICKLES)
+	if not _expect(kitchen.cash == cash_before and kitchen.enemy == null, "an unclaimed heart blocked a second summon without a charge"):
+		return false
+	players[GUEST].position = Vector3(-3, 0.02, 3)
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
+	if not _expect(kitchen.pantry[HEART] == 0, "the guest could not collect the heart from out of range"):
+		return false
+	for id in [GUEST, HOST]:
+		players[id].position = drop_at + Vector3(0, 0.02, 0.9)
+		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.pantry[HEART] == 1 and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP,
+			"competing pickups gave the pantry one heart"):
+		return false
+
+	_use(GUEST, Shift.Station.PANTRY, heart_choice)
+	_use(GUEST, Shift.Station.PANTRY, heart_choice)
+	_use(GUEST, Shift.Station.PICKLES)
+	var mask := Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE)
+	if not _expect(kitchen.pantry[HEART] == 0 and kitchen.toppings[GUEST] == mask and kitchen.enemy == null
+			and "Legendary Brine King crafted" in kitchen.message, "the heart was spent once and the legendary recipe stayed cooked"):
+		return false
+	kitchen.act(GUEST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	if not _expect("Brine King" in kitchen.inventory_text(GUEST), "inventory named the stowed legendary"):
+		return false
+	for step in range(2):
+		kitchen.act(GUEST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	_use(GUEST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, mask)
+			and "Brine King" in client_view.station_name(Shift.Station.HANDOFF), "the tray snapshot retained the legendary recipe"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	cash_before = kitchen.cash
+	_use(HOST, Shift.Station.WINDOW)
+	_use(HOST, Shift.Station.WINDOW)
+	if not _expect(kitchen.served == 1 and kitchen.cash == cash_before + 55
+			and kitchen.special_index == 1 and kitchen.tray_item == Vector2i.ZERO, "the order paid recipe, toppings, and special once"):
+		return false
+	_cook_classic(HOST)
+	_use(HOST, Shift.Station.WINDOW)
+	if not _expect(kitchen.served == 2 and kitchen.cash == cash_before + 55 - Shift.CLASSIC_COST + Shift.CLASSIC_PAY,
+			"a plain Classic kept its ordinary cost and payout"):
+		return false
+	_cook_classic(HOST)
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(0.0, players, func(_id): pass)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and client_view.served == 3, "plain Classics closed out the shift"):
+		return false
+	kitchen.reset()
+	return _expect(kitchen.pantry[HEART] == 0 and kitchen.mutation_loot.drop_kind == Scavenge.NO_DROP, "reset cleared recipe loot")
+
+
+func _cook_classic(id: int) -> void:
+	_use(id, Shift.Station.STOCK)
+	_use(id, Shift.Station.GRILL)
+	kitchen.tick(Shift.COOK_TIME, players, func(_id): pass)
+	_use(id, Shift.Station.GRILL)
+	_use(id, Shift.Station.BUNS)
+
+
+func _station_point(station: int) -> Vector3:
+	var offset := Vector3(0, 0.02, 0.91)
+	if station in [Shift.Station.STOCK, Shift.Station.PANTRY, Shift.Station.RACK]:
+		offset = Vector3(0.74, 0.02, 0)
+	elif station in [Shift.Station.PICKLES, Shift.Station.LETTUCE]:
+		offset = Vector3(-0.88, 0.02, 0)
+	return Shift.STATIONS[station] + offset
+
+
+func _use(id: int, station: int, choice := 0) -> void:
+	players[id].position = _station_point(station)
+	kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
+
+
+func _expect(ok: bool, description: String) -> bool:
+	if not ok:
+		printerr("FAIL: " + description)
+	return ok

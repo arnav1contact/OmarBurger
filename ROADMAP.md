@@ -2,9 +2,8 @@
 
 ## Next playable experiments
 
-1. Make one intentional mutation recipe yield a distinct ingredient, then let the crew turn it into one legendary burger. Give players clues and leave a simple path to complete the shift.
-2. Prototype a short co-op breakout after that shift. Carry equipped weapons and one legendary burger reward forward into a small horde encounter with an escape condition.
-3. Add more legendary recipes, an Omar Burger capstone, and cosmetic unlocks or easter eggs after the two-part run is fun in playtests.
+1. Prototype a short co-op breakout after the shift. Carry equipped weapons and a crafted Brine King forward into a small horde encounter with an escape condition.
+2. Add more legendary recipes, an Omar Burger capstone, and cosmetic unlocks or easter eggs after the two-part run is fun in playtests.
 
 The first playable shift is in place. The next milestone is a friend playtest on separate machines to prove real internet connectivity and tune the cooking, time pressure, and mutant encounter. This roadmap can change as the group playtests.
 

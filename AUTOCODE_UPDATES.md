@@ -30,3 +30,14 @@ __________
   - `game/room.gd`
   - `game/shift.gd`
   - `tests/slide_smoke.gd`
+
+
+__________
+
+## 2026-12-04 · Scheduled run
+
+### Checkpoint 1
+
+- Starting revision: `fc8c07d25543`
+- Checks: Godot startup, Mutation Lab regression, Crew movement regression, Slide regression, and two-player shift passed
+- Changed files: `ARCHITECTURE.md`, `Alley Oop/UPDATES.md`, `ROADMAP.md`, `game/ingredients.gd`, `game/props.gd`, `game/scavenge.gd`, `game/shift.gd`, `tests/brine_king_smoke.gd`

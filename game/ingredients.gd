@@ -2,7 +2,7 @@ extends RefCounted
 
 const Mutant = preload("res://game/mutant.gd")
 
-enum Kind { BEEF, MYSTERY_MEAT, MOLDY_CHEESE, VODKA, PICKLES, LETTUCE, BASEMENT_EGG, ROACH_CAVIAR, MIDNIGHT_GLAZE }
+enum Kind { BEEF, MYSTERY_MEAT, MOLDY_CHEESE, VODKA, PICKLES, LETTUCE, BASEMENT_EGG, ROACH_CAVIAR, MIDNIGHT_GLAZE, BRINE_HEART }
 enum Tier { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, SUPER_RARE }
 const TIERS := ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Super Duper Extremely Epicly Rare"]
 
@@ -16,10 +16,11 @@ const CATALOG := {
 	Kind.BASEMENT_EGG: {"name": "Basement Egg", "cost": 0, "tier": Tier.EPIC, "value": 13, "risk": 0.08, "mutant": Mutant.Kind.STACK_ATTACK},
 	Kind.ROACH_CAVIAR: {"name": "Roach Caviar", "cost": 0, "tier": Tier.LEGENDARY, "value": 19, "risk": 0.16, "mutant": Mutant.Kind.PICKLEBACK},
 	Kind.MIDNIGHT_GLAZE: {"name": "Midnight Glaze", "cost": 0, "tier": Tier.SUPER_RARE, "value": 32, "risk": 0.20, "mutant": Mutant.Kind.SEAR_SCREAM},
+	Kind.BRINE_HEART: {"name": "Brine Heart", "cost": 0, "tier": Tier.LEGENDARY, "value": 16, "risk": 0.0},
 }
 
-const TOPPINGS := [Kind.MOLDY_CHEESE, Kind.VODKA, Kind.PICKLES, Kind.LETTUCE, Kind.BASEMENT_EGG, Kind.ROACH_CAVIAR, Kind.MIDNIGHT_GLAZE]
-const FINDS := [Kind.MOLDY_CHEESE, Kind.VODKA, Kind.BASEMENT_EGG, Kind.ROACH_CAVIAR, Kind.MIDNIGHT_GLAZE]
+const TOPPINGS := [Kind.MOLDY_CHEESE, Kind.VODKA, Kind.PICKLES, Kind.LETTUCE, Kind.BASEMENT_EGG, Kind.ROACH_CAVIAR, Kind.MIDNIGHT_GLAZE, Kind.BRINE_HEART]
+const FINDS := [Kind.MOLDY_CHEESE, Kind.VODKA, Kind.BASEMENT_EGG, Kind.ROACH_CAVIAR, Kind.MIDNIGHT_GLAZE, Kind.BRINE_HEART]
 const SPECIALS := [Kind.PICKLES, Kind.LETTUCE]
 const SPECIAL_BONUS := 5
 

@@ -13,6 +13,11 @@ const MYSTERY_COST := Ingredients.CATALOG[Ingredients.Kind.MYSTERY_MEAT]["cost"]
 const CLASSIC_COST := Ingredients.CATALOG[Ingredients.Kind.BEEF]["cost"]
 const CLASSIC_PAY := 19
 const MYSTERY_PAY := 32
+const PICKLEBACK_RECIPE := (1 << Ingredients.Kind.PICKLES) | (1 << Ingredients.Kind.LETTUCE)
+const BRINE_HEART := 1 << Ingredients.Kind.BRINE_HEART
+const BRINE_KING_RECIPE := BRINE_HEART | (1 << Ingredients.Kind.PICKLES)
+const BRINE_KING := "Brine King"
+const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
 
@@ -46,6 +51,7 @@ var active_slots: Dictionary = {}
 var arms: Dictionary = {}
 var pantry := PackedByteArray()
 var scavenging := Scavenge.new()
+var mutation_loot := Scavenge.new()
 var tray_item := Vector2i.ZERO
 var tray_model: Node3D
 var shown_tray := Vector2i.ZERO
@@ -54,6 +60,7 @@ var health: Dictionary = {}
 var swings: Dictionary = {}
 var grill: Array[Dictionary] = []
 var enemy: Mutant
+var enemy_drops_heart := false
 var enemy_health := 0
 var enemy_hit_wait := 0.0
 var grill_sign: Label3D
@@ -65,6 +72,7 @@ func _ready() -> void:
 	mutation_rng.randomize()
 	pantry.resize(Ingredients.CATALOG.size())
 	add_child(scavenging)
+	add_child(mutation_loot)
 	for station in range(STATIONS.size()):
 		var point: Vector3 = STATIONS[station]
 		var sign_board := Label3D.new()
@@ -121,6 +129,7 @@ func reset() -> void:
 	arms.clear()
 	pantry.fill(0)
 	scavenging.reset()
+	mutation_loot.reset()
 	tray_item = Vector2i.ZERO
 	health.clear()
 	swings.clear()
@@ -168,11 +177,15 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	var player: CharacterBody3D = players[id]
 	match action:
 		Action.USE:
-			var found := scavenging.take(player.position)
+			var found := mutation_loot.take(player.position)
+			if found == Scavenge.NO_DROP:
+				found = scavenging.take(player.position)
 			if found != Scavenge.NO_DROP:
 				pantry[found] = mini(255, int(pantry[found]) + 1)
 				var ingredient: Dictionary = Ingredients.CATALOG[found]
 				message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
+				if found == Ingredients.Kind.BRINE_HEART:
+					message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."
 			else:
 				_interact(id, nearby_station(player.position), choice)
 		Action.DISCARD:
@@ -220,7 +233,7 @@ func station_name(station: int) -> String:
 	if station == Station.RACK:
 		return "Weapon Rack"
 	if station == Station.HANDOFF:
-		return "Pass Tray (%s)" % ("empty" if tray_item.x == Item.EMPTY else NAMES[tray_item.x])
+		return "Pass Tray (%s)" % ("empty" if tray_item.x == Item.EMPTY else _item_name(tray_item.x, tray_item.y))
 	if station < Station.CHEESE:
 		return STATION_NAMES[station]
 	var ingredient: Dictionary = Ingredients.CATALOG[Ingredients.TOPPINGS[station - Station.CHEESE]]
@@ -256,6 +269,9 @@ func _interact(id: int, station: int, choice: int) -> void:
 			if held in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
 				var mask: int = toppings.get(id, 0)
 				var payout := (CLASSIC_PAY if held == Item.CLASSIC_BURGER else MYSTERY_PAY) + Ingredients.topping_value(mask)
+				var legendary := _is_brine_king(held, mask)
+				if legendary:
+					payout += BRINE_KING_BONUS
 				var matched := bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
 				if matched:
 					payout += Ingredients.SPECIAL_BONUS
@@ -264,7 +280,10 @@ func _interact(id: int, station: int, choice: int) -> void:
 				if not sandbox:
 					cash += payout
 				served += 1
-				message = ("Special served!" if matched else "Order served.") + (" Practice payout: $%d." if sandbox else " The till gains $%d.") % payout
+				var order := "Special served!" if matched else "Order served."
+				if legendary:
+					order = "Legendary Brine King special served!" if matched else "Legendary Brine King served!"
+				message = order + (" Practice payout: $%d." if sandbox else " The till gains $%d.") % payout
 			else:
 				message = "The customer is waiting for a finished burger."
 		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
@@ -302,10 +321,10 @@ func _use_tray(id: int, held: int) -> void:
 	if tray_item.x == Item.EMPTY and held != Item.EMPTY:
 		tray_item = Vector2i(held, toppings.get(id, 0))
 		_empty_hands(id)
-		message = "%s left on the pass tray." % NAMES[held]
+		message = "%s left on the pass tray." % _item_name(tray_item.x, tray_item.y)
 	elif held == Item.EMPTY and tray_item.x != Item.EMPTY:
 		_set_held(id, tray_item)
-		message = "%s collected from the pass tray." % NAMES[tray_item.x]
+		message = "%s collected from the pass tray." % _item_name(tray_item.x, tray_item.y)
 		tray_item = Vector2i.ZERO
 	else:
 		message = "The pass tray is empty." if held == Item.EMPTY else "Switch to an empty slot before collecting from the tray."
@@ -321,25 +340,51 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 	if mask & bit:
 		message = "This burger already has %s." % ingredient.name
 		return
-	if not sandbox:
+	if kind == Ingredients.Kind.BRINE_HEART and held != Item.CLASSIC_BURGER:
+		message = "Save the Brine Heart for a Classic Burger."
+		return
+	var next_mask := mask | bit
+	var intentional := held == Item.CLASSIC_BURGER and (bit & PICKLEBACK_RECIPE) != 0 and _is_pickleback_recipe(next_mask)
+	if intentional and (enemy != null or mutation_loot.drop_kind != Scavenge.NO_DROP):
+		message = "Clear the mutant and collect any Brine Heart before summoning Pickleback."
+		return
+	if not sandbox or kind == Ingredients.Kind.BRINE_HEART:
 		if pantry[kind] > 0:
 			pantry[kind] -= 1
 		elif ingredient.tier != Ingredients.Tier.COMMON:
 			message = "No %s in stock. Find it around the shack or fight pests." % ingredient.name
+			if kind == Ingredients.Kind.BRINE_HEART:
+				message = "No Brine Heart in stock. Add Dill Pickles and Shredded Lettuce to a Classic to summon Pickleback."
 			return
 		elif cash < ingredient.cost:
 			message = "The till can't cover %s." % ingredient.name
 			return
 		else:
 			cash -= ingredient.cost
-	if enemy == null and ingredient.risk > 0.0 and mutation_rng.randf() < ingredient.risk:
+	if intentional or (enemy == null and ingredient.risk > 0.0 and mutation_rng.randf() < ingredient.risk):
+		var mutant: int = Mutant.Kind.PICKLEBACK if intentional else ingredient.mutant
 		_empty_hands(id)
 		mutants += 1
-		_release_mutant(MUTANT_SPAWN, ingredient.mutant)
-		message = "%s made a %s!" % [ingredient.name, Mutant.NAMES[ingredient.mutant]]
+		_release_mutant(MUTANT_SPAWN, mutant)
+		enemy_drops_heart = intentional
+		message = "Pickleback is loose! Flatten it for a Brine Heart." if intentional else "%s made a %s!" % [ingredient.name, Mutant.NAMES[mutant]]
 		return
-	toppings[id] = mask | bit
+	toppings[id] = next_mask
 	message = "%s added. Stack another topping or serve it." % ingredient.name
+	if _is_brine_king(held, next_mask) and not _is_brine_king(held, mask):
+		message = "Legendary Brine King crafted! Pass it to a teammate or serve it for a $%d recipe bonus." % BRINE_KING_BONUS
+
+
+func _is_pickleback_recipe(mask: int) -> bool:
+	return (mask & PICKLEBACK_RECIPE) == PICKLEBACK_RECIPE and (mask & BRINE_HEART) == 0
+
+
+func _is_brine_king(item: int, mask: int) -> bool:
+	return item == Item.CLASSIC_BURGER and (mask & BRINE_KING_RECIPE) == BRINE_KING_RECIPE
+
+
+func _item_name(item: int, mask: int) -> String:
+	return BRINE_KING if _is_brine_king(item, mask) else NAMES[item]
 
 
 func _empty_hands(id: int) -> void:
@@ -398,10 +443,15 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	enemy_health = maxi(0, enemy_health - int(weapon.damage))
 	if enemy_health <= 0:
 		var specimen: String = Mutant.NAMES[enemy.kind]
+		var dropped := enemy_drops_heart
+		if dropped:
+			mutation_loot.drop_loot(Ingredients.Kind.BRINE_HEART, enemy.position)
 		_clear_enemy()
 		if not sandbox:
 			cash += 7
 		message = "%s flattened." % specimen if sandbox else "%s flattened. $7 cleanup bonus!" % specimen
+		if dropped:
+			message += " Pick up its Brine Heart with E."
 	else:
 		enemy.hurt_pose = 0.22
 		message = "WHACK! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
@@ -493,6 +543,7 @@ func _finish(outcome: int, text: String) -> void:
 	message = text
 	_clear_enemy()
 	scavenging.reset()
+	mutation_loot.reset()
 
 
 func snapshot() -> Dictionary:
@@ -502,7 +553,7 @@ func snapshot() -> Dictionary:
 		loadout.append(arms[id])
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"message": message, "hands": hands, "health": health, "grill": grill, "toppings": toppings, "special": special_index,
-		"tray": tray_item, "loot": scavenging.pack(), "pantry": pantry, "arms": loadout,
+		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "hurt": enemy.hurt_pose if enemy != null else 0.0}
@@ -524,6 +575,7 @@ func receive(state: Dictionary) -> void:
 	for index in range(0, loadout.size(), 2):
 		arms[loadout[index]] = loadout[index + 1]
 	scavenging.receive(state.loot)
+	mutation_loot.receive(state.heart_loot)
 	special_index = state.special
 	health = state.health
 	grill.assign(state.grill)
@@ -542,6 +594,7 @@ func receive(state: Dictionary) -> void:
 
 func update_visuals(delta: float, remote: bool) -> void:
 	scavenging.update_visuals(delta, remote)
+	mutation_loot.update_visuals(delta, remote)
 	if shown_tray != tray_item:
 		shown_tray = tray_item
 		if tray_model:
@@ -595,21 +648,33 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
 	var seconds := ceili(remaining)
 	var station := nearby_station(point)
+	var item: int = hands.get(id, Item.EMPTY)
+	var mask: int = toppings.get(id, 0)
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
 	if station == Station.PANTRY:
 		var find: int = Ingredients.FINDS[pantry_choice]
 		var data: Dictionary = Ingredients.CATALOG[find]
 		prompt = "← / → browse   ·   E add %s [%s, %s]" % [data.name, Ingredients.TIERS[data.tier], "free practice" if sandbox else "%d stocked" % pantry[find]]
+		if find == Ingredients.Kind.BRINE_HEART:
+			prompt = "← / → browse   ·   E add Brine Heart [%d stocked]\nBrine King: Classic + Dill Pickles + Brine Heart" % pantry[find]
 	elif station == Station.RACK:
 		var weapon: Dictionary = Weapons.CATALOG[Weapons.STOCK[rack_choice]]
 		prompt = "← / → browse   ·   E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
+	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
+		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
+		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
+			prompt += "   ·   Summons Pickleback for a Brine Heart"
+		elif (mask & BRINE_HEART) == 0:
+			prompt += "   ·   Dill Pickles + Shredded Lettuce summons Pickleback"
 	var event_hint := scavenging.hint(point)
-	if scavenging.can_take(point):
+	if mutation_loot.can_take(point):
+		prompt = mutation_loot.hint(point)
+	elif scavenging.can_take(point):
 		prompt = event_hint
 		event_hint = ""
 	var equipped: String = Weapons.CATALOG[weapon_for(id)].name
 	var feedback := message if event_hint.is_empty() else event_hint + "\n" + message
-	var holding: String = NAMES[hands.get(id, Item.EMPTY)]
+	var holding := _item_name(item, mask)
 	var extras := Ingredients.topping_names(toppings.get(id, 0))
 	if not extras.is_empty():
 		holding += "\nToppings: " + extras
@@ -627,8 +692,8 @@ func inventory_text(id: int) -> String:
 	var slots: Array = pockets.get(id, [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO])
 	var labels := PackedStringArray()
 	for index in range(SLOT_COUNT):
-		var item: int = hands.get(id, Item.EMPTY) if index == selected else slots[index].x
-		var name: String = "—" if item == Item.EMPTY else NAMES[item]
+		var slot: Vector2i = Vector2i(hands.get(id, Item.EMPTY), toppings.get(id, 0)) if index == selected else slots[index]
+		var name: String = "—" if slot.x == Item.EMPTY else _item_name(slot.x, slot.y)
 		labels.append("[%d %s]" % [index + 1, name] if index == selected else "%d %s" % [index + 1, name])
 	return "Tab  " + "  /  ".join(labels)
 
@@ -644,6 +709,7 @@ func lab_clear() -> void:
 	if sandbox:
 		_clear_enemy()
 		scavenging.reset()
+		mutation_loot.reset()
 		message = "Specimen cleared. Choose another or practice cooking."
 
 
@@ -665,6 +731,7 @@ func _clear_enemy() -> void:
 		enemy.queue_free()
 		enemy = null
 	enemy_health = 0
+	enemy_drops_heart = false
 
 
 func _place_crate(point: Vector3, tint: Color) -> void:
