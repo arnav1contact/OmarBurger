@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Breakout recap
+
+- **Changed:** At the end of a breakout, the crew sees how many mutants it defeated and how many knockouts it took. An escape shows the time left, and a timeout tells the crew whether it ran out of time fighting or while rallying at the Stockroom.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd`. Two simulated cooks in one offline process checked escape, timeout after a knockout, and a clean count on retry. An eight-cook fixture checked the rally timeout recap. Each result went through the serialized snapshot receiver.
+- **Next:** Play the shift and breakout on separate machines. Use successive recaps to see whether crews get stuck in combat or at the exit, then compare that with what each cook saw.
+
 ### 2026-12-04 — Stockroom rally roster
 
 - **Changed:** Once the Stockroom exit opens, each cook sees whether they are inside the rally zone. The HUD names the cooks still outside, and stepping out puts a cook back on the list.

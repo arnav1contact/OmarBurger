@@ -79,6 +79,7 @@ var grill_sign: Label3D
 var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
 var breakout_left := 0
+var breakout_knockouts := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
 var next_mutant_wait := 0.0
@@ -169,6 +170,7 @@ func reset() -> void:
 	scavenging.reset()
 	mutation_loot.reset()
 	breakout_left = 0
+	breakout_knockouts = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
 	next_mutant_wait = 0.0
@@ -583,6 +585,7 @@ func _queue_breakout() -> void:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
 		tray_item = breakout_start_tray
 	breakout_left = BREAKOUT_MUTANTS.size()
+	breakout_knockouts = 0
 	exit_ready.clear()
 	next_mutant_wait = 0.0
 	phase = Phase.BREAKOUT_COUNTDOWN
@@ -607,20 +610,33 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 	remaining = maxf(0.0, remaining - delta)
 	if enemy != null and remaining > 0.0:
 		_tick_enemy(delta, players, respawn)
+	if breakout_left == 0:
+		exit_ready.clear()
+		for id in players:
+			if players[id].position.distance_to(EXIT_POINT) < EXIT_RADIUS:
+				exit_ready.append(id)
 	if remaining <= 0.0:
-		_finish(Phase.BREAKOUT_LOST, "BREAKOUT FAILED. The crew ran out of time.")
+		_finish_breakout(Phase.BREAKOUT_LOST, players.size())
+	elif breakout_left == 0:
+		if not exit_ready.is_empty() and exit_ready.size() == players.size():
+			_finish_breakout(Phase.ESCAPED, players.size())
 	elif enemy == null:
-		if breakout_left > 0:
-			next_mutant_wait -= delta
-			if next_mutant_wait <= 0.0:
-				_spawn_breakout_mutant()
-		else:
-			exit_ready.clear()
-			for id in players:
-				if players[id].position.distance_to(EXIT_POINT) < EXIT_RADIUS:
-					exit_ready.append(id)
-			if not exit_ready.is_empty() and exit_ready.size() == players.size():
-				_finish(Phase.ESCAPED, "BREAKOUT CLEARED! The whole crew got out.")
+		next_mutant_wait -= delta
+		if next_mutant_wait <= 0.0:
+			_spawn_breakout_mutant()
+
+
+func _finish_breakout(outcome: int, crew_count: int) -> void:
+	var headline := "BREAKOUT CLEARED! The whole crew got out."
+	if outcome == Phase.BREAKOUT_LOST:
+		headline = "BREAKOUT FAILED. Time ran out during the fight." if breakout_left > 0 else "BREAKOUT FAILED. Time ran out during the rally."
+	var total := BREAKOUT_MUTANTS.size()
+	var recap := "%s\n%d / %d mutants defeated  ·  Knockouts %d" % [headline, total - breakout_left, total, breakout_knockouts]
+	if breakout_left == 0:
+		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), crew_count]
+	if outcome == Phase.ESCAPED:
+		recap += "  ·  %.1fs left" % remaining
+	_finish(outcome, recap)
 
 
 func _share_breakout_meal() -> void:
@@ -690,6 +706,7 @@ func _bite(id: int, respawn: Callable) -> void:
 	if health[id] <= 0:
 		if phase == Phase.BREAKOUT:
 			health[id] = MAX_HEALTH
+			breakout_knockouts += 1
 			remaining = maxf(0.0, remaining - BREAKOUT_BITE_PENALTY)
 			respawn.call(id)
 			message = "A cook clocked back in. The crew lost %d seconds." % int(BREAKOUT_BITE_PENALTY)

@@ -168,7 +168,9 @@ func _escape(room) -> bool:
 			break
 	_replay_snapshot()
 	return _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
-			and viewer.cash == prepared_cash, "the whole crew escaped without changing the prepared till")
+			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
+			and ("Stockroom rally 2 / 2 crew  ·  %.1fs left" % kitchen.remaining) in viewer.message,
+			"the whole crew escaped and the recap showed the clear, rally, and remaining time")
 
 
 func _gear_up() -> bool:
@@ -267,7 +269,9 @@ func _time_out() -> bool:
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.enemy == null
-			and "retry the breakout" in viewer.briefing(HOST, players[HOST].position), "timeout cleared the encounter and offered a retry"):
+			and "Time ran out during the fight" in viewer.message and "1 / 3 mutants defeated  ·  Knockouts 1" in viewer.message
+			and "retry the breakout" in viewer.briefing(HOST, players[HOST].position),
+			"timeout reported the fight progress and knockout before offering a retry"):
 		return false
 	_use(GUEST, Shift.Station.WINDOW)
 	_act(HOST, Shift.Action.USE)
@@ -289,6 +293,10 @@ func _time_out() -> bool:
 			"the restored meal could be used in the retry"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "0 / 3 mutants defeated  ·  Knockouts 0" in viewer.message,
+			"the retry recap excluded the first attempt's kills and knockout"):
+		return false
 	_act(HOST, Shift.Action.START)
 	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
 			and kitchen.exit_ready.is_empty() and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
@@ -309,9 +317,14 @@ func _large_rally(room) -> bool:
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	var roster: PackedStringArray = room._rally_waiting().split("\n", false)
-	return _expect(viewer.exit_ready.size() == 1 and "1 / 8 crew" in viewer.briefing(HOST, players[HOST].position)
+	if not _expect(viewer.exit_ready.size() == 1 and "1 / 8 crew" in viewer.briefing(HOST, players[HOST].position)
 			and roster.size() == 4 and ", ".join(roster.slice(1)).split(", ").size() == 7,
-			"an eight-cook rally showed all seven missing cooks across three lines")
+			"an eight-cook rally showed all seven missing cooks across three lines"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	return _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Time ran out during the rally" in viewer.message
+			and "Stockroom rally 1 / 8 crew" in viewer.message, "the rally timeout explained how many cooks reached the exit")
 
 
 func _bait_bites(id: int, count: int) -> void:
