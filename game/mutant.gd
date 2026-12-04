@@ -14,6 +14,7 @@ var legs: Array[Node3D] = []
 var animation_time := 0.0
 var bite_pose := 0.0
 var hurt_pose := 0.0
+var bite_warning: Label3D
 
 
 func setup(point: Vector3, variant: int) -> void:
@@ -202,6 +203,18 @@ func _limb(point: Vector3, side: int, length: float, tint: Color) -> void:
 
 
 func animate(delta: float, winding_up := false) -> void:
+	if winding_up and bite_warning == null:
+		bite_warning = Label3D.new()
+		bite_warning.text = "!"
+		bite_warning.font_size = 96
+		bite_warning.outline_size = 16
+		bite_warning.pixel_size = 0.004
+		bite_warning.modulate = Color("ffdb76")
+		bite_warning.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		bite_warning.position.y = 1.5
+		add_child(bite_warning)
+	if bite_warning != null:
+		bite_warning.visible = winding_up
 	animation_time += delta
 	bite_pose = maxf(0.0, bite_pose - delta)
 	hurt_pose = maxf(0.0, hurt_pose - delta)

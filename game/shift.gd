@@ -627,7 +627,7 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 
 
 func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable) -> void:
-	bite_windup -= delta
+	bite_windup = maxf(0.0, bite_windup - delta)
 	if bite_windup > 0.0:
 		return
 	var id := bite_target
@@ -699,6 +699,7 @@ func snapshot() -> Dictionary:
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
+		"bite_windup": bite_windup,
 		"hurt": enemy.hurt_pose if enemy != null else 0.0}
 
 
@@ -734,6 +735,7 @@ func receive(state: Dictionary) -> void:
 		enemy.rotation.y = state.facing
 		enemy.bite_pose = state.bite
 		bite_target = state.bite_target
+		bite_windup = state.bite_windup
 		enemy.hurt_pose = state.hurt
 		enemy_health = state.enemy_health
 
@@ -758,7 +760,8 @@ func update_visuals(delta: float, remote: bool) -> void:
 	if enemy != null:
 		if remote:
 			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
-		enemy.animate(delta, bite_target != 0)
+			bite_windup = maxf(0.0, bite_windup - delta)
+		enemy.animate(delta, bite_windup > 0.0)
 	var slots: Array[String] = []
 	for index in range(grill_models.size()):
 		var label := "free"
@@ -802,7 +805,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id else message
+		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
 		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."

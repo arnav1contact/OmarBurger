@@ -140,12 +140,22 @@ func _escape() -> bool:
 func _dodge_bite() -> bool:
 	_begin_bite(GUEST)
 	kitchen.tick(0.2, players, _respawn)
+	# Skip the opening snapshots and receive the first warning mid-windup.
 	_replay_snapshot()
 	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
 	var host_briefing := viewer.briefing(HOST, players[HOST].position)
 	if not _expect(viewer.bite_target == GUEST and viewer.health[GUEST] == Shift.MAX_HEALTH
+			and viewer.enemy.bite_warning != null and viewer.enemy.bite_warning.visible
 			and viewer.enemy.jaw.position.y < 0.0 and "Bite incoming" in guest_briefing
-			and "Bite incoming" not in host_briefing, "the targeted cook got a warning and the client saw the windup before damage"):
+			and "Bite incoming" not in host_briefing, "a later snapshot showed the shared marker and the targeted HUD warning"):
+		return false
+	viewer.update_visuals(0.3, true)
+	if not _expect(viewer.enemy.bite_warning.visible, "the marker stayed visible for the remaining windup between snapshots"):
+		return false
+	viewer.update_visuals(0.15, true)
+	if not _expect(not viewer.enemy.bite_warning.visible and "Bite incoming" not in viewer.briefing(GUEST, players[GUEST].position)
+			and kitchen.bite_target == GUEST and kitchen.health[GUEST] == Shift.MAX_HEALTH,
+			"without a resolution snapshot the client cue expired locally while the host still owned damage"):
 		return false
 	for frame in range(8):
 		await physics_frame

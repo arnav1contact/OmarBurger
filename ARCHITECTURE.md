@@ -16,7 +16,7 @@ The host recognizes the Pickleback recipe when a Classic gets both Dill Pickles 
 
 After a win, the host can start the breakout at the Order Window. The same room and shift retain weapons, health, and the Pass Tray. The host runs one wave of three consecutive mutants and a 60-second clock. A Brine King saved on the tray can be shared once to heal the crew. Escape requires every connected cook inside the Stockroom rally zone once the wave is clear. Snapshots carry wave and rally counts alongside the existing health, tray, loadout, and enemy state.
 
-During the breakout, the host locks a mutant's bite to one cook for a 0.6-second windup. The target in the snapshot drives the jaw animation and the targeted cook's warning. At the end of the windup, the host checks that the same cook is still within reach, in front of the mutant, and visible to it. Defeating the mutant cancels the pending bite.
+During the breakout, the host locks a mutant's bite to one cook for a 0.6-second windup. Snapshots carry the target and remaining windup. Clients use that time for the jaw pose, the exclamation mark above the mutant, and the targeted cook's HUD warning. They expire the cues locally if the next snapshot is missed. At the end of the windup, the host checks that the same cook is still within reach, in front of the mutant, and visible to it. Defeating the mutant cancels the pending bite.
 
 A slide request carries the move direction from the key press. The host checks the direction, grounded state, and recovery timer, then runs the burst with a shorter collision capsule. A wall ends the burst early. If a ceiling blocks standing, the cook can walk out at crouch speed. Position snapshots carry the active slide or crouch posture for the camera and avatar.
 

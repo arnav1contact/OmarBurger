@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Shared breakout bite cue
+
+- **Changed:** An exclamation mark appears above a mutant during its bite windup so teammates can see the opening. The targeted cook still gets the dodge prompt. The client ages both cues from the remaining windup in the last snapshot.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. The check skipped the first windup snapshots, showed the cue from a later snapshot, and let the client expire it without receiving the resolution while damage remained host-owned. The Brine King, Mutation Lab, slide, and crew movement checks also passed. Live timing and visual readability still need a friend playtest.
+- **Next:** Play the shift and breakout with friends on separate machines. Check how early each cook sees the cue before tuning the wave, clock, or heal.
+
 ### 2026-12-04 — Dodgeable breakout bites
 
 - **Changed:** Breakout mutants stop and open their jaws for 0.6 seconds before snapping. The targeted cook gets a warning and can move or slide away. The bite stays aimed at that cook, and teammates can cancel it by finishing the mutant during the windup.
