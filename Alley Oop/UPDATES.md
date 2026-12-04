@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Show recovered burgers waiting
+
+- **Changed:** The Pass Tray sign flags recovered Brine Kings waiting behind the current item. Near the tray and throughout gear-up, the HUD shows how many are waiting and tells cooks to collect the tray item with an empty slot.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. Replayed snapshots showed the count after a different station replaced the recovery message, then stepped from two to one to zero as the tray cleared. Knockout recovery showed the same hint during cooking.
+- **Next:** On separate machines, see whether the crew can find and load a recovered Brine King before the host starts the breakout.
+
 ### 2026-12-04 — Keep delayed handoffs at the tray
 
 - **Changed:** A Pass Tray press still targets the tray if the cook moves while the action is queued. The host checks that the cook is still in range before using it.

@@ -247,20 +247,30 @@ func _recover_burgers(room, client_view: Shift) -> bool:
 	kitchen.tick(0.0, players, func(_id): pass)
 	room._peer_left(GUEST)
 	room._peer_left(GUEST)
+	_use(HOST, Shift.Station.RACK)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	client_view.update_visuals(0.0, true)
 	if not _expect(client_view.phase == Shift.Phase.WON and not client_view.hands.has(GUEST)
 			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_RAW, 0)
-			and kitchen.recovered_burgers.size() == 2, "departure kept the tray item and queued both burgers exactly once"):
+			and kitchen.recovered_burgers.size() == 2 and "equipped" in client_view.message
+			and "RECOVERED BURGERS WAITING" in client_view.tray_sign.text
+			and "2 recovered Brine Kings waiting" in client_view.briefing(HOST, _station_point(Shift.Station.WINDOW)),
+			"both queued burgers stayed visible in gear-up after another station replaced the recovery message"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
-	if not _expect(kitchen.hands[HOST] == Shift.Item.CLASSIC_RAW and kitchen.tray_item == brine,
-			"clearing the tray surfaced the held burger"):
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(kitchen.hands[HOST] == Shift.Item.CLASSIC_RAW and kitchen.tray_item == brine
+			and "1 recovered Brine King waiting" in client_view.briefing(HOST, _station_point(Shift.Station.HANDOFF)),
+			"collecting the original item brought out the first burger and reduced the waiting count"):
 		return false
 	kitchen.act(HOST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
 	_use(HOST, Shift.Station.HANDOFF)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	client_view.update_visuals(0.0, true)
 	if not _expect(client_view.toppings[HOST] == brine.y and client_view.tray_item == topped
-			and kitchen.recovered_burgers.is_empty(), "the stowed burger followed with its toppings intact"):
+			and kitchen.recovered_burgers.is_empty() and "waiting" not in client_view.briefing(HOST, _station_point(Shift.Station.HANDOFF))
+			and "RECOVERED BURGERS WAITING" not in client_view.tray_sign.text,
+			"the stowed burger came out with its toppings and the waiting notice cleared"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
 	if not _expect(kitchen.toppings[HOST] == topped.y and kitchen.tray_item == brine,
@@ -313,7 +323,8 @@ func _recover_after_knockout(room, client_view: Shift) -> bool:
 			and client_view.hands[GUEST] == Shift.Item.EMPTY and not client_view.toppings.has(GUEST)
 			and players[GUEST].position.distance_to(meetup) > 1.0
 			and kitchen.pockets[GUEST][0] == brine and kitchen.recovered_burgers == [topped]
-			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_RAW, 0),
+			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_RAW, 0)
+			and "1 recovered Brine King waiting" in client_view.briefing(HOST, _station_point(Shift.Station.HANDOFF)),
 			"knockout kept the penalty and stowed burger while saving only the held Brine King"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)

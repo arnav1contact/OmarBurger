@@ -68,6 +68,7 @@ var tray_item := Vector2i.ZERO
 var tray_revision := 0
 var tray_feedback: Dictionary = {}
 var recovered_burgers: Array[Vector2i] = []
+var received_recovery_count := -1
 var tray_model: Node3D
 var shown_tray := Vector2i.ZERO
 var tray_sign: Label3D
@@ -188,6 +189,7 @@ func reset() -> void:
 	_set_tray(Vector2i.ZERO)
 	tray_feedback.clear()
 	recovered_burgers.clear()
+	received_recovery_count = -1
 	health.clear()
 	swings.clear()
 	last_hit_msec.clear()
@@ -858,6 +860,7 @@ func snapshot() -> Dictionary:
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
 		"grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "tray_revision": tray_revision, "tray_feedback": tray_feedback,
+		"tray_recovery_count": recovered_burgers.size(),
 		"loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
@@ -881,6 +884,7 @@ func receive(state: Dictionary) -> void:
 	tray_item = state.tray
 	tray_revision = state.tray_revision
 	tray_feedback = state.tray_feedback
+	received_recovery_count = state.tray_recovery_count
 	pantry = state.pantry
 	var loadout: PackedInt32Array = state.arms
 	arms.clear()
@@ -923,7 +927,9 @@ func update_visuals(delta: float, remote: bool) -> void:
 		if tray_item.x != Item.EMPTY:
 			tray_model = held_model(tray_item.x, tray_item.y)
 			_show_display(STATIONS[Station.HANDOFF], tray_model)
-		tray_sign.text = "PASS TRAY · EMPTY" if tray_item.x == Item.EMPTY else "PASS TRAY · READY"
+	tray_sign.text = "PASS TRAY · EMPTY" if tray_item.x == Item.EMPTY else "PASS TRAY · READY"
+	if phase in [Phase.OPEN, Phase.WON] and _tray_recovery_count() > 0:
+		tray_sign.text += "\nRECOVERED BURGERS WAITING"
 	if enemy != null:
 		if remote:
 			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
@@ -1000,6 +1006,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			rack_hint = _rack_prompt(rack_choice)
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
+		tray_hint += _tray_recovery_hint()
 		var restart_hint := "\n" + restart if id == 1 else ""
 		if rehearsal:
 			restart_hint += "  ·  Esc for exit drill"
@@ -1022,7 +1029,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	elif station == Station.RACK:
 		prompt = _rack_prompt(rack_choice)
 	elif station == Station.HANDOFF:
-		prompt = _tray_prompt(item)
+		prompt = _tray_prompt(item) + _tray_recovery_hint()
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
@@ -1056,6 +1063,18 @@ func _tray_prompt(held: int) -> String:
 		var action := "collect" if held == Item.EMPTY else "swap for"
 		return "E %s %s at the Pass Tray" % [action, _item_name(tray_item.x, tray_item.y)]
 	return "Pass Tray empty" if held == Item.EMPTY else "E leave held item on the Pass Tray"
+
+
+func _tray_recovery_count() -> int:
+	return recovered_burgers.size() if received_recovery_count < 0 else received_recovery_count
+
+
+func _tray_recovery_hint() -> String:
+	var waiting := _tray_recovery_count()
+	if waiting == 0:
+		return ""
+	var burgers := "Brine King" if waiting == 1 else "Brine Kings"
+	return "\n%d recovered %s waiting. Collect the tray item with an empty slot." % [waiting, burgers]
 
 
 func _tray_feedback_for(id: int, station: int) -> String:
