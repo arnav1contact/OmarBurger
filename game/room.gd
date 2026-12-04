@@ -9,6 +9,8 @@ const Props = preload("res://game/props.gd")
 const PORT := 26042
 const CAPACITY := 8
 const HIT_MARKER_TIME := 0.18
+const EXIT_SIGN_COLOR := Color("b6ef54")
+const STOCKROOM_SIGN_COLOR := Color("d9d49e")
 const COLORS := [Color("ed5954"), Color("4dc9c1"), Color("ebba4d"), Color("8898ed"),
 	Color("ec83bb"), Color("80b46d"), Color("e18c57"), Color("a78aca")]
 
@@ -34,6 +36,8 @@ var camera_button: Button
 var lean_hint: Label
 var lobby_camera: Camera3D
 var shift: Shift
+var stockroom_sign: Label3D
+var exit_route_signs: Array[Label3D] = []
 var profile_store: Profiles
 var creator: CrewCreator
 var next_after_creator := Mode.MENU
@@ -206,6 +210,8 @@ func _physics_process(delta: float) -> void:
 		for player in players.values():
 			player.interpolate_on_client(delta)
 	shift.update_visuals(delta, mode == Mode.CLIENT)
+	var rally_open := shift.phase == Shift.Phase.BREAKOUT and shift.breakout_left == 0
+	_update_exit_route(rally_open)
 	for id in players:
 		players[id].show_health(shift.health.get(id, Shift.MAX_HEALTH), Shift.MAX_HEALTH)
 		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
@@ -230,7 +236,7 @@ func _physics_process(delta: float) -> void:
 					guests.append(players[id].profile.name)
 			for first in range(0, guests.size(), 2):
 				header += "\n" + "   /   ".join(guests.slice(first, first + 2))
-		var waiting := _rally_waiting() if shift.phase == Shift.Phase.BREAKOUT and shift.breakout_left == 0 else ""
+		var waiting := _rally_waiting() if rally_open else ""
 		hud.text = "%s\n%s%s" % [header, shift.briefing(local_id, local.position, rack_choice, pantry_choice), waiting]
 
 
@@ -380,6 +386,7 @@ func _reset(message: String) -> void:
 	hit_marker_time = 0.0
 	shift.reset()
 	shift.update_visuals(0.0, false)
+	_update_exit_route(false)
 	lobby_camera.make_current()
 	status.text = message
 	_set_menu(true)
@@ -640,7 +647,7 @@ func _build_side_rooms(wall: Color) -> void:
 	const CENTERS := [-4.65, 0.0, 4.65]
 	const NAMES := ["BREAK ROOM", "COLD STORAGE", "STOCKROOM"]
 	const FLOORS := [Color("50333a"), Color("394e59"), Color("4e4837")]
-	const LIGHTS := [Color("f1b57f"), Color("9ae2ff"), Color("d9d49e")]
+	const LIGHTS := [Color("f1b57f"), Color("9ae2ff"), STOCKROOM_SIGN_COLOR]
 	for index in range(CENTERS.size()):
 		var x: float = CENTERS[index]
 		_box(Vector3(x, -0.12, 8.2), Vector3(4.68, 0.24, 4.4), FLOORS[index])
@@ -656,6 +663,10 @@ func _build_side_rooms(wall: Color) -> void:
 		sign_board.position = Vector3(x, 2.62, 5.806)
 		sign_board.rotation.y = PI
 		add_child(sign_board)
+		if index == 2:
+			stockroom_sign = sign_board
+		elif not lab_scene:
+			_add_exit_route_sign("EXIT VIA DINING", Vector3(x, 2.62, 6.18))
 		_box(Vector3(x, 3.19, 8.36), Vector3(0.94, 0.06, 0.22), LIGHTS[index], false)
 		var light := OmniLight3D.new()
 		light.position = Vector3(x, 2.99, 8.36)
@@ -679,6 +690,27 @@ func _build_side_rooms(wall: Color) -> void:
 		_box(Vector3(x, 0.36, 9.54), Vector3(1.03, 0.72, 0.84), Color("795f4c"))
 		_box(Vector3(x, 0.94, 9.60), Vector3(0.74, 0.44, 0.68), Color("9c7851"))
 	_build_basement(wall)
+	if not lab_scene:
+		_add_exit_route_sign("EXIT UP RAMP", Vector3(Shift.EXIT_POINT.x, 0.5, 14.78))
+
+
+func _add_exit_route_sign(caption: String, point: Vector3) -> void:
+	var sign_board := Label3D.new()
+	sign_board.text = caption
+	sign_board.font_size = 48
+	sign_board.pixel_size = 0.0034
+	sign_board.modulate = EXIT_SIGN_COLOR
+	sign_board.position = point
+	sign_board.hide()
+	add_child(sign_board)
+	exit_route_signs.append(sign_board)
+
+
+func _update_exit_route(rally_open: bool) -> void:
+	stockroom_sign.text = "STOCKROOM EXIT" if rally_open else "STOCKROOM"
+	stockroom_sign.modulate = EXIT_SIGN_COLOR if rally_open else STOCKROOM_SIGN_COLOR
+	for route_sign in exit_route_signs:
+		route_sign.visible = rally_open
 
 
 func _build_basement(wall: Color) -> void:

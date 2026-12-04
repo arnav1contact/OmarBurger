@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Stockroom exit signs
+
+- **Changed:** When the final mutant falls, the Stockroom doorway gets a bright exit sign visible from the dining room. Signs in the Break Room and Cold Storage point cooks through dining, and a basement sign directs them up the ramp.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. The check showed the signs during the rally, hid them during combat and after escape, and checked clear lines of sight from all three room interiors. Visual readability still needs a playtest.
+- **Next:** Play on separate machines and compare the recap with how quickly scattered cooks spot the exit signs and regroup.
+
 ### 2026-12-04 — Breakout recap
 
 - **Changed:** At the end of a breakout, the crew sees how many mutants it defeated and how many knockouts it took. An escape shows the time left, and a timeout tells the crew whether it ran out of time fighting or while rallying at the Stockroom.

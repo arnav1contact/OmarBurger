@@ -87,11 +87,15 @@ func _escape(room) -> bool:
 		return false
 	kitchen.tick(1.0, players, _respawn)
 	_replay_snapshot()
+	_update_room_view(room)
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.enemy != null
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
 			and viewer.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
 			and viewer.remaining == Shift.BREAKOUT_TIME and not viewer.exit_marker.visible,
 			"the breakout snapshot kept the weapons and meal, started the timer, and locked the exit"):
+		return false
+	if not _expect(room.stockroom_sign.text == "STOCKROOM"
+			and not room.exit_route_signs.any(func(sign): return sign.visible), "route signs stayed quiet during combat"):
 		return false
 
 	_use(HOST, Shift.Station.HANDOFF)
@@ -143,6 +147,18 @@ func _escape(room) -> bool:
 	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
+	_update_room_view(room)
+	if not _expect(room.stockroom_sign.text == "STOCKROOM EXIT"
+			and room.exit_route_signs.size() == 3 and room.exit_route_signs.all(func(sign): return sign.visible),
+			"the rally illuminated the Stockroom doorway and signs back from other rooms"):
+		return false
+	var sign_views := [Vector3(-4.65, 1.6, 8.15), Vector3(0, 1.6, 8.15), Vector3(4.65, 0.0, 16.95)]
+	for index in range(sign_views.size()):
+		var sign: Label3D = room.exit_route_signs[index]
+		var ray := PhysicsRayQueryParameters3D.create(sign_views[index], sign.global_position, 1)
+		if not _expect(room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(),
+				"room collision left a clear view of the exit direction from the room interior"):
+			return false
 	var host_briefing := viewer.briefing(HOST, players[HOST].position)
 	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_ready == PackedInt32Array([HOST])
@@ -167,10 +183,19 @@ func _escape(room) -> bool:
 		if kitchen.phase == Shift.Phase.ESCAPED:
 			break
 	_replay_snapshot()
+	_update_room_view(room)
 	return _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
-			and ("Stockroom rally 2 / 2 crew  ·  %.1fs left" % kitchen.remaining) in viewer.message,
+			and ("Stockroom rally 2 / 2 crew  ·  %.1fs left" % kitchen.remaining) in viewer.message
+			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
 			"the whole crew escaped and the recap showed the clear, rally, and remaining time")
+
+
+func _update_room_view(room) -> void:
+	room.mode = room.Mode.CLIENT
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 
 
 func _gear_up() -> bool:
