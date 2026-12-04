@@ -64,6 +64,7 @@ var pantry := PackedByteArray()
 var scavenging := Scavenge.new()
 var mutation_loot := Scavenge.new()
 var tray_item := Vector2i.ZERO
+var tray_revision := 0
 var recovered_burgers: Array[Vector2i] = []
 var tray_model: Node3D
 var shown_tray := Vector2i.ZERO
@@ -182,7 +183,7 @@ func reset() -> void:
 	next_mutant_wait = 0.0
 	exit_ready.clear()
 	exit_crew.clear()
-	tray_item = Vector2i.ZERO
+	_set_tray(Vector2i.ZERO)
 	recovered_burgers.clear()
 	health.clear()
 	swings.clear()
@@ -248,7 +249,7 @@ func prepare_rehearsal(players: Dictionary) -> void:
 	rehearsal = true
 	phase = Phase.WON
 	cash = target_cash
-	tray_item = Vector2i(Item.CLASSIC_BURGER, BRINE_KING_RECIPE)
+	_set_tray(Vector2i(Item.CLASSIC_BURGER, BRINE_KING_RECIPE))
 	message = "Breakout rehearsal. Choose a weapon or head straight to the Order Window."
 
 
@@ -283,7 +284,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		elif action == Action.USE:
 			match nearby_station(player.position):
 				Station.HANDOFF:
-					_use_tray(id, hands[id])
+					_use_tray(id, hands[id], choice)
 				Station.RACK:
 					_buy_weapon(id, choice)
 				Station.WINDOW:
@@ -412,7 +413,7 @@ func _interact(id: int, station: int, choice: int) -> void:
 		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
 			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE])
 		Station.HANDOFF:
-			_use_tray(id, held)
+			_use_tray(id, held, choice)
 		Station.PANTRY:
 			if choice >= 0 and choice < Ingredients.FINDS.size():
 				_add_topping(id, held, Ingredients.FINDS[choice])
@@ -444,12 +445,20 @@ func _buy_weapon(id: int, choice: int) -> void:
 		message = "%s equipped. Left-click to attack." % weapon.name
 
 
-func _use_tray(id: int, held: int) -> void:
+func _set_tray(item: Vector2i) -> void:
+	tray_item = item
+	tray_revision += 1
+
+
+func _use_tray(id: int, held: int, expected_revision: int) -> void:
+	if expected_revision != tray_revision:
+		message = "The Pass Tray changed. Check it and press E again."
+		return
 	var incoming := tray_item
 	if incoming.x == Item.EMPTY and held == Item.EMPTY:
 		message = "The pass tray is empty."
 		return
-	tray_item = Vector2i(held, toppings.get(id, 0))
+	_set_tray(Vector2i(held, toppings.get(id, 0)))
 	_set_held(id, incoming)
 	if incoming.x == Item.EMPTY:
 		message = "%s left on the pass tray." % _item_name(tray_item.x, tray_item.y)
@@ -464,7 +473,7 @@ func _use_tray(id: int, held: int) -> void:
 func _refill_recovered_tray() -> bool:
 	if tray_item != Vector2i.ZERO or recovered_burgers.is_empty():
 		return false
-	tray_item = recovered_burgers.pop_front()
+	_set_tray(recovered_burgers.pop_front())
 	return true
 
 
@@ -646,7 +655,7 @@ func _queue_breakout() -> void:
 	else:
 		for id in health:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
-		tray_item = breakout_start_tray
+		_set_tray(breakout_start_tray)
 	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
 	exit_ready.clear()
@@ -716,7 +725,7 @@ func _share_breakout_meal() -> void:
 	if not health.values().any(func(hp): return hp < MAX_HEALTH):
 		message = "Save the Brine King for when someone gets bitten."
 		return
-	tray_item = Vector2i.ZERO
+	_set_tray(Vector2i.ZERO)
 	for id in health:
 		health[id] = mini(MAX_HEALTH, health[id] + 2)
 	message = "The crew shared the Brine King. Everyone recovered up to 2 health."
@@ -831,7 +840,8 @@ func snapshot() -> Dictionary:
 		"breakout_left": breakout_left, "exit_ready": exit_ready, "exit_crew": exit_crew,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
 		"grill": grill, "toppings": toppings, "special": special_index,
-		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
+		"tray": tray_item, "tray_revision": tray_revision,
+		"loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
@@ -852,6 +862,7 @@ func receive(state: Dictionary) -> void:
 	hands = state.hands
 	toppings = state.toppings
 	tray_item = state.tray
+	tray_revision = state.tray_revision
 	pantry = state.pantry
 	var loadout: PackedInt32Array = state.arms
 	arms.clear()

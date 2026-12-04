@@ -305,6 +305,10 @@ func _send_intent(intent: Vector2) -> void:
 
 
 func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
+	if action == Shift.Action.USE:
+		var cook: Player = players.get(multiplayer.get_unique_id())
+		if cook != null and shift.nearby_station(cook.position) == Shift.Station.HANDOFF:
+			choice = shift.tray_revision
 	if mode == Mode.HOST:
 		_queue_action(1, action, aim, choice)
 	elif mode == Mode.CLIENT:

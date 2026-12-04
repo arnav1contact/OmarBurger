@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Competing Pass Tray requests
+
+- **Changed:** When two cooks use the same Pass Tray state, the first valid handoff goes through. The other cook keeps their item and gets a prompt to check the tray and press **E** again.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. Both requests reached the host in the same tick. The later request stayed invalid even after the original burger returned, and a fresh snapshot let the second cook swap successfully.
+- **Next:** Check the retry prompt and item ownership on separate machines when two cooks use the tray together.
+
 ### 2026-12-04 — Swap items on the Pass Tray
 
 - **Changed:** Press **E** at an occupied Pass Tray with an item in hand to swap the two. This works during cooking and gear-up, so a cook can leave a Brine King for the breakout while picking up the item already on the tray.

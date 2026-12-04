@@ -34,7 +34,7 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
-		passed = _swap_at_tray(client_view)
+		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
 	if passed:
@@ -143,7 +143,7 @@ func _cook_classic(id: int) -> void:
 	_use(id, Shift.Station.BUNS)
 
 
-func _swap_at_tray(client_view: Shift) -> bool:
+func _swap_at_tray(room, client_view: Shift) -> bool:
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
 	var pickles := Ingredients.flag(Ingredients.Kind.PICKLES)
 	var lettuce := Ingredients.flag(Ingredients.Kind.LETTUCE)
@@ -163,8 +163,27 @@ func _swap_at_tray(client_view: Shift) -> bool:
 	if not _expect(kitchen.toppings[GUEST] == lettuce and kitchen.tray_item.y == pickles,
 			"a distant request could not swap the burgers"):
 		return false
+	var observed_revision := client_view.tray_revision
+	players[GUEST].position = _station_point(Shift.Station.HANDOFF)
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	# Deliver the guest's action against the same snapshot before either cook sees an update.
+	room._queue_action(GUEST, Shift.Action.USE, Vector3.ZERO, observed_revision)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == lettuce
+			and client_view.tray_item.y == Shift.BRINE_KING_RECIPE and "Pass Tray changed" in client_view.message,
+			"only one request against the same tray snapshot could swap"):
+		return false
 	_use(HOST, Shift.Station.HANDOFF)
-	_use(GUEST, Shift.Station.HANDOFF)
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
+	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
+			"the stale request stayed invalid after the original burger returned"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, client_view.tray_revision)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var passed := _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == Shift.BRINE_KING_RECIPE
 			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce),
@@ -275,7 +294,7 @@ func _station_point(station: int) -> Vector3:
 
 func _use(id: int, station: int, choice := 0) -> void:
 	players[id].position = _station_point(station)
-	kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
+	kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, kitchen.tray_revision if station == Shift.Station.HANDOFF else choice)
 
 
 func _expect(ok: bool, description: String) -> bool:
