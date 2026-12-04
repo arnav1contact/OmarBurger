@@ -67,6 +67,9 @@ func _check_rehearsal(room) -> bool:
 		return false
 	if not await _check_exit_drill(room):
 		return false
+	for start in [Vector3(-4.65, 0.02, 8.25), Vector3(0, 0.02, 8.25)]:
+		if not await _check_side_room_repeat(room, start):
+			return false
 	_press(room, KEY_ESCAPE)
 	if not _expect(room.leave.text == "Back to title", "the pause menu offered to return to the title"):
 		return false
@@ -110,6 +113,57 @@ func _check_exit_drill(room) -> bool:
 	return _expect(kitchen.phase == Shift.Phase.WON and not kitchen.exit_drill, "reset restored regular rehearsal prep")
 
 
+func _check_side_room_repeat(room, start: Vector3) -> bool:
+	var kitchen: Shift = room.shift
+	var cook = room.players[1]
+	cook.position = start
+	cook.reset_movement()
+	cook.set_look(0.0, 0.2)
+	_press(room, KEY_ESCAPE)
+	var saved: Vector3 = cook.position
+	room.exit_drill_button.pressed.emit()
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	if not await _walk_until(room, "forward", func(): return cook.position.z <= 5.3):
+		return _expect(false, "the cook could reach the dining room from the side room")
+	if not await _walk_until(room, "right", func(): return cook.position.x >= 4.55):
+		return _expect(false, "the cook could reach the Stockroom doorway")
+	if not await _walk_until(room, "back", func(): return kitchen.phase == Shift.Phase.ESCAPED):
+		return _expect(false, "the cook could rally at the exit from the side room")
+	cook.set_look(1.3, -0.1)
+	_press(room, KEY_ESCAPE)
+	if not _expect(room.exit_drill_button.visible and room.exit_drill_button.text == "Repeat exit route",
+			"the completed drill offered a repeat in the pause menu (phase %d, open %s, drill %s, button %s)" %
+			[kitchen.phase, room.menu.visible, kitchen.exit_drill, room.exit_drill_button.text]):
+		return false
+	room.exit_drill_button.pressed.emit()
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.remaining == Shift.BREAKOUT_COUNTDOWN
+			and not room.menu.visible and cook.position.is_equal_approx(saved)
+			and is_zero_approx(cook.look_yaw) and is_equal_approx(cook.look_pitch, 0.2)
+			and cook.velocity.is_zero_approx(),
+			"repeat restored the starting position and view with a fresh countdown"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	kitchen.tick(Shift.BREAKOUT_TIME, room.players, room._respawn)
+	_press(room, KEY_ESCAPE)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT_LOST and room.exit_drill_button.visible
+			and room.exit_drill_button.text == "Repeat exit route", "a timed-out drill also offered a repeat"):
+		return false
+	_press(room, KEY_ESCAPE)
+	_press(room, KEY_R)
+	return _expect(kitchen.phase == Shift.Phase.WON and not kitchen.exit_drill, "reset returned to regular prep")
+
+
+func _walk_until(room, action: StringName, reached: Callable) -> bool:
+	Input.action_press(action)
+	for frame in range(180):
+		await physics_frame
+		room._physics_process(1.0 / 60.0)
+		if reached.call():
+			break
+	Input.action_release(action)
+	return reached.call()
+
+
 func _use(room, station: int, offset: Vector3) -> void:
 	room.players[1].position = Shift.STATIONS[station] + offset
 	room.players[1].velocity = Vector3.ZERO
@@ -119,6 +173,7 @@ func _use(room, station: int, offset: Vector3) -> void:
 func _press(room, key: Key) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = key
+	event.keycode = key
 	event.pressed = true
 	room._input(event)
 	room._physics_process(1.0 / 60.0)

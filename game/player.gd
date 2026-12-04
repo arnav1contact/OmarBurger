@@ -215,8 +215,12 @@ func reset_movement() -> void:
 
 
 func look(relative: Vector2) -> void:
-	look_yaw -= relative.x * 0.0025
-	look_pitch = clampf(look_pitch - relative.y * 0.0025, -1.4, 1.4)
+	set_look(look_yaw - relative.x * 0.0025, look_pitch - relative.y * 0.0025)
+
+
+func set_look(yaw: float, pitch: float) -> void:
+	look_yaw = yaw
+	look_pitch = clampf(pitch, -1.4, 1.4)
 	view.rotation = Vector3(look_pitch, look_yaw, view.rotation.z)
 
 

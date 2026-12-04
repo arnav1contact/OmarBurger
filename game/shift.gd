@@ -229,11 +229,15 @@ func prepare_rehearsal(players: Dictionary) -> void:
 
 
 func prepare_exit_drill() -> bool:
-	if not rehearsal or phase != Phase.WON:
+	if not rehearsal or (phase != Phase.WON and not can_repeat_exit_drill()):
 		return false
 	exit_drill = true
 	_queue_breakout()
 	return true
+
+
+func can_repeat_exit_drill() -> bool:
+	return rehearsal and exit_drill and phase in [Phase.ESCAPED, Phase.BREAKOUT_LOST]
 
 
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
@@ -246,7 +250,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 			_start(players)
 	var player: CharacterBody3D = players[id]
 	if phase == Phase.BREAKOUT_LOST:
-		if id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
+		if not exit_drill and id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
 			_queue_breakout()
 		return
 	if phase == Phase.WON:
@@ -886,6 +890,8 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 
 func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
 	var restart := "R  Reset rehearsal" if rehearsal else "R  Open a new shift"
+	if can_repeat_exit_drill():
+		return "%s\nEsc  Repeat exit route  ·  %s" % [message, restart]
 	if phase == Phase.BREAKOUT_LOST:
 		if id == 1:
 			return "%s\nE at the Order Window to retry the breakout\n%s" % [message, restart]

@@ -34,6 +34,8 @@ var hit_marker_time := 0.0
 var leave: Button
 var camera_button: Button
 var exit_drill_button: Button
+var exit_drill_origin := Vector3.ZERO
+var exit_drill_look := Vector2.ZERO
 var lean_hint: Label
 var lobby_camera: Camera3D
 var shift: Shift
@@ -120,8 +122,20 @@ func _open_breakout_rehearsal() -> void:
 
 
 func _start_exit_drill() -> void:
-	if mode == Mode.HOST and multiplayer.multiplayer_peer is OfflineMultiplayerPeer and shift.prepare_exit_drill():
-		_set_menu(false)
+	if mode != Mode.HOST or not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	var cook: Player = players.get(multiplayer.get_unique_id())
+	var repeat := shift.can_repeat_exit_drill()
+	if cook == null or not shift.prepare_exit_drill():
+		return
+	if repeat:
+		cook.position = exit_drill_origin
+		cook.reset_movement()
+		cook.set_look(exit_drill_look.x, exit_drill_look.y)
+	else:
+		exit_drill_origin = cook.position
+		exit_drill_look = Vector2(cook.look_yaw, cook.look_pitch)
+	_set_menu(false)
 
 
 func _peer_joined(id: int) -> void:
@@ -401,6 +415,8 @@ func _reset(message: String) -> void:
 	crew_profiles.clear()
 	seen_hit_msec = 0
 	hit_marker_time = 0.0
+	exit_drill_origin = Vector3.ZERO
+	exit_drill_look = Vector2.ZERO
 	shift.reset()
 	shift.update_visuals(0.0, false)
 	_update_exit_route(false)
@@ -487,7 +503,9 @@ func _set_menu(open: bool) -> void:
 	if not lab_scene:
 		leave.text = "Back to title" if shift.rehearsal else "Leave kitchen"
 	camera_button.visible = players.has(multiplayer.get_unique_id())
-	exit_drill_button.visible = shift.rehearsal and shift.phase == Shift.Phase.WON
+	var repeat := shift.can_repeat_exit_drill()
+	exit_drill_button.visible = repeat or (shift.rehearsal and shift.phase == Shift.Phase.WON)
+	exit_drill_button.text = "Repeat exit route" if repeat else "Practice exit route"
 	lean_hint.visible = camera_button.visible
 	hud.visible = not open
 	reticle.visible = not open

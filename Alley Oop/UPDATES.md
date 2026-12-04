@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Repeat the exit route
+
+- **Changed:** After completing or timing out of a solo exit drill, choose **Repeat exit route** from the pause menu. The next attempt begins from the same position and look direction with a fresh countdown. **R** still returns to regular rehearsal prep so you can choose a different room.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_rehearsal_smoke.gd` with one offline cook. It walked from the Break Room and Cold Storage through dining to the Stockroom, repeated both routes from their original starting positions, and checked the repeat option after a timeout. The basement route also passed.
+- **Next:** Check how readable the signs are while moving and compare regrouping in a separate-machine friend playtest.
+
 ### 2026-12-04 — Solo exit route drill
 
 - **Changed:** During solo rehearsal gear-up, walk to any room and choose **Practice exit route** from the pause menu. The drill starts from that spot and opens the regular signed Stockroom rally after the countdown, with no mutant wave. **R** returns to regular rehearsal prep after the attempt.
