@@ -22,6 +22,7 @@ const MAX_HEALTH := 3
 const SLOT_COUNT := 3
 const BITE_RANGE := 0.85
 const BREAKOUT_TIME := 60.0
+const BREAKOUT_COUNTDOWN := 3.0
 const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
@@ -29,7 +30,7 @@ const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(
 const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
-enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST }
+enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
 enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -210,7 +211,7 @@ func _start(players: Dictionary) -> void:
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
 	if not players.has(id):
 		return
-	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT]):
+	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]):
 		_start(players)
 	var player: CharacterBody3D = players[id]
 	if phase == Phase.WON:
@@ -224,7 +225,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 					_buy_weapon(id, choice)
 				Station.WINDOW:
 					if id == 1 and not sandbox:
-						_start_breakout()
+						phase = Phase.BREAKOUT_COUNTDOWN
+						remaining = BREAKOUT_COUNTDOWN
 		return
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
@@ -535,6 +537,11 @@ func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
 
 
 func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
+	if phase == Phase.BREAKOUT_COUNTDOWN:
+		remaining = maxf(0.0, remaining - delta)
+		if remaining == 0.0:
+			_start_breakout()
+		return
 	if phase == Phase.BREAKOUT:
 		_tick_breakout(delta, players, respawn)
 		return
@@ -810,6 +817,9 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 
 
 func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
+	if phase == Phase.BREAKOUT_COUNTDOWN:
+		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
+		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room" % [ceili(remaining), weapon]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
 		if breakout_left == 0:

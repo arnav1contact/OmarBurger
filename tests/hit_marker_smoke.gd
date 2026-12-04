@@ -32,6 +32,7 @@ func _check_swings(room) -> bool:
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, room.players, room._respawn)
 	kitchen.act(HOST, Shift.Action.USE, Vector3.ZERO, room.players)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy != null, "the host started the breakout"):
 		return false
 	var swing_point := kitchen.enemy.position + Vector3(0, 0.02, 1.35)

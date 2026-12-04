@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Breakout countdown
+
+- **Changed:** When the host starts the breakout at the Order Window, every cook sees a three-second countdown and draws their equipped weapon. The crew can move into position before the first mutant spawns and the full 60-second fight clock starts.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. Serialized snapshots carried the countdown and equipped weapons to the receiver. Combat stayed inactive during the countdown, repeated start inputs left it running, and the transition began with the full fight clock. The hit marker, Brine King, Mutation Lab, slide, and crew movement checks also passed.
+- **Next:** Play the two-part run on separate machines. Check whether the countdown gives everyone time to react, then assess bite warnings and hit feedback under lag.
+
 ### 2026-12-04 — Gear up after closing
 
 - **Changed:** After winning the shift, cooks can spend the remaining till at the Break Room Weapon Rack. The prep HUD shows the shared balance and the selected weapon's price. The rack closes when the host starts the breakout, and each cook carries their equipped weapon into the fight.

@@ -73,7 +73,17 @@ func _escape() -> bool:
 		return false
 	var prepared_cash := kitchen.cash
 	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN - 1.0, players, _respawn)
 	_act(HOST, Shift.Action.START)
+	_use(HOST, Shift.Station.WINDOW)
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.enemy == null and viewer.remaining == 1.0
+			and "BREAKOUT IN 1s" in viewer.briefing(GUEST, players[GUEST].position)
+			and "Spiked Bat equipped" in viewer.briefing(HOST, players[HOST].position)
+			and not kitchen.swings.has(GUEST), "the shared countdown warned both cooks before combat without resetting"):
+		return false
+	kitchen.tick(1.0, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.enemy != null
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
@@ -211,8 +221,9 @@ func _time_out() -> bool:
 	var cash_before_purchase := kitchen.cash
 	_use(GUEST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT))
 	if not _expect(kitchen.cash == cash_before_purchase and kitchen.weapon_for(GUEST) == Weapons.Kind.SPATULA,
-			"the rack closed once the breakout started"):
+			"the rack closed once the breakout countdown started"):
 		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	var before := kitchen.remaining
 	_bait_bites(GUEST, 3)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.health[GUEST] == Shift.MAX_HEALTH
