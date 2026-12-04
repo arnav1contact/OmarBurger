@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Retry the breakout
+
+- **Changed:** After a breakout timeout, the host can press **E** at the Order Window to retry. The countdown and wave start fresh, and the crew gets back the health and Pass Tray contents it brought into the first attempt. Cooks keep their positions and weapons. **R** still opens a fresh shift.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. The check spent the Brine King, cleared one mutant, timed out, and tested host-only retry at the window. Replayed snapshots showed restored health and meal, the same weapon and till, and a fresh wave and clock.
+- **Next:** Play the two-part run on separate machines. Use retries to compare countdown, bite warning, and hit feedback timing across attempts.
+
 ### 2026-12-04 — Breakout countdown
 
 - **Changed:** When the host starts the breakout at the Order Window, every cook sees a three-second countdown and draws their equipped weapon. The crew can move into position before the first mutant spawns and the full 60-second fight clock starts.

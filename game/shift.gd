@@ -79,6 +79,8 @@ var grill_sign: Label3D
 var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
 var breakout_left := 0
+var breakout_start_health: Dictionary = {}
+var breakout_start_tray := Vector2i.ZERO
 var next_mutant_wait := 0.0
 var exit_count := 0
 var exit_sign: Label3D
@@ -167,6 +169,8 @@ func reset() -> void:
 	scavenging.reset()
 	mutation_loot.reset()
 	breakout_left = 0
+	breakout_start_health.clear()
+	breakout_start_tray = Vector2i.ZERO
 	next_mutant_wait = 0.0
 	exit_count = 0
 	tray_item = Vector2i.ZERO
@@ -191,6 +195,7 @@ func remove_player(id: int) -> void:
 	active_slots.erase(id)
 	arms.erase(id)
 	health.erase(id)
+	breakout_start_health.erase(id)
 	swings.erase(id)
 	last_hit_msec.erase(id)
 
@@ -214,6 +219,10 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]):
 		_start(players)
 	var player: CharacterBody3D = players[id]
+	if phase == Phase.BREAKOUT_LOST:
+		if id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
+			_queue_breakout()
+		return
 	if phase == Phase.WON:
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
@@ -225,8 +234,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 					_buy_weapon(id, choice)
 				Station.WINDOW:
 					if id == 1 and not sandbox:
-						phase = Phase.BREAKOUT_COUNTDOWN
-						remaining = BREAKOUT_COUNTDOWN
+						_queue_breakout()
 		return
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
@@ -566,10 +574,24 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
 
 
+func _queue_breakout() -> void:
+	if phase == Phase.WON:
+		breakout_start_health = health.duplicate()
+		breakout_start_tray = tray_item
+	else:
+		for id in health:
+			health[id] = breakout_start_health.get(id, MAX_HEALTH)
+		tray_item = breakout_start_tray
+	breakout_left = BREAKOUT_MUTANTS.size()
+	exit_count = 0
+	next_mutant_wait = 0.0
+	phase = Phase.BREAKOUT_COUNTDOWN
+	remaining = BREAKOUT_COUNTDOWN
+
+
 func _start_breakout() -> void:
 	phase = Phase.BREAKOUT
 	remaining = BREAKOUT_TIME
-	breakout_left = BREAKOUT_MUTANTS.size()
 	swings.clear()
 	_spawn_breakout_mutant()
 
@@ -817,6 +839,10 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 
 
 func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
+	if phase == Phase.BREAKOUT_LOST:
+		if id == 1:
+			return "%s\nE at the Order Window to retry the breakout\nR  Open a new shift" % message
+		return "%s\nThe host can retry the breakout at the Order Window." % message
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room" % [ceili(remaining), weapon]
