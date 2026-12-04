@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Solo breakout rehearsal
+
+- **Changed:** Choose **Breakout · solo rehearsal** at the title to skip to gear-up with a weapon budget and a Brine King on the Pass Tray. Start at the Order Window to practice the regular countdown, combat, and Stockroom rally. Retry at the window after a timeout or press **R** to reset the rehearsal budget and loadout.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_rehearsal_smoke.gd`. It opened rehearsal through the title button with one offline cook, equipped a weapon through the rack, checked the regular countdown and clock, retried after a timeout, reset prep, and returned to a clean title.
+- **Next:** Rehearse spotting the exit signs from other rooms, then compare the route and combat cues in a friend playtest on separate machines.
+
 ### 2026-12-04 — Stockroom exit signs
 
 - **Changed:** When the final mutant falls, the Stockroom doorway gets a bright exit sign visible from the dining room. Signs in the Break Room and Cold Storage point cooks through dining, and a basement sign directs them up the ramp.

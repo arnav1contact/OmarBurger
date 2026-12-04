@@ -109,6 +109,15 @@ func _open_lab() -> void:
 	_set_menu(false)
 
 
+func _open_breakout_rehearsal() -> void:
+	if mode != Mode.MENU or lab_scene or not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	mode = Mode.HOST
+	_spawn(1, Vector3(0, 0.02, 4.5))
+	shift.prepare_rehearsal(players)
+	_set_menu(false)
+
+
 func _peer_joined(id: int) -> void:
 	if mode == Mode.HOST:
 		_spawn(id, _spawn_point())
@@ -228,6 +237,8 @@ func _physics_process(delta: float) -> void:
 		local.update_camera(lean_input, delta)
 		_update_reticle(local_id, local.front_facing, delta)
 		var header := "MUTATION LAB" if lab_scene else "%d / %d crew · NIGHT SHIFT" % [players.size(), CAPACITY]
+		if shift.rehearsal:
+			header = "SOLO BREAKOUT REHEARSAL"
 		header += "  ·  %s" % local.profile.name
 		if not lab_scene and shift.phase == Shift.Phase.READY and players.size() > 1:
 			var guests := PackedStringArray()
@@ -467,6 +478,8 @@ func _set_menu(open: bool) -> void:
 	menu.visible = open
 	connect_options.visible = mode == Mode.MENU and not lab_scene
 	leave.visible = mode != Mode.MENU
+	if not lab_scene:
+		leave.text = "Back to title" if shift.rehearsal else "Leave kitchen"
 	camera_button.visible = players.has(multiplayer.get_unique_id())
 	lean_hint.visible = camera_button.visible
 	hud.visible = not open
@@ -554,6 +567,7 @@ func _build_menu() -> void:
 	_add_button(connect_options, "Join kitchen", _open_creator.bind(Mode.CLIENT))
 	_add_button(connect_options, "Customize character", _open_creator.bind(Mode.MENU))
 	_add_button(connect_options, "Mutation Lab · solo practice", get_tree().change_scene_to_file.bind("res://game/lab.tscn"))
+	_add_button(connect_options, "Breakout · solo rehearsal", _open_breakout_rehearsal)
 	if lab_scene:
 		_add_button(column, "Resume lab", _set_menu.bind(false))
 		leave = _add_button(column, "Back to title", get_tree().change_scene_to_file.bind("res://game/main.tscn"))

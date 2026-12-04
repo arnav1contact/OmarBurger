@@ -30,6 +30,8 @@ A slide request carries the move direction from the key press. The host checks t
 
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
 
+The title's solo breakout rehearsal uses the normal room with an offline peer. It starts at the won shift with a solo gear budget and a Brine King on the Pass Tray. The rehearsal uses the regular breakout rules. Starting over in rehearsal restores the gear-up stage, and returning to the title clears the rehearsal state.
+
 `game/crew_creator.gd` edits three named presets stored by `game/crew_profiles.gd` in `user://crew_presets.cfg`. `game/crew_avatar.gd` builds the same model for the preview and gameplay. The client submits its selected preset on connect. The host validates and distributes the small appearance roster via reliable RPCs outside the movement snapshots.
 
 Shirt, pants, and skin selections use stable catalog IDs with opaque colors defined in `crew_profiles.gd`. Existing saves with raw colors migrate on read. The host accepts catalog IDs from peers and falls back on unrecognized choices. The catalog can support reward or pass availability checks later. Right now every listed cosmetic is selectable and cosmetic choices do not affect gameplay.

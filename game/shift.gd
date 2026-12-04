@@ -44,6 +44,7 @@ const MUTANT_SPAWN := Vector3(4.23, 0, -2.4)
 const LAB_SPAWN := Vector3(0, 0, 1.25)
 
 var sandbox := false
+var rehearsal := false
 var phase := Phase.READY
 var remaining := DURATION
 var cash := 0
@@ -154,6 +155,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	phase = Phase.READY
+	rehearsal = false
 	remaining = DURATION
 	cash = 0
 	target_cash = 0
@@ -215,11 +217,23 @@ func _start(players: Dictionary) -> void:
 		message = "Choose a specimen or practice at any kitchen station."
 
 
+func prepare_rehearsal(players: Dictionary) -> void:
+	_start(players)
+	rehearsal = true
+	phase = Phase.WON
+	cash = target_cash
+	tray_item = Vector2i(Item.CLASSIC_BURGER, BRINE_KING_RECIPE)
+	message = "Breakout rehearsal. Choose a weapon or head straight to the Order Window."
+
+
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
 	if not players.has(id):
 		return
 	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]):
-		_start(players)
+		if rehearsal:
+			prepare_rehearsal(players)
+		else:
+			_start(players)
 	var player: CharacterBody3D = players[id]
 	if phase == Phase.BREAKOUT_LOST:
 		if id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
@@ -856,9 +870,10 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 
 
 func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
+	var restart := "R  Reset rehearsal" if rehearsal else "R  Open a new shift"
 	if phase == Phase.BREAKOUT_LOST:
 		if id == 1:
-			return "%s\nE at the Order Window to retry the breakout\nR  Open a new shift" % message
+			return "%s\nE at the Order Window to retry the breakout\n%s" % [message, restart]
 		return "%s\nThe host can retry the breakout at the Order Window." % message
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
@@ -883,10 +898,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			rack_hint = _rack_prompt(rack_choice)
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  E %s  ·  Tab switch slots" % station_name(Station.HANDOFF)
-		var restart_hint := "\nR  Open a new shift" if id == 1 else ""
+		var restart_hint := "\n" + restart if id == 1 else ""
 		return "%s\nTill $%d  ·  %s\n%s\n%s%s" % [message, cash, rack_hint, start_hint, tray_hint, restart_hint]
 	if phase != Phase.OPEN:
-		var hint := "R  Open a new shift" if id == 1 else "Waiting for the host to open a shift"
+		var hint := restart if id == 1 else "Waiting for the host to open a shift"
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
 	var seconds := ceili(remaining)
 	var station := nearby_station(point)
