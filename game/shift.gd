@@ -9,6 +9,7 @@ const DURATION := 180.0
 const COOK_TIME := 3.0
 const BURN_TIME := 12.0
 const INTERACT_RANGE := 1.45
+const TRAY_RETRY_TIME := 2.5
 const MYSTERY_COST := Ingredients.CATALOG[Ingredients.Kind.MYSTERY_MEAT]["cost"]
 const CLASSIC_COST := Ingredients.CATALOG[Ingredients.Kind.BEEF]["cost"]
 const CLASSIC_PAY := 19
@@ -65,6 +66,7 @@ var scavenging := Scavenge.new()
 var mutation_loot := Scavenge.new()
 var tray_item := Vector2i.ZERO
 var tray_revision := 0
+var tray_retry_times: Dictionary = {}
 var recovered_burgers: Array[Vector2i] = []
 var tray_model: Node3D
 var shown_tray := Vector2i.ZERO
@@ -184,6 +186,7 @@ func reset() -> void:
 	exit_ready.clear()
 	exit_crew.clear()
 	_set_tray(Vector2i.ZERO)
+	tray_retry_times.clear()
 	recovered_burgers.clear()
 	health.clear()
 	swings.clear()
@@ -209,6 +212,7 @@ func remove_player(id: int) -> void:
 	breakout_start_health.erase(id)
 	swings.erase(id)
 	last_hit_msec.erase(id)
+	tray_retry_times.erase(id)
 	var rally_index := exit_crew.find(id)
 	if rally_index >= 0:
 		exit_crew.remove_at(rally_index)
@@ -452,8 +456,9 @@ func _set_tray(item: Vector2i) -> void:
 
 func _use_tray(id: int, held: int, expected_revision: int) -> void:
 	if expected_revision != tray_revision:
-		message = "The Pass Tray changed. Check it and press E again."
+		tray_retry_times[id] = TRAY_RETRY_TIME
 		return
+	tray_retry_times.erase(id)
 	var incoming := tray_item
 	if incoming.x == Item.EMPTY and held == Item.EMPTY:
 		message = "The pass tray is empty."
@@ -619,6 +624,10 @@ func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
 
 
 func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
+	for id in tray_retry_times.keys():
+		tray_retry_times[id] -= delta
+		if tray_retry_times[id] <= 0.0:
+			tray_retry_times.erase(id)
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		remaining = maxf(0.0, remaining - delta)
 		if remaining == 0.0:
@@ -840,7 +849,7 @@ func snapshot() -> Dictionary:
 		"breakout_left": breakout_left, "exit_ready": exit_ready, "exit_crew": exit_crew,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
 		"grill": grill, "toppings": toppings, "special": special_index,
-		"tray": tray_item, "tray_revision": tray_revision,
+		"tray": tray_item, "tray_revision": tray_revision, "tray_retry_times": tray_retry_times,
 		"loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
@@ -863,6 +872,7 @@ func receive(state: Dictionary) -> void:
 	toppings = state.toppings
 	tray_item = state.tray
 	tray_revision = state.tray_revision
+	tray_retry_times = state.tray_retry_times
 	pantry = state.pantry
 	var loadout: PackedInt32Array = state.arms
 	arms.clear()
@@ -981,7 +991,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if prep_station == Station.RACK:
 			rack_hint = _rack_prompt(rack_choice)
 		if prep_station == Station.HANDOFF:
-			tray_hint += "  ·  %s  ·  Tab switch slots" % _tray_prompt(hands.get(id, Item.EMPTY))
+			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(id, hands.get(id, Item.EMPTY))
 		var restart_hint := "\n" + restart if id == 1 else ""
 		if rehearsal:
 			restart_hint += "  ·  Esc for exit drill"
@@ -1003,7 +1013,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	elif station == Station.RACK:
 		prompt = _rack_prompt(rack_choice)
 	elif station == Station.HANDOFF:
-		prompt = _tray_prompt(item)
+		prompt = _tray_prompt(id, item)
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
@@ -1031,11 +1041,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
 
 
-func _tray_prompt(held: int) -> String:
+func _tray_prompt(id: int, held: int) -> String:
+	var prompt := "Pass Tray empty" if held == Item.EMPTY else "E leave held item on the Pass Tray"
 	if tray_item.x != Item.EMPTY:
 		var action := "collect" if held == Item.EMPTY else "swap for"
-		return "E %s %s at the Pass Tray" % [action, _item_name(tray_item.x, tray_item.y)]
-	return "Pass Tray empty" if held == Item.EMPTY else "E leave held item on the Pass Tray"
+		prompt = "E %s %s at the Pass Tray" % [action, _item_name(tray_item.x, tray_item.y)]
+	if tray_retry_times.has(id):
+		prompt += "\nThe Pass Tray changed. Check it and press E again."
+	return prompt
 
 
 func _rack_prompt(choice: int) -> String:

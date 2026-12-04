@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Pass Tray retry feedback
+
+- **Changed:** When a handoff loses a race at the tray, only that cook sees the retry prompt. The successful cook sees the swap confirmation. The retry prompt clears after the cook tries again against the current tray or after 2.5 seconds.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. Replayed snapshots showed different feedback for each cook during cooking and gear-up. The check covered expiration and a successful retry with the correct burger.
+- **Next:** On separate machines, compare how quickly the winner sees confirmation and the other cook sees the retry prompt.
+
 ### 2026-12-04 — Competing Pass Tray requests
 
 - **Changed:** When two cooks use the same Pass Tray state, the first valid handoff goes through. The other cook keeps their item and gets a prompt to check the tray and press **E** again.

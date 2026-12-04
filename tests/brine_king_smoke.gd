@@ -172,22 +172,39 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var tray_point := _station_point(Shift.Station.HANDOFF)
+	var winner := client_view.briefing(HOST, tray_point)
+	var other_cook := client_view.briefing(GUEST, tray_point)
 	if not _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == lettuce
-			and client_view.tray_item.y == Shift.BRINE_KING_RECIPE and "Pass Tray changed" in client_view.message,
-			"only one request against the same tray snapshot could swap"):
+			and client_view.tray_item.y == Shift.BRINE_KING_RECIPE and "Swapped Brine King" in winner
+			and "Pass Tray changed" not in winner and "Pass Tray changed" in other_cook,
+			"the winner saw the swap and only the rejected cook saw a retry prompt"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
 	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
 			"the stale request stayed invalid after the original burger returned"):
 		return false
-	_use(HOST, Shift.Station.HANDOFF)
+	kitchen.tick(Shift.TRAY_RETRY_TIME, players, func(_id): pass)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("Pass Tray changed" not in client_view.briefing(GUEST, tray_point),
+			"an unused retry prompt expired"):
+		return false
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, func(_id): pass)
+	_use(HOST, Shift.Station.HANDOFF)
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("Pass Tray changed" in client_view.briefing(GUEST, tray_point)
+			and "Pass Tray changed" not in client_view.briefing(HOST, tray_point),
+			"gear-up also showed the prompt only to the rejected cook"):
+		return false
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, client_view.tray_revision)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var passed := _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == Shift.BRINE_KING_RECIPE
-			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce),
-			"two swaps exchanged each complete burger once against the current tray state")
+			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce)
+			and "Pass Tray changed" not in client_view.briefing(GUEST, tray_point),
+			"retry exchanged the complete burger and cleared the prompt")
 	kitchen.reset()
 	return passed
 
