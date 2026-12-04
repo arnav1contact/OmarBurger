@@ -297,6 +297,9 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 					_buy_weapon(id, choice)
 				Station.WINDOW:
 					if id == 1 and not sandbox:
+						if _can_load_breakout_meal(id):
+							_set_tray(Vector2i(hands[id], toppings.get(id, 0)))
+							_empty_hands(id)
 						_queue_breakout()
 		return
 	if phase == Phase.BREAKOUT:
@@ -667,6 +670,10 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
 
 
+func _can_load_breakout_meal(id: int) -> bool:
+	return tray_item == Vector2i.ZERO and _is_brine_king(hands.get(id, Item.EMPTY), toppings.get(id, 0))
+
+
 func _queue_breakout() -> void:
 	if phase == Phase.WON:
 		breakout_start_health = health.duplicate()
@@ -981,7 +988,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if exit_drill:
 			return "EXIT DRILL IN %ds\nFollow the signs to the Stockroom when the clock starts." % ceili(remaining)
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room" % [ceili(remaining), weapon]
+		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else ""
+		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
 		if breakout_left == 0:
@@ -1000,6 +1008,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
 		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
+		if id == 1 and _can_load_breakout_meal(id):
+			start_hint = "E at the Order Window to load your Brine King and start"
+			tray_hint = "Your Brine King will go on the empty Pass Tray."
 		var prep_station := nearby_station(point)
 		var rack_hint := "Gear up at the Weapon Rack in the Break Room"
 		if prep_station == Station.RACK:

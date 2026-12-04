@@ -276,8 +276,22 @@ func _recover_burgers(room, client_view: Shift) -> bool:
 	if not _expect(kitchen.toppings[HOST] == topped.y and kitchen.tray_item == brine,
 			"the gear-up swap chose which recovered Brine King went into the breakout"):
 		return false
+	kitchen.act(HOST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	_use(HOST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.tray_item == Vector2i.ZERO
+			and "load your Brine King and start" in client_view.briefing(HOST, _station_point(Shift.Station.WINDOW)),
+			"the window offered to load the recovered burger from the host's hand"):
+		return false
 	kitchen.health[HOST] = 1
 	_use(HOST, Shift.Station.WINDOW)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.BREAKOUT_COUNTDOWN and client_view.tray_item == brine
+			and client_view.hands[HOST] == Shift.Item.EMPTY and not client_view.toppings.has(HOST)
+			and kitchen.pockets[HOST][1] == topped and kitchen.breakout_start_tray == brine
+			and "Brine King ready" in client_view.briefing(HOST, _station_point(Shift.Station.WINDOW)),
+			"starting moved one recovered burger into the meal slot and kept the other stowed"):
+		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, func(_id): pass)
 	_use(HOST, Shift.Station.HANDOFF)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.tray_item == Vector2i.ZERO and kitchen.health[HOST] == Shift.MAX_HEALTH,
@@ -291,8 +305,17 @@ func _recover_burgers(room, client_view: Shift) -> bool:
 	kitchen.toppings[GUEST] = brine.y
 	room._peer_left(GUEST)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	return _expect(client_view.tray_item == brine and kitchen.recovered_burgers.is_empty(),
-			"an empty tray received a departing cook's burger immediately during cooking")
+	if not _expect(client_view.tray_item == brine and kitchen.recovered_burgers.is_empty(),
+			"an empty tray received a departing cook's burger immediately during cooking"):
+		return false
+	kitchen.hands[HOST] = topped.x
+	kitchen.toppings[HOST] = topped.y
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, func(_id): pass)
+	_use(HOST, Shift.Station.WINDOW)
+	return _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.tray_item == brine
+			and kitchen.toppings[HOST] == topped.y,
+			"starting with an occupied tray kept the reserved meal and the held burger")
 
 
 func _recover_after_knockout(room, client_view: Shift) -> bool:

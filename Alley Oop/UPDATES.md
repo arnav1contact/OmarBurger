@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Load the meal at the Order Window
+
+- **Changed:** If the Pass Tray is empty, the host can hold a Brine King and press **E** at the Order Window to load it and start the breakout in one action. The countdown confirms the meal is ready. An occupied tray keeps its current item.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. The test moved a recovered burger from the host's hand into the tray and the retry's starting state, then used it to heal. A separate start kept both an occupied tray and the host's held burger intact.
+- **Next:** In a separate-machine playtest, check that every cook sees the meal confirmation during the countdown.
+
 ### 2026-12-04 — Show recovered burgers waiting
 
 - **Changed:** The Pass Tray sign flags recovered Brine Kings waiting behind the current item. Near the tray and throughout gear-up, the HUD shows how many are waiting and tells cooks to collect the tray item with an empty slot.
