@@ -298,9 +298,13 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 				Station.WINDOW:
 					if id == 1 and not sandbox:
 						if _can_load_breakout_meal(id):
-							_set_tray(Vector2i(hands[id], toppings.get(id, 0)))
-							_empty_hands(id)
+							_load_breakout_meal(id)
 						_queue_breakout()
+		return
+	if phase == Phase.BREAKOUT_COUNTDOWN:
+		if not exit_drill and action == Action.USE and _can_load_breakout_meal(id) and nearby_station(player.position) == Station.WINDOW:
+			_load_breakout_meal(id)
+			breakout_start_tray = tray_item
 		return
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
@@ -674,6 +678,11 @@ func _can_load_breakout_meal(id: int) -> bool:
 	return tray_item == Vector2i.ZERO and _is_brine_king(hands.get(id, Item.EMPTY), toppings.get(id, 0))
 
 
+func _load_breakout_meal(id: int) -> void:
+	_set_tray(Vector2i(hands[id], toppings.get(id, 0)))
+	_empty_hands(id)
+
+
 func _queue_breakout() -> void:
 	if phase == Phase.WON:
 		breakout_start_health = health.duplicate()
@@ -989,6 +998,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			return "EXIT DRILL IN %ds\nFollow the signs to the Stockroom when the clock starts." % ceili(remaining)
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else ""
+		if _can_load_breakout_meal(id):
+			meal_hint = "\nE at the Order Window to load your Brine King."
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left

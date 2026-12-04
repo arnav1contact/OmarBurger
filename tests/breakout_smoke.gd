@@ -74,17 +74,31 @@ func _escape(room) -> bool:
 	_use(GUEST, Shift.Station.HANDOFF)
 	if not _gear_up():
 		return false
+	_use(GUEST, Shift.Station.HANDOFF)
 	var prepared_cash := kitchen.cash
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN - 1.0, players, _respawn)
 	_act(HOST, Shift.Action.START)
 	_use(HOST, Shift.Station.WINDOW)
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_act(GUEST, Shift.Action.USE)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.enemy == null and viewer.remaining == 1.0
 			and "BREAKOUT IN 1s" in viewer.briefing(GUEST, players[GUEST].position)
+			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position)
 			and "Spiked Bat equipped" in viewer.briefing(HOST, players[HOST].position)
-			and not kitchen.swings.has(GUEST), "the shared countdown warned both cooks before combat without resetting"):
+			and viewer.tray_item == Vector2i.ZERO and not kitchen.swings.has(GUEST),
+			"the countdown prompted the carrier and rejected a distant load and repeated start"):
+		return false
+	_use(GUEST, Shift.Station.WINDOW)
+	_use(GUEST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	if not _expect(viewer.remaining == 1.0 and viewer.tray_item == meal and kitchen.breakout_start_tray == meal
+			and viewer.hands[GUEST] == Shift.Item.EMPTY and not viewer.toppings.has(GUEST)
+			and "Brine King ready" in viewer.briefing(HOST, players[HOST].position)
+			and "Brine King ready" in viewer.briefing(GUEST, players[GUEST].position),
+			"the guest got the meal in before combat and both cooks saw the same confirmation"):
 		return false
 	kitchen.tick(1.0, players, _respawn)
 	_replay_snapshot()

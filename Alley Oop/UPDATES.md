@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Last call for the breakout meal
+
+- **Changed:** Any cook carrying a Brine King can load it at the Order Window during the countdown if the Pass Tray is empty. The timer keeps running, everyone sees when the burger is ready, and a retry restores it.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. It rejected a load from across the room, moved one burger from the guest's hand to the tray at the window without resetting the timer, and showed the confirmation in both cooks' snapshot HUDs. The burger healed the crew after combat started.
+- **Next:** Try the countdown handoff on separate machines and check that both cooks see confirmation before the fight.
+
 ### 2026-12-04 — Load the meal at the Order Window
 
 - **Changed:** If the Pass Tray is empty, the host can hold a Brine King and press **E** at the Order Window to load it and start the breakout in one action. The countdown confirms the meal is ready. An occupied tray keeps its current item.
