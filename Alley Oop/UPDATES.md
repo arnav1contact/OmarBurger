@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Keep delayed handoffs at the tray
+
+- **Changed:** A Pass Tray press still targets the tray if the cook moves while the action is queued. The host checks that the cook is still in range before using it.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. It queued normal tray input, moved the cook to Stock or the Order Window, and confirmed the press neither bought a patty nor started the breakout. Contested swaps and breakout meal sharing also passed.
+- **Next:** On separate machines, race for the same tray item and walk away while comparing the handoff feedback.
+
 ### 2026-12-04 — Keep Pass Tray confirmations visible
 
 - **Changed:** Each cook gets their own short Pass Tray confirmation alongside shared kitchen updates. A cook can read what they just collected or swapped while walking away. Retry prompts stay near the tray.

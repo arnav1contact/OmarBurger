@@ -144,7 +144,13 @@ func _cook_classic(id: int) -> void:
 
 
 func _swap_at_tray(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var before := kitchen.cash
+	_deliver_delayed_tray_request(room, Shift.Station.STOCK)
+	if not _expect(kitchen.hands[HOST] == Shift.Item.EMPTY and kitchen.cash == before,
+			"a queued tray press could not buy a patty after the cook moved to stock"):
+		return false
 	var pickles := Ingredients.flag(Ingredients.Kind.PICKLES)
 	var lettuce := Ingredients.flag(Ingredients.Kind.LETTUCE)
 	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
@@ -159,16 +165,15 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 			"an occupied tray offered to swap the held burger"):
 		return false
 	players[GUEST].position = Vector3(-5, 0.02, 3)
-	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision)
 	if not _expect(kitchen.toppings[GUEST] == lettuce and kitchen.tray_item.y == pickles,
 			"a distant request could not swap the burgers"):
 		return false
 	var observed_revision := client_view.tray_revision
 	players[GUEST].position = _station_point(Shift.Station.HANDOFF)
-	room.mode = room.Mode.HOST
 	room.request_action(Shift.Action.USE)
 	# Deliver the guest's action against the same snapshot before either cook sees an update.
-	room._queue_action(GUEST, Shift.Action.USE, Vector3.ZERO, observed_revision)
+	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, observed_revision)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	# Another station can update shared feedback before the receiver sees the swaps.
@@ -187,7 +192,7 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 		return false
 	players[GUEST].position = tray_point
 	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision)
 	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
 			"the stale request stayed invalid after the original burger returned"):
 		return false
@@ -198,14 +203,17 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 		return false
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, players, func(_id): pass)
+	_deliver_delayed_tray_request(room, Shift.Station.WINDOW)
+	if not _expect(kitchen.phase == Shift.Phase.WON, "a delayed tray press could not start the breakout at the window"):
+		return false
 	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, observed_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect("Pass Tray changed" in client_view.briefing(GUEST, tray_point)
 			and "Pass Tray changed" not in client_view.briefing(HOST, tray_point),
 			"gear-up also showed the prompt only to the rejected cook"):
 		return false
-	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players, client_view.tray_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var passed := _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == Shift.BRINE_KING_RECIPE
 			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce)
@@ -213,6 +221,14 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 			"retry exchanged the complete burger and cleared the prompt")
 	kitchen.reset()
 	return passed
+
+
+func _deliver_delayed_tray_request(room, station: int) -> void:
+	players[HOST].position = _station_point(Shift.Station.HANDOFF)
+	room.request_action(Shift.Action.USE)
+	players[HOST].position = _station_point(station)
+	room.network_tick = 0
+	room._physics_process(0.0)
 
 
 func _recover_burgers(room, client_view: Shift) -> bool:
@@ -317,7 +333,10 @@ func _station_point(station: int) -> Vector3:
 
 func _use(id: int, station: int, choice := 0) -> void:
 	players[id].position = _station_point(station)
-	kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, kitchen.tray_revision if station == Shift.Station.HANDOFF else choice)
+	if station == Shift.Station.HANDOFF:
+		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision)
+	else:
+		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 
 
 func _expect(ok: bool, description: String) -> bool:

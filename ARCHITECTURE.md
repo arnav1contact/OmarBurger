@@ -14,7 +14,7 @@ The host processes grounded jump requests, three-slot inventory, and the single 
 
 The host recognizes the Pickleback recipe when a Classic gets both Dill Pickles and Shredded Lettuce. It marks that specific mutant as eligible to drop a Brine Heart. The heart has its own loot slot and stays on the floor for the shift, so it can coexist with pest loot. The host resolves competing pickups and adds the heart to the shared pantry. The Brine King is identified by its base and topping mask, which already travel through snapshots, inventory, and the pass tray.
 
-Pass Tray confirmations and retry prompts are kept per cook in the host snapshot for 2.5 seconds. Shared station and combat updates can continue during that window. Confirmations follow the cook as they leave the tray, and retry prompts appear within reach of the tray.
+Pass Tray input is sent as a tray action. The host checks tray range when it processes the request, so moving away before then cannot redirect the press to another station. Pass Tray confirmations and retry prompts are kept per cook in the host snapshot for 2.5 seconds. Shared station and combat updates can continue during that window. Confirmations follow the cook as they leave the tray, and retry prompts appear within reach of the tray.
 
 During cooking and post-shift prep, the host recovers Brine Kings from a departing cook's hand and pockets. A cooking-shift knockout also recovers a held Brine King and keeps the existing respawn and till penalty. Recovered burgers refill the Pass Tray as it clears, in order, with their toppings intact. The host keeps that queue for the shift. Only the current tray item goes into snapshots and carries forward as the breakout meal.
 
