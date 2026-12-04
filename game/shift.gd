@@ -82,7 +82,7 @@ var breakout_left := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
 var next_mutant_wait := 0.0
-var exit_count := 0
+var exit_ready := PackedInt32Array()
 var exit_sign: Label3D
 var exit_marker: MeshInstance3D
 
@@ -172,7 +172,7 @@ func reset() -> void:
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
 	next_mutant_wait = 0.0
-	exit_count = 0
+	exit_ready.clear()
 	tray_item = Vector2i.ZERO
 	health.clear()
 	swings.clear()
@@ -583,7 +583,7 @@ func _queue_breakout() -> void:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
 		tray_item = breakout_start_tray
 	breakout_left = BREAKOUT_MUTANTS.size()
-	exit_count = 0
+	exit_ready.clear()
 	next_mutant_wait = 0.0
 	phase = Phase.BREAKOUT_COUNTDOWN
 	remaining = BREAKOUT_COUNTDOWN
@@ -615,11 +615,11 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 			if next_mutant_wait <= 0.0:
 				_spawn_breakout_mutant()
 		else:
-			exit_count = 0
-			for player in players.values():
-				if player.position.distance_to(EXIT_POINT) < EXIT_RADIUS:
-					exit_count += 1
-			if exit_count > 0 and exit_count == players.size():
+			exit_ready.clear()
+			for id in players:
+				if players[id].position.distance_to(EXIT_POINT) < EXIT_RADIUS:
+					exit_ready.append(id)
+			if not exit_ready.is_empty() and exit_ready.size() == players.size():
 				_finish(Phase.ESCAPED, "BREAKOUT CLEARED! The whole crew got out.")
 
 
@@ -733,7 +733,7 @@ func snapshot() -> Dictionary:
 		loadout.append(id)
 		loadout.append(arms[id])
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
-		"breakout_left": breakout_left, "exit_count": exit_count,
+		"breakout_left": breakout_left, "exit_ready": exit_ready,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
 		"grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
@@ -751,7 +751,7 @@ func receive(state: Dictionary) -> void:
 	target_cash = state.target
 	served = state.served
 	breakout_left = state.breakout_left
-	exit_count = state.exit_count
+	exit_ready = state.exit_ready
 	message = state.message
 	hands = state.hands
 	toppings = state.toppings
@@ -849,7 +849,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
 		if breakout_left == 0:
-			goal = "Rally at the Stockroom exit (%d / %d crew)" % [exit_count, health.size()]
+			var rally := "You're at the Stockroom exit" if exit_ready.has(id) else "Rally at the Stockroom exit"
+			goal = "%s (%d / %d crew)" % [rally, exit_ready.size(), health.size()]
 		var meal := ""
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"

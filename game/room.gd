@@ -230,7 +230,19 @@ func _physics_process(delta: float) -> void:
 					guests.append(players[id].profile.name)
 			for first in range(0, guests.size(), 2):
 				header += "\n" + "   /   ".join(guests.slice(first, first + 2))
-		hud.text = "%s\n%s" % [header, shift.briefing(local_id, local.position, rack_choice, pantry_choice)]
+		var waiting := _rally_waiting() if shift.phase == Shift.Phase.BREAKOUT and shift.breakout_left == 0 else ""
+		hud.text = "%s\n%s%s" % [header, shift.briefing(local_id, local.position, rack_choice, pantry_choice), waiting]
+
+
+func _rally_waiting() -> String:
+	var missing := PackedStringArray()
+	for id in players:
+		if not shift.exit_ready.has(id):
+			missing.append(players[id].profile.name)
+	var lines := PackedStringArray()
+	for first in range(0, missing.size(), 3):
+		lines.append(", ".join(missing.slice(first, first + 3)))
+	return "\nStill outside the exit\n" + "\n".join(lines) if not lines.is_empty() else ""
 
 
 func _update_reticle(id: int, front_facing: bool, delta: float) -> void:

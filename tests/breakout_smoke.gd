@@ -31,15 +31,17 @@ func _run() -> void:
 	root.add_child(viewer)
 	await physics_frame
 	await physics_frame
-	var passed := await _escape()
+	var passed := await _escape(room)
 	if passed:
 		passed = _time_out()
+	if passed:
+		passed = _large_rally(room)
 	if passed:
 		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
 	quit(0 if passed else 1)
 
 
-func _escape() -> bool:
+func _escape(room) -> bool:
 	_act(HOST, Shift.Action.START)
 	_use(HOST, Shift.Station.WINDOW)
 	if not _expect(kitchen.phase == Shift.Phase.OPEN, "an unfinished shift could not start the breakout"):
@@ -141,10 +143,23 @@ func _escape() -> bool:
 	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
-	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_count == 1
+	var host_briefing := viewer.briefing(HOST, players[HOST].position)
+	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_ready == PackedInt32Array([HOST])
 			and viewer.exit_marker.visible
-			and "1 / 2 crew" in viewer.briefing(HOST, players[HOST].position), "one cook at the exit had to wait for the other"):
+			and "You're at the Stockroom exit (1 / 2 crew)" in host_briefing
+			and "Rally at the Stockroom exit (1 / 2 crew)" in guest_briefing
+			and room._rally_waiting() == "\nStill outside the exit\n" + players[GUEST].profile.name,
+			"the snapshot identified the cook inside and the roster named only the cook still outside"):
 		return false
+	var rally_point: Vector3 = players[HOST].position
+	players[HOST].position = Vector3(4.1, 0.02, 5.5)
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.exit_ready.is_empty() and players[HOST].profile.name in room._rally_waiting(),
+			"leaving the exit put the cook back on the waiting list"):
+		return false
+	players[HOST].position = rally_point
 	for frame in range(35):
 		await physics_frame
 		players[GUEST].move_on_host(Vector2.DOWN, 1.0 / 60.0)
@@ -260,7 +275,7 @@ func _time_out() -> bool:
 		return false
 	_use(HOST, Shift.Station.WINDOW)
 	_replay_snapshot()
-	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.breakout_left == 3 and viewer.exit_count == 0
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.breakout_left == 3 and viewer.exit_ready.is_empty()
 			and viewer.remaining == Shift.BREAKOUT_COUNTDOWN and viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
 			and viewer.weapon_for(HOST) == Weapons.Kind.MACHETE and viewer.cash == cash_before_purchase,
 			"retry restored the starting health and tray while keeping equipment and the till"):
@@ -276,12 +291,27 @@ func _time_out() -> bool:
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_act(HOST, Shift.Action.START)
 	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
-			and kitchen.exit_count == 0 and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
+			and kitchen.exit_ready.is_empty() and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
 
 
 func _win_shift() -> void:
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, players, _respawn)
+
+
+func _large_rally(room) -> bool:
+	for id in range(3, 9):
+		room._spawn(id, Vector3(0, 0.02, 4.0))
+	kitchen.phase = Shift.Phase.BREAKOUT
+	kitchen.remaining = Shift.BREAKOUT_TIME
+	players[HOST].position = Shift.EXIT_POINT
+	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	var roster: PackedStringArray = room._rally_waiting().split("\n", false)
+	return _expect(viewer.exit_ready.size() == 1 and "1 / 8 crew" in viewer.briefing(HOST, players[HOST].position)
+			and roster.size() == 4 and ", ".join(roster.slice(1)).split(", ").size() == 7,
+			"an eight-cook rally showed all seven missing cooks across three lines")
 
 
 func _bait_bites(id: int, count: int) -> void:

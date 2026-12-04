@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Stockroom rally roster
+
+- **Changed:** Once the Stockroom exit opens, each cook sees whether they are inside the rally zone. The HUD names the cooks still outside, and stepping out puts a cook back on the list.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks completing the breakout in one offline process. Serialized snapshots carried the host's rally membership. A separate eight-cook rally fixture checked that the roster listed all seven missing cooks across three lines.
+- **Next:** Play the shift and breakout on separate machines. Check whether the rally roster helps the crew regroup and use retries to compare countdown, bite warnings, and hit feedback.
+
 ### 2026-12-04 — Retry the breakout
 
 - **Changed:** After a breakout timeout, the host can press **E** at the Order Window to retry. The countdown and wave start fresh, and the crew gets back the health and Pass Tray contents it brought into the first attempt. Cooks keep their positions and weapons. **R** still opens a fresh shift.
