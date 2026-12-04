@@ -33,6 +33,7 @@ var seen_hit_msec := 0
 var hit_marker_time := 0.0
 var leave: Button
 var camera_button: Button
+var exit_drill_button: Button
 var lean_hint: Label
 var lobby_camera: Camera3D
 var shift: Shift
@@ -116,6 +117,11 @@ func _open_breakout_rehearsal() -> void:
 	_spawn(1, Vector3(0, 0.02, 4.5))
 	shift.prepare_rehearsal(players)
 	_set_menu(false)
+
+
+func _start_exit_drill() -> void:
+	if mode == Mode.HOST and multiplayer.multiplayer_peer is OfflineMultiplayerPeer and shift.prepare_exit_drill():
+		_set_menu(false)
 
 
 func _peer_joined(id: int) -> void:
@@ -481,6 +487,7 @@ func _set_menu(open: bool) -> void:
 	if not lab_scene:
 		leave.text = "Back to title" if shift.rehearsal else "Leave kitchen"
 	camera_button.visible = players.has(multiplayer.get_unique_id())
+	exit_drill_button.visible = shift.rehearsal and shift.phase == Shift.Phase.WON
 	lean_hint.visible = camera_button.visible
 	hud.visible = not open
 	reticle.visible = not open
@@ -579,6 +586,7 @@ func _build_menu() -> void:
 		creator.dismissed.connect(_close_creator)
 		creator.confirmed.connect(_confirm_creator)
 	camera_button = _add_button(column, "Switch camera (C)", _camera_from_menu)
+	exit_drill_button = _add_button(column, "Practice exit route", _start_exit_drill)
 	lean_hint = Label.new()
 	lean_hint.text = "Hold Z / X to lean · Tap Ctrl while moving to slide"
 	lean_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

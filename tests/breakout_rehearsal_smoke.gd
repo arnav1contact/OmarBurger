@@ -16,9 +16,9 @@ func _run() -> void:
 	root.add_child(room)
 	room.set_physics_process(false)
 	await physics_frame
-	var passed := _check_rehearsal(room)
+	var passed := await _check_rehearsal(room)
 	if passed:
-		print("PASS: solo breakout rehearsal opened offline, used the regular fight and retry, and left a clean title.")
+		print("PASS: solo rehearsal used the regular fight and retry, and the exit drill reached the rally from the basement without combat.")
 	quit(0 if passed else 1)
 
 
@@ -65,13 +65,49 @@ func _check_rehearsal(room) -> bool:
 			and kitchen.tray_item == meal and kitchen.weapon_for(1) == Weapons.Kind.SPATULA,
 			"reset returned to rehearsal prep with a fresh budget and meal"):
 		return false
+	if not await _check_exit_drill(room):
+		return false
 	_press(room, KEY_ESCAPE)
 	if not _expect(room.leave.text == "Back to title", "the pause menu offered to return to the title"):
 		return false
 	room.leave.pressed.emit()
 	return _expect(room.mode == room.Mode.MENU and room.players.is_empty() and kitchen.phase == Shift.Phase.READY
-			and not kitchen.rehearsal and kitchen.cash == 0 and kitchen.tray_item == Vector2i.ZERO
-			and room.multiplayer.multiplayer_peer is OfflineMultiplayerPeer, "returning cleared rehearsal state at the title")
+			and not kitchen.rehearsal and not kitchen.exit_drill and kitchen.cash == 0 and kitchen.tray_item == Vector2i.ZERO
+			and not room.exit_drill_button.visible and room.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
+			"returning cleared rehearsal state and hid the drill option at the title")
+
+
+func _check_exit_drill(room) -> bool:
+	var kitchen: Shift = room.shift
+	var start := Vector3(Shift.EXIT_POINT.x, -1.58, 16.2)
+	room.players[1].position = start
+	room.players[1].reset_movement()
+	_press(room, KEY_ESCAPE)
+	if not _expect(room.exit_drill_button.visible, "the rehearsal prep menu offered the exit drill"):
+		return false
+	room.exit_drill_button.pressed.emit()
+	if not _expect(not room.menu.visible and kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN
+			and kitchen.enemy == null and kitchen.breakout_left == 0 and room.players[1].position.z == start.z,
+			"the drill began where the cook was standing and skipped the mutant wave"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	room._physics_process(1.0 / 60.0)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy == null and room.stockroom_sign.text == "STOCKROOM EXIT"
+			and room.exit_route_signs.all(func(sign): return sign.visible), "the drill opened the regular signed rally route"):
+		return false
+	Input.action_press("forward")
+	for frame in range(180):
+		await physics_frame
+		room._physics_process(1.0 / 60.0)
+		if kitchen.phase != Shift.Phase.BREAKOUT:
+			break
+	Input.action_release("forward")
+	if not _expect(kitchen.phase == Shift.Phase.ESCAPED and "EXIT DRILL COMPLETE" in kitchen.message
+			and "mutants defeated" not in kitchen.message and "1 / 1 crew" in kitchen.message,
+			"walking up the basement ramp reached the exit and showed a route-only result"):
+		return false
+	_press(room, KEY_R)
+	return _expect(kitchen.phase == Shift.Phase.WON and not kitchen.exit_drill, "reset restored regular rehearsal prep")
 
 
 func _use(room, station: int, offset: Vector3) -> void:

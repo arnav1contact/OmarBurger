@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Solo exit route drill
+
+- **Changed:** During solo rehearsal gear-up, walk to any room and choose **Practice exit route** from the pause menu. The drill starts from that spot and opens the regular signed Stockroom rally after the countdown, with no mutant wave. **R** returns to regular rehearsal prep after the attempt.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_rehearsal_smoke.gd` with one offline cook. The test opened the drill from the basement, walked up the ramp into the Stockroom rally zone using the normal movement input, checked the route-only result, and reset prep.
+- **Next:** Rehearse the other rooms and check sign readability during a separate-machine friend playtest.
+
 ### 2026-12-04 — Solo breakout rehearsal
 
 - **Changed:** Choose **Breakout · solo rehearsal** at the title to skip to gear-up with a weapon budget and a Brine King on the Pass Tray. Start at the Order Window to practice the regular countdown, combat, and Stockroom rally. Retry at the window after a timeout or press **R** to reset the rehearsal budget and loadout.

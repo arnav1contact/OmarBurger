@@ -45,6 +45,7 @@ const LAB_SPAWN := Vector3(0, 0, 1.25)
 
 var sandbox := false
 var rehearsal := false
+var exit_drill := false
 var phase := Phase.READY
 var remaining := DURATION
 var cash := 0
@@ -156,6 +157,7 @@ func _ready() -> void:
 func reset() -> void:
 	phase = Phase.READY
 	rehearsal = false
+	exit_drill = false
 	remaining = DURATION
 	cash = 0
 	target_cash = 0
@@ -224,6 +226,14 @@ func prepare_rehearsal(players: Dictionary) -> void:
 	cash = target_cash
 	tray_item = Vector2i(Item.CLASSIC_BURGER, BRINE_KING_RECIPE)
 	message = "Breakout rehearsal. Choose a weapon or head straight to the Order Window."
+
+
+func prepare_exit_drill() -> bool:
+	if not rehearsal or phase != Phase.WON:
+		return false
+	exit_drill = true
+	_queue_breakout()
+	return true
 
 
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
@@ -598,7 +608,7 @@ func _queue_breakout() -> void:
 		for id in health:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
 		tray_item = breakout_start_tray
-	breakout_left = BREAKOUT_MUTANTS.size()
+	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
 	exit_ready.clear()
 	next_mutant_wait = 0.0
@@ -610,7 +620,10 @@ func _start_breakout() -> void:
 	phase = Phase.BREAKOUT
 	remaining = BREAKOUT_TIME
 	swings.clear()
-	_spawn_breakout_mutant()
+	if exit_drill:
+		message = "Follow the signs to the Stockroom exit."
+	else:
+		_spawn_breakout_mutant()
 
 
 func _spawn_breakout_mutant() -> void:
@@ -646,6 +659,8 @@ func _finish_breakout(outcome: int, crew_count: int) -> void:
 		headline = "BREAKOUT FAILED. Time ran out during the fight." if breakout_left > 0 else "BREAKOUT FAILED. Time ran out during the rally."
 	var total := BREAKOUT_MUTANTS.size()
 	var recap := "%s\n%d / %d mutants defeated  ·  Knockouts %d" % [headline, total - breakout_left, total, breakout_knockouts]
+	if exit_drill:
+		recap = "EXIT DRILL COMPLETE." if outcome == Phase.ESCAPED else "EXIT DRILL FAILED. Time ran out."
 	if breakout_left == 0:
 		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), crew_count]
 	if outcome == Phase.ESCAPED:
@@ -876,6 +891,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			return "%s\nE at the Order Window to retry the breakout\n%s" % [message, restart]
 		return "%s\nThe host can retry the breakout at the Order Window." % message
 	if phase == Phase.BREAKOUT_COUNTDOWN:
+		if exit_drill:
+			return "EXIT DRILL IN %ds\nFollow the signs to the Stockroom when the clock starts." % ceili(remaining)
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room" % [ceili(remaining), weapon]
 	if phase == Phase.BREAKOUT:
@@ -888,6 +905,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
+		if exit_drill:
+			return "EXIT DRILL  ·  %ds\n%s\n%s" % [ceili(remaining), goal, feedback]
 		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
@@ -899,6 +918,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  E %s  ·  Tab switch slots" % station_name(Station.HANDOFF)
 		var restart_hint := "\n" + restart if id == 1 else ""
+		if rehearsal:
+			restart_hint += "  ·  Esc for exit drill"
 		return "%s\nTill $%d  ·  %s\n%s\n%s%s" % [message, cash, rack_hint, start_hint, tray_hint, restart_hint]
 	if phase != Phase.OPEN:
 		var hint := restart if id == 1 else "Waiting for the host to open a shift"
