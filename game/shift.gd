@@ -224,8 +224,7 @@ func recover_departing_burgers(id: int) -> void:
 			recovered_burgers.append(item)
 	if recovered_burgers.size() == queued:
 		return
-	if tray_item == Vector2i.ZERO:
-		tray_item = recovered_burgers.pop_front()
+	if _refill_recovered_tray():
 		message = "A departing cook's Brine King is ready on the Pass Tray."
 	else:
 		message = "A departing cook's Brine King is saved. Clear the Pass Tray to collect it."
@@ -454,11 +453,17 @@ func _use_tray(id: int, held: int) -> void:
 		_set_held(id, tray_item)
 		message = "%s collected from the pass tray." % _item_name(tray_item.x, tray_item.y)
 		tray_item = Vector2i.ZERO
-		if not recovered_burgers.is_empty():
-			tray_item = recovered_burgers.pop_front()
+		if _refill_recovered_tray():
 			message += " A recovered Brine King is ready on the tray."
 	else:
 		message = "The pass tray is empty." if held == Item.EMPTY else "Switch to an empty slot before collecting from the tray."
+
+
+func _refill_recovered_tray() -> bool:
+	if tray_item != Vector2i.ZERO or recovered_burgers.is_empty():
+		return false
+	tray_item = recovered_burgers.pop_front()
+	return true
 
 
 func _add_topping(id: int, held: int, kind: int) -> void:
@@ -775,11 +780,18 @@ func _bite(id: int, respawn: Callable) -> void:
 			respawn.call(id)
 			message = "A cook clocked back in. The crew lost %d seconds." % int(BREAKOUT_BITE_PENALTY)
 			return
+		var held := Vector2i(hands[id], toppings.get(id, 0))
 		_empty_hands(id)
 		health[id] = MAX_HEALTH
 		cash = maxi(0, cash - 8)
 		respawn.call(id)
 		message = "A cook got chomped and clocked back in. The till lost $8."
+		if _is_brine_king(held.x, held.y):
+			recovered_burgers.append(held)
+			if _refill_recovered_tray():
+				message += " Their Brine King is ready on the Pass Tray."
+			else:
+				message += " Clear the Pass Tray to collect their Brine King."
 	else:
 		message = "CHOMP! Something just took a bite."
 

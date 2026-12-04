@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Save the burger after a knockout
+
+- **Changed:** A cook who gets knocked out while holding a Brine King sends it to the Pass Tray with its toppings intact. If the tray is occupied, the burger appears when the crew clears it. The cook still respawns, the till loses $8, and stowed items stay in their slots.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/brine_king_smoke.gd` with two simulated cooks in one offline process. A real mutant bite sequence preserved the burger through an occupied tray and a serialized snapshot. The check also verified the respawn, till penalty, and untouched stowed burger.
+- **Next:** Play a shift on separate machines and check that the crew can recover its breakout meal when the cook carrying it disconnects or gets knocked out.
+
 ### 2026-12-04 — Recover a departing cook's Brine King
 
 - **Changed:** If a cook leaves during the shift or gear-up, their held and stowed Brine Kings go to the Pass Tray. An occupied tray keeps its current item. Recovered burgers appear as it clears, with their toppings intact.

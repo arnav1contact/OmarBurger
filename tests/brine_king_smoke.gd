@@ -36,7 +36,9 @@ func _run() -> void:
 	if passed:
 		passed = _recover_burgers(room, client_view)
 	if passed:
-		print("PASS: two offline cooks crafted and served a Brine King and recovered held and stowed burgers after departure.")
+		passed = _recover_after_knockout(room, client_view)
+	if passed:
+		print("PASS: two offline cooks crafted and served a Brine King and checked recovery after departure and knockout.")
 	quit(0 if passed else 1)
 
 
@@ -187,6 +189,43 @@ func _recover_burgers(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	return _expect(client_view.tray_item == brine and kitchen.recovered_burgers.is_empty(),
 			"an empty tray received a departing cook's burger immediately during cooking")
+
+
+func _recover_after_knockout(room, client_view: Shift) -> bool:
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen.reset()
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	_use(HOST, Shift.Station.STOCK)
+	_use(HOST, Shift.Station.HANDOFF)
+	var brine := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	var topped := Vector2i(brine.x, brine.y | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	kitchen.hands[GUEST] = brine.x
+	kitchen.toppings[GUEST] = brine.y
+	kitchen.act(GUEST, Shift.Action.NEXT_SLOT, Vector3.ZERO, players)
+	kitchen.hands[GUEST] = topped.x
+	kitchen.toppings[GUEST] = topped.y
+	var meetup := Vector3(-3.8, 0, 2.7)
+	kitchen._release_mutant(meetup, Mutant.Kind.SKITTER)
+	players[GUEST].position = meetup + Vector3(0, 0.02, 0.65)
+	var before := kitchen.cash
+	kitchen.tick(1.2, players, room._respawn)
+	if not _expect(kitchen.health[GUEST] == 2 and kitchen.toppings[GUEST] == topped.y and kitchen.recovered_burgers.is_empty(),
+			"a regular bite left the burger in the cook's hand"):
+		return false
+	kitchen.tick(1.2, players, room._respawn)
+	kitchen.tick(1.2, players, room._respawn)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.cash == before - 8 and client_view.health[GUEST] == Shift.MAX_HEALTH
+			and client_view.hands[GUEST] == Shift.Item.EMPTY and not client_view.toppings.has(GUEST)
+			and players[GUEST].position.distance_to(meetup) > 1.0
+			and kitchen.pockets[GUEST][0] == brine and kitchen.recovered_burgers == [topped]
+			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_RAW, 0),
+			"knockout kept the penalty and stowed burger while saving only the held Brine King"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	return _expect(client_view.tray_item == topped and kitchen.recovered_burgers.is_empty(),
+			"clearing the occupied tray exposed the recovered burger with all toppings")
 
 
 func _station_point(station: int) -> Vector3:
