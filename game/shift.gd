@@ -306,6 +306,9 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 			_load_breakout_meal(id)
 			breakout_start_tray = tray_item
 		return
+	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.NEXT_SLOT and not exit_drill:
+		_cycle_inventory(id)
+		return
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
 			_swing(id, player.position, aim)
@@ -682,6 +685,17 @@ func _can_load_first_breakout_meal(id: int) -> bool:
 	return not exit_drill and breakout_start_tray == Vector2i.ZERO and _can_load_breakout_meal(id)
 
 
+func _breakout_load_hint(id: int) -> String:
+	if _can_load_first_breakout_meal(id):
+		return "\nE at the Order Window to load your Brine King."
+	if exit_drill or breakout_start_tray != Vector2i.ZERO or tray_item != Vector2i.ZERO:
+		return ""
+	for slot: Vector2i in pockets.get(id, []):
+		if _is_brine_king(slot.x, slot.y):
+			return "\nTab to select your stowed Brine King, then E at the Order Window."
+	return ""
+
+
 func _load_breakout_meal(id: int) -> void:
 	_set_tray(Vector2i(hands[id], toppings.get(id, 0)))
 	_empty_hands(id)
@@ -1003,9 +1017,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if exit_drill:
 			return "EXIT DRILL IN %ds\nFollow the signs to the Stockroom when the clock starts." % ceili(remaining)
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else ""
-		if _can_load_first_breakout_meal(id):
-			meal_hint = "\nE at the Order Window to load your Brine King."
+		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else _breakout_load_hint(id)
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
@@ -1014,11 +1026,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			if not exit_crew.is_empty() and not exit_crew.has(id):
 				rally = "Joined after the exit opened. Follow the crew to the Stockroom"
 			goal = "%s (%d / %d crew)" % [rally, exit_ready.size(), exit_crew.size()]
-		var meal := ""
+		var meal := _breakout_load_hint(id)
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
-		elif _can_load_first_breakout_meal(id):
-			meal = "\nE at the Order Window to load your Brine King."
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
 		if exit_drill:

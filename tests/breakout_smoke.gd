@@ -75,8 +75,14 @@ func _escape(room) -> bool:
 	if not _gear_up():
 		return false
 	_use(GUEST, Shift.Station.HANDOFF)
+	_act(GUEST, Shift.Action.NEXT_SLOT)
 	var prepared_cash := kitchen.cash
 	_use(HOST, Shift.Station.WINDOW)
+	if not _expect("Tab to select your stowed Brine King" in kitchen.briefing(GUEST, players[GUEST].position),
+			"the countdown pointed the carrier to their stowed burger"):
+		return false
+	for step in range(2):
+		_act(GUEST, Shift.Action.NEXT_SLOT)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN - 1.0, players, _respawn)
 	_act(HOST, Shift.Action.START)
 	_use(HOST, Shift.Station.WINDOW)
@@ -288,6 +294,7 @@ func _time_out() -> bool:
 	var saved_burger := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
 	kitchen.hands[GUEST] = saved_burger.x
 	kitchen.toppings[GUEST] = saved_burger.y
+	_act(GUEST, Shift.Action.NEXT_SLOT)
 	kitchen.health[GUEST] = 2
 	_use(HOST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.MACHETE))
 	_use(HOST, Shift.Station.WINDOW)
@@ -298,6 +305,12 @@ func _time_out() -> bool:
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	kitchen.tick(0.25, players, _respawn)
+	if not _expect("Tab to select your stowed Brine King" in kitchen.briefing(GUEST, players[GUEST].position)
+			and kitchen.pockets[GUEST][0] == saved_burger,
+			"the fight still showed how to select the stowed burger"):
+		return false
+	for step in range(2):
+		_act(GUEST, Shift.Action.NEXT_SLOT)
 	_replay_snapshot()
 	if not _expect(viewer.enemy != null and viewer.tray_item == Vector2i.ZERO
 			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),

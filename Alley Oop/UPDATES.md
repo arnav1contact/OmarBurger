@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Unstow the crew's breakout meal
+
+- **Changed:** Cooks can use Tab during the breakout countdown and fight. If the crew's first meal can still be loaded, a cook with a stowed Brine King gets a prompt to select it and deliver it at the Order Window.
+- **Verified:** Godot 4.5.1 passed the breakout and Brine King smoke checks with two simulated cooks in one offline process. The breakout check selected a stowed burger during the countdown and after combat started, then exercised delivery, sharing, and retry.
+- **Next:** With two cooks on separate machines, have the guest cycle to a stowed Brine King across the countdown boundary and check whether both HUDs show the same tray meal after delivery.
+
 ### 2026-12-04 — Deliver the first meal after the countdown
 
 - **Changed:** Cooks can still bring the crew's first Brine King to the Order Window after combat starts. The clock keeps running. Sharing the burger uses up the attempt's meal slot, while a retry restores the loaded burger.
