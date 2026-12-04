@@ -201,15 +201,16 @@ func _limb(point: Vector3, side: int, length: float, tint: Color) -> void:
 	legs.append(joint)
 
 
-func animate(delta: float) -> void:
+func animate(delta: float, winding_up := false) -> void:
 	animation_time += delta
 	bite_pose = maxf(0.0, bite_pose - delta)
 	hurt_pose = maxf(0.0, hurt_pose - delta)
 	var snap := sin(bite_pose / 0.28 * PI) if bite_pose > 0.0 else 0.0
 	var float_height := 0.39 if kind == Kind.BUNSHEE else 0.0
 	var twitch := sin(animation_time * (20.0 if kind == Kind.SKITTER else 9.0))
-	visuals.position = Vector3(twitch * hurt_pose, float_height + absf(twitch) * 0.052 + snap * 0.18, snap * 0.21)
-	jaw.position.y = 0.022 + sin(animation_time * 12.0) * 0.032 + snap * 0.18
+	var windup := 1.0 if winding_up else 0.0
+	visuals.position = Vector3(twitch * hurt_pose, float_height + absf(twitch) * 0.052 + snap * 0.18, snap * 0.21 - windup * 0.12)
+	jaw.position.y = 0.022 + sin(animation_time * 12.0) * 0.032 + snap * 0.18 - windup * 0.13
 	for index in range(legs.size()):
 		legs[index].rotation.x = sin(animation_time * (19.0 if kind == Kind.SKITTER else 8.0) + index * 1.7) * 0.36
 

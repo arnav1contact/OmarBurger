@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-04 — Dodgeable breakout bites
+
+- **Changed:** Breakout mutants stop and open their jaws for 0.6 seconds before snapping. The targeted cook gets a warning and can move or slide away. The bite stays aimed at that cook, and teammates can cancel it by finishing the mutant during the windup.
+- **Verified:** Godot 4.5.1 passed `--headless --path . --script res://tests/breakout_smoke.gd` with two simulated cooks in one offline process. The check replayed serialized snapshots for the warning and jaw pose, walked a targeted cook out of reach, and checked that the bite missed even with another cook nearby. It also covered bites that landed, interruption on defeat, and the full breakout through escape and timeout. Live multiplayer timing remains unverified.
+- **Next:** Play the two-part run with friends. Check whether the warning is readable under lag before tuning the wave, clock, and heal.
+
 ### 2026-12-04 — Stockroom breakout
 
 - **Changed:** After a won shift, the host can press **E** at the Order Window to begin a 60-second breakout. The crew keeps its equipped weapons and fights three consecutive mutants, then rallies inside the marked Stockroom exit. Knockouts respawn the cook and cost the crew eight seconds.

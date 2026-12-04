@@ -20,8 +20,10 @@ const BRINE_KING := "Brine King"
 const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
+const BITE_RANGE := 0.85
 const BREAKOUT_TIME := 60.0
 const BREAKOUT_BITE_PENALTY := 8.0
+const BREAKOUT_BITE_WINDUP := 0.6
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
 const EXIT_POINT := Vector3(4.65, 0, 8)
@@ -69,6 +71,8 @@ var enemy: Mutant
 var enemy_drops_heart := false
 var enemy_health := 0
 var enemy_hit_wait := 0.0
+var bite_target := 0
+var bite_windup := 0.0
 var grill_sign: Label3D
 var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
@@ -592,6 +596,9 @@ func _share_breakout_meal() -> void:
 
 
 func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
+	if bite_target != 0:
+		_resolve_breakout_bite(delta, players, respawn)
+		return
 	var closest := 0
 	var distance := INF
 	for id in players:
@@ -605,12 +612,34 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 		return
 	enemy_hit_wait -= delta
 	var target: Vector3 = players[closest].position
-	if distance > 0.85 or not _clear_path(enemy.position, target):
+	if distance > BITE_RANGE or not _clear_path(enemy.position, target):
 		enemy.chase(target, Mutant.SPEEDS[enemy.kind])
 	elif enemy_hit_wait <= 0.0:
+		if phase == Phase.BREAKOUT:
+			bite_target = closest
+			bite_windup = BREAKOUT_BITE_WINDUP
+			var offset := target - enemy.position
+			enemy.rotation.y = atan2(offset.x, offset.z)
+			return
 		enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
 		enemy.bite_pose = 0.28
 		_bite(closest, respawn)
+
+
+func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable) -> void:
+	bite_windup -= delta
+	if bite_windup > 0.0:
+		return
+	var id := bite_target
+	bite_target = 0
+	enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
+	enemy.bite_pose = 0.28
+	var target: CharacterBody3D = players.get(id)
+	var facing := Vector3.BACK.rotated(Vector3.UP, enemy.rotation.y)
+	if target != null and _in_reach(enemy.position, target.position, facing, BITE_RANGE):
+		_bite(id, respawn)
+	else:
+		message = "%s snapped at empty air!" % Mutant.NAMES[enemy.kind]
 
 
 func _bite(id: int, respawn: Callable) -> void:
@@ -669,7 +698,8 @@ func snapshot() -> Dictionary:
 		"tray": tray_item, "loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
-		"bite": enemy.bite_pose if enemy != null else 0.0, "hurt": enemy.hurt_pose if enemy != null else 0.0}
+		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
+		"hurt": enemy.hurt_pose if enemy != null else 0.0}
 
 
 func receive(state: Dictionary) -> void:
@@ -703,6 +733,7 @@ func receive(state: Dictionary) -> void:
 		enemy.snapshot_position = state.enemy
 		enemy.rotation.y = state.facing
 		enemy.bite_pose = state.bite
+		bite_target = state.bite_target
 		enemy.hurt_pose = state.hurt
 		enemy_health = state.enemy_health
 
@@ -727,7 +758,7 @@ func update_visuals(delta: float, remote: bool) -> void:
 	if enemy != null:
 		if remote:
 			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
-		enemy.animate(delta)
+		enemy.animate(delta, bite_target != 0)
 	var slots: Array[String] = []
 	for index in range(grill_models.size()):
 		var label := "free"
@@ -771,7 +802,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, message]
+		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id else message
+		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
 		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
@@ -868,6 +900,8 @@ func _clear_enemy() -> void:
 		enemy = null
 	enemy_health = 0
 	enemy_drops_heart = false
+	bite_target = 0
+	bite_windup = 0.0
 
 
 func _place_crate(point: Vector3, tint: Color) -> void:

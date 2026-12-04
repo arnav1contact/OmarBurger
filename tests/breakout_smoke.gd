@@ -7,6 +7,7 @@ const Ingredients = preload("res://game/ingredients.gd")
 const Weapons = preload("res://game/weapons.gd")
 const HOST := 1
 const GUEST := 2
+const BITE_READY_STEP := 1.2
 
 var kitchen: Shift
 var viewer: Shift
@@ -75,6 +76,9 @@ func _escape() -> bool:
 	_use(HOST, Shift.Station.HANDOFF)
 	if not _expect(kitchen.tray_item != Vector2i.ZERO, "a healthy crew saved the meal for later"):
 		return false
+	if not await _dodge_bite():
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
 	_bait_bites(GUEST, 2)
 	_act(GUEST, Shift.Action.USE)
 	if not _expect(kitchen.health[GUEST] == 1 and kitchen.tray_item != Vector2i.ZERO,
@@ -91,6 +95,7 @@ func _escape() -> bool:
 	if not _expect(kitchen.health[GUEST] == 2, "the consumed meal could not be used again"):
 		return false
 
+	_begin_bite(GUEST)
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
 		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
 			return false
@@ -104,7 +109,8 @@ func _escape() -> bool:
 			players[HOST].position = point + Vector3(0, 0.02, 1.35)
 			_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 			await create_timer(0.85).timeout
-		if not _expect(kitchen.enemy == null, "equipped weapons could defeat the mutant in the dining room"):
+		if not _expect(kitchen.enemy == null and kitchen.bite_target == 0,
+				"equipped weapons could defeat the mutant and cancel any pending bite"):
 			return false
 		if kitchen.breakout_left > 0:
 			kitchen.tick(0.7, players, _respawn)
@@ -131,6 +137,28 @@ func _escape() -> bool:
 			and viewer.cash == kitchen.target_cash, "the whole crew escaped without changing the shift till")
 
 
+func _dodge_bite() -> bool:
+	_begin_bite(GUEST)
+	kitchen.tick(0.2, players, _respawn)
+	_replay_snapshot()
+	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
+	var host_briefing := viewer.briefing(HOST, players[HOST].position)
+	if not _expect(viewer.bite_target == GUEST and viewer.health[GUEST] == Shift.MAX_HEALTH
+			and viewer.enemy.jaw.position.y < 0.0 and "Bite incoming" in guest_briefing
+			and "Bite incoming" not in host_briefing, "the targeted cook got a warning and the client saw the windup before damage"):
+		return false
+	for frame in range(8):
+		await physics_frame
+		players[GUEST].move_on_host(Vector2.DOWN, 1.0 / 60.0)
+		kitchen.tick(1.0 / 60.0, players, _respawn)
+	players[HOST].position = kitchen.enemy.position + Vector3(0, 0.02, 0.65)
+	kitchen.tick(0.3, players, _respawn)
+	_replay_snapshot()
+	return _expect(viewer.bite_target == 0 and viewer.enemy.bite_pose > 0.0 and "empty air" in viewer.message
+			and viewer.health[HOST] == Shift.MAX_HEALTH and viewer.health[GUEST] == Shift.MAX_HEALTH,
+			"backing out of reach dodged the bite without redirecting damage to a teammate")
+
+
 func _time_out() -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
@@ -138,7 +166,7 @@ func _time_out() -> bool:
 	var before := kitchen.remaining
 	_bait_bites(GUEST, 3)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.health[GUEST] == Shift.MAX_HEALTH
-			and is_equal_approx(kitchen.remaining, before - 3.6 - Shift.BREAKOUT_BITE_PENALTY)
+			and is_equal_approx(kitchen.remaining, before - 3 * (BITE_READY_STEP + Shift.BREAKOUT_BITE_WINDUP) - Shift.BREAKOUT_BITE_PENALTY)
 			and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA, "an unsupplied crew could play and a knockout cost time"):
 		return false
 	players[HOST].position = Shift.EXIT_POINT
@@ -162,8 +190,13 @@ func _win_shift() -> void:
 
 func _bait_bites(id: int, count: int) -> void:
 	for bite in range(count):
-		players[id].position = kitchen.enemy.position + Vector3(0, 0.02, 0.65)
-		kitchen.tick(1.2, players, _respawn)
+		_begin_bite(id)
+		kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
+
+
+func _begin_bite(id: int) -> void:
+	players[id].position = kitchen.enemy.position + Vector3(0, 0.02, 0.65)
+	kitchen.tick(BITE_READY_STEP, players, _respawn)
 
 
 func _respawn(id: int) -> void:
