@@ -36,6 +36,8 @@ func _run() -> void:
 	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
+		passed = _finish_brine_king_during_gear_up(client_view)
+	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
@@ -204,6 +206,43 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	room._set_menu(true)
 	kitchen.reset()
 	return true
+
+
+func _finish_brine_king_during_gear_up(client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var heart_choice := Ingredients.FINDS.find(HEART)
+	var egg_choice := Ingredients.FINDS.find(Ingredients.Kind.BASEMENT_EGG)
+	kitchen.pantry[HEART] = 1
+	kitchen.pantry[Ingredients.Kind.BASEMENT_EGG] = 1
+	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, func(_id): pass)
+	players[GUEST].position = _station_point(Shift.Station.PANTRY)
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice)
+	if not _expect(kitchen.pantry[HEART] == 1 and not kitchen.toppings.has(GUEST),
+			"the gear-up pantry saved the heart for a Classic already carrying Dill Pickles"):
+		return false
+	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("E  Finish Brine King" in client_view.briefing(GUEST, players[GUEST].position, 0, heart_choice),
+			"the guest HUD offered to finish the pickled Classic during gear-up"):
+		return false
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice)
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice)
+	if not _expect(kitchen.toppings[GUEST] == Shift.BRINE_KING_RECIPE and kitchen.pantry[HEART] == 0
+			and kitchen.pantry[Ingredients.Kind.BASEMENT_EGG] == 1 and kitchen.cash == kitchen.target_cash
+			and kitchen.phase == Shift.Phase.WON and kitchen.enemy == null,
+			"gear-up spent exactly one heart to finish the meal without using the other find"):
+		return false
+	kitchen.health[HOST] = 1
+	_use(GUEST, Shift.Station.WINDOW)
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, func(_id): pass)
+	_use(GUEST, Shift.Station.HANDOFF)
+	var healed := _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO,
+			"the burger finished during gear-up healed the crew in the breakout")
+	kitchen.reset()
+	return healed
 
 
 func _press_room_key(room, key: Key) -> void:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Finish the Brine King during gear-up
+
+- **Changed:** After the shift clears, a cook carrying a Classic with Dill Pickles can select a stocked Brine Heart at the Loot Pantry to finish the crew's meal before the breakout.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, plus `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check reserved the heart when the burger lacked pickles, preserved an alternate find, and used the finished burger to heal the host during combat.
+- **Next:** On two separate machines, split the cooking so one cook clears the last order while the other holds a pickled Classic. Finish the Brine King in gear-up and compare both pantry and tray HUDs before starting the fight.
+
 ### 2026-12-05 — Tell the cook who missed the last Brine Heart
 
 - **Changed:** If the Brine Heart runs out before a cook's pantry request is processed, only that cook sees the out-of-stock notice near the pantry. It stays visible for 2.5 seconds while the shared kitchen feed can show the successful craft and other actions.
