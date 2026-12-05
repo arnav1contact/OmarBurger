@@ -1206,7 +1206,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if exit_drill:
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else _breakout_load_hint(id)
+		var meal_hint := _breakout_load_hint(id)
+		if _is_brine_king(tray_item.x, tray_item.y):
+			meal_hint = "\nBrine King ready on the Pass Tray." + _brine_king_tray_extras()
 		if nearby_station(point) == Station.WINDOW:
 			meal_hint += _cook_feedback_for(id, Station.WINDOW)
 		return "BREAKOUT IN %ds\n%s equipped\n%s%s" % [ceili(remaining), weapon, _incoming_mutant_hint(), meal_hint]
@@ -1232,6 +1234,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 				if station == Station.HANDOFF:
 					meal = "\nE  Share Brine King (up to +%d health each)" % BRINE_KING_HEAL
 				meal += "  ·  %d injured cook%s" % [injured, "" if injured == 1 else "s"]
+			meal += _brine_king_tray_extras()
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := message
 		if bite_target != 0 and bite_windup > 0.0:
@@ -1242,7 +1245,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, route, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
-		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
+		var has_breakout_meal := _is_brine_king(tray_item.x, tray_item.y)
+		var tray_hint := "Brine King ready on the Pass Tray." if has_breakout_meal else "Optional: save a Brine King on the Pass Tray to heal the crew."
 		if id == 1 and _can_load_breakout_meal(id):
 			start_hint = "E at the Order Window to load your Brine King and start"
 			tray_hint = "Your Brine King will go on the empty Pass Tray."
@@ -1268,6 +1272,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			start_hint += "\nBrine Heart still on the floor in %s." % _brine_heart_location()
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
+		if has_breakout_meal:
+			tray_hint += _brine_king_tray_extras()
 		tray_hint += _tray_recovery_hint()
 		var restart_hint := "\n" + restart if id == 1 else ""
 		if rehearsal:
@@ -1351,6 +1357,11 @@ func _tray_prompt(held: int) -> String:
 		var action := "collect" if held == Item.EMPTY else "swap for"
 		return "E %s %s at the Pass Tray" % [action, _item_name(tray_item.x, tray_item.y)]
 	return "Pass Tray empty" if held == Item.EMPTY else "E leave held item on the Pass Tray"
+
+
+func _brine_king_tray_extras() -> String:
+	var extras := Ingredients.topping_names(tray_item.y & ~BRINE_KING_RECIPE)
+	return "\nTray extras: " + extras if not extras.is_empty() else ""
 
 
 func _tray_recovery_count() -> int:

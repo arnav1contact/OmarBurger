@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Show the extra toppings on the crew meal
+
+- **Changed:** The shared HUD names any extra toppings on the Brine King in the Pass Tray during gear-up, the countdown, and combat. Cooks can tell which burger the crew saved even when they are across the room.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check delivered a Brine King with Shredded Lettuce and saw the extra in host and serialized guest views. The line cleared after sharing and stayed hidden for a standard Brine King.
+- **Next:** On separate machines, swap two Brine Kings with different extra toppings at the Pass Tray, then compare both HUDs as the chosen burger carries into combat.
+
 ### 2026-12-05 — Deliver the Brine King the cook selected
 
 - **Changed:** Order Window presses for the breakout carry the selected item and toppings. If a cook switches before the host handles the press, the tray stays as it was and the cook gets a prompt to try again. The host can confirm the new choice with a fresh press to start with that meal.

@@ -66,6 +66,7 @@ func _escape(room) -> bool:
 	kitchen.pantry[Ingredients.Kind.BRINE_HEART] = 1
 	_use(GUEST, Shift.Station.PANTRY, Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART))
 	_use(GUEST, Shift.Station.PICKLES)
+	_use(GUEST, Shift.Station.LETTUCE)
 	_act(GUEST, Shift.Action.NEXT_SLOT)
 	_win_shift()
 	_use(GUEST, Shift.Station.WINDOW)
@@ -75,7 +76,8 @@ func _escape(room) -> bool:
 		return false
 	for step in range(2):
 		_act(GUEST, Shift.Action.NEXT_SLOT)
-	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	var extra_topping := "Tray extras: Shredded Lettuce"
 	_replay_snapshot()
 	if not _expect("E at the Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
 			"the guest saw how to deliver their selected burger during gear-up"):
@@ -91,7 +93,9 @@ func _escape(room) -> bool:
 	if not _expect(viewer.phase == Shift.Phase.WON and viewer.tray_item == meal
 			and viewer.hands[GUEST] == Shift.Item.EMPTY and not viewer.toppings.has(GUEST)
 			and "Brine King ready on the Pass Tray" in kitchen.briefing(HOST, players[HOST].position)
-			and "Brine King ready on the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position),
+			and "Brine King ready on the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position)
+			and extra_topping in kitchen.briefing(HOST, players[HOST].position)
+			and extra_topping in viewer.briefing(GUEST, players[GUEST].position),
 			"the guest loaded one burger and both cooks saw it while gear-up stayed open"):
 		return false
 	if not _gear_up():
@@ -143,7 +147,8 @@ func _escape(room) -> bool:
 	if not _expect(viewer.remaining == 1.0 and viewer.tray_item == meal and kitchen.breakout_start_tray == meal
 			and viewer.hands[GUEST] == Shift.Item.EMPTY and not viewer.toppings.has(GUEST)
 			and "Brine King ready" in viewer.briefing(HOST, players[HOST].position)
-			and "Brine King ready" in viewer.briefing(GUEST, players[GUEST].position),
+			and "Brine King ready" in viewer.briefing(GUEST, players[GUEST].position)
+			and extra_topping in viewer.briefing(GUEST, players[GUEST].position),
 			"the guest got the meal in before combat and both cooks saw the same confirmation"):
 		return false
 	kitchen.tick(1.0, players, _respawn)
@@ -152,7 +157,7 @@ func _escape(room) -> bool:
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.enemy != null
 			and not guest_warning.visible
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
-			and viewer.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+			and viewer.tray_item == meal and extra_topping in viewer.briefing(HOST, players[HOST].position)
 			and viewer.remaining == Shift.BREAKOUT_TIME and not viewer.exit_marker.visible,
 			"the breakout snapshot kept the weapons and meal, started the timer, and locked the exit"):
 		return false
@@ -197,6 +202,7 @@ func _escape(room) -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
 			and "injured cook" not in viewer.briefing(GUEST, tray_point)
+			and extra_topping not in viewer.briefing(GUEST, tray_point)
 			and "Crew at full health" not in viewer.briefing(GUEST, tray_point),
 			"competing meal requests healed the crew and consumed the saved burger once"):
 		return false
@@ -426,7 +432,8 @@ func _time_out() -> bool:
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_load
 			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY
 			and "Brine King ready at the Pass Tray" in kitchen.briefing(HOST, players[HOST].position)
-			and "Brine King ready at the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position),
+			and "Brine King ready at the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position)
+			and "Tray extras:" not in viewer.briefing(GUEST, players[GUEST].position),
 			"cycling across the countdown loaded one shared meal without changing the fight clock"):
 		return false
 	var tray_point: Vector3 = Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
