@@ -286,3 +286,9 @@ __________
 - Starting revision: `7a45c7ec54ac`
 - Checks: Godot startup, Mutation Lab regression, Crew movement regression, Slide regression, and two-player shift passed
 - Changed files: `Alley Oop/UPDATES.md`, `game/shift.gd`, `tests/breakout_rehearsal_smoke.gd`, `tests/breakout_smoke.gd`
+
+### Checkpoint 13
+
+- Starting revision: `2fc9baae5228`
+- Checks: Godot startup, Mutation Lab regression, Crew movement regression, Slide regression, and two-player shift passed
+- Changed files: `ARCHITECTURE.md`, `Alley Oop/UPDATES.md`, `game/shift.gd`, `tests/breakout_smoke.gd`

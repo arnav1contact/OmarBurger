@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Knock a mutant off your teammate
+
+- **Changed:** During a breakout bite windup, a landed hit from a different cook interrupts the bite and gives the target time to move. The target still gets the dodge cue, and the rest of the crew sees the interrupt prompt.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, and `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check used two nonlethal spatula hits. The targeted host's hit left the windup active, and the guest's hit cleared it in the serialized snapshot. The host took no damage when the original bite would have landed.
+- **Next:** On separate machines, trade off drawing and interrupting bites against the Bunshee to see whether the windup gives the helper enough time to react.
+
 ### 2026-12-05 — Call out the next mutant and its landmark
 
 - **Changed:** During the countdown and between enemies, the HUD names the next mutant and its spawn landmark. A cook in a side room can use the callout to decide where to regroup even when the amber marker is out of sight.

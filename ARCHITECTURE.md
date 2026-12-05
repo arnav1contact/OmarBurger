@@ -26,7 +26,7 @@ The host keeps a copy of the health and Pass Tray contents from the first breako
 
 If the required crew reaches the ring on the same host update that takes the clock to zero, the host records an escape. On escape or timeout, the host puts the attempt recap in the existing snapshot message. It uses the wave progress, the knockout count for that attempt, and the rally membership at the end of the clock. The knockout count resets on retry.
 
-During the breakout, the host locks a mutant's bite to one cook for a 0.6-second windup. Snapshots carry the target and remaining windup. Clients use that time for the jaw pose, the exclamation mark above the mutant, and the targeted cook's HUD warning. They expire the cues locally if the next snapshot is missed. At the end of the windup, the host checks that the same cook is still within reach, in front of the mutant, and visible to it. Defeating the mutant cancels the pending bite.
+During the breakout, the host locks a mutant's bite to one cook for a 0.6-second windup. Snapshots carry the target and remaining windup. Clients use that time for the jaw pose, the exclamation mark above the mutant, and the crew's HUD prompts. They expire the cues locally if the next snapshot is missed. At the end of the windup, the host checks that the same cook is still within reach, in front of the mutant, and visible to it. Defeating the mutant cancels the pending bite. A nonlethal hit from a different cook also cancels the bite and starts the mutant's normal bite cooldown.
 
 The host stamps each cook's most recent confirmed hit on a mutant or pest in the snapshot. The local reticle flashes only when that cook's stamp advances. Clients use the stamp to recognize a new hit and time the flash locally.
 

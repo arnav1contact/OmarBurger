@@ -664,7 +664,13 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 			message += " Pick up its Brine Heart with E."
 	else:
 		enemy.hurt_pose = 0.22
-		message = "WHACK! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
+		if phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id:
+			bite_target = 0
+			bite_windup = 0.0
+			enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
+			message = "Bite interrupted! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
+		else:
+			message = "WHACK! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
 
 
 func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
@@ -1104,7 +1110,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 					meal = "\nE  Share Brine King (up to +%d health each)" % BRINE_KING_HEAL
 				meal += "  ·  %d injured cook%s" % [injured, "" if injured == 1 else "s"]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
+		var feedback := message
+		if bite_target != 0 and bite_windup > 0.0:
+			feedback = "Bite incoming! Back away or slide clear." if bite_target == id else "Hit the mutant to interrupt its bite."
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
 		feedback += _tray_feedback_for(id, station)

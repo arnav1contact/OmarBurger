@@ -38,6 +38,8 @@ func _run() -> void:
 	if passed:
 		passed = _recover_breakout_meal(room)
 	if passed:
+		passed = _interrupt_teammates_bite()
+	if passed:
 		passed = _large_rally(room)
 	if passed:
 		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
@@ -541,6 +543,35 @@ func _recover_breakout_meal(room) -> bool:
 func _win_shift() -> void:
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, players, _respawn)
+
+
+func _interrupt_teammates_bite() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	_begin_bite(HOST)
+	var initial_health := kitchen.enemy_health
+	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.bite_target == HOST and viewer.enemy_health == initial_health - 1
+			and "Hit the mutant to interrupt its bite" in viewer.briefing(GUEST, players[GUEST].position),
+			"the targeted cook's hit left the windup active and their teammate saw the rescue prompt"):
+		return false
+	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.enemy != null and viewer.enemy_health == initial_health - 2
+			and viewer.bite_target == 0 and viewer.bite_windup == 0.0
+			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible,
+			"the guest's nonlethal hit interrupted the host's bite and cleared the warning"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
+	if not _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.bite_target == 0,
+			"the interrupted bite dealt no damage and the mutant waited before trying again"):
+		return false
+	kitchen.reset()
+	return true
 
 
 func _large_rally(room) -> bool:
