@@ -317,6 +317,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 				Shift.Station.HANDOFF:
 					action = Shift.Action.USE_TRAY
 					choice = shift.tray_revision
+					expected_item = shift.held_item(id)
 				Shift.Station.PANTRY:
 					action = Shift.Action.USE_PANTRY
 				Shift.Station.PICKLES:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Swap the burger the cook selected
+
+- **Changed:** Pass Tray requests during cooking and gear-up check the selected item and toppings as well as the tray state. If the cook changes slots before the host handles the press, their items and the tray stay put. Only that cook sees the retry prompt.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The recipe test queued **Tab** and **E** during gear-up and confirmed that all three Brine Kings kept their places. A fresh press swapped the Moldy Cheese burger onto the tray and both views showed its extra topping.
+- **Next:** On separate machines, have the guest cycle between two Brine Kings while swapping at an occupied tray. Compare both HUDs after a fresh press and when the chosen burger carries into combat.
+
 ### 2026-12-05 — Show the extra toppings on the crew meal
 
 - **Changed:** The shared HUD names any extra toppings on the Brine King in the Pass Tray during gear-up, the countdown, and combat. Cooks can tell which burger the crew saved even when they are across the room.

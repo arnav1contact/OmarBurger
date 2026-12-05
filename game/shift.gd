@@ -341,7 +341,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
 		elif action == Action.USE_TRAY:
-			_use_tray(id, hands[id], choice)
+			_use_tray(id, choice, expected_item)
 		elif action == Action.USE_PANTRY:
 			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				_interact(id, Station.PANTRY, choice)
@@ -378,7 +378,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				var ingredient: Dictionary = Ingredients.CATALOG[found]
 				message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
 			elif action == Action.USE_TRAY:
-				_use_tray(id, hands[id], choice)
+				_use_tray(id, choice, expected_item)
 			elif action == Action.USE_PANTRY:
 				_interact(id, Station.PANTRY, choice)
 			else:
@@ -545,19 +545,23 @@ func _set_tray(item: Vector2i) -> void:
 	tray_revision += 1
 
 
-func _use_tray(id: int, held: int, expected_revision: int) -> void:
+func _use_tray(id: int, expected_revision: int, expected_item: Vector2i) -> void:
 	if not _check_tray_revision(id, expected_revision):
 		return
+	var held := held_item(id)
+	if held != expected_item:
+		_note_cook_action(id, "Selected item changed. Check your hands and press E again.", Station.HANDOFF)
+		return
 	var incoming := tray_item
-	if incoming.x == Item.EMPTY and held == Item.EMPTY:
+	if incoming.x == Item.EMPTY and held.x == Item.EMPTY:
 		_note_cook_action(id, "The pass tray is empty.", Station.HANDOFF)
 		return
-	_set_tray(Vector2i(held, toppings.get(id, 0)))
+	_set_tray(held)
 	_set_held(id, incoming)
 	var note: String
 	if incoming.x == Item.EMPTY:
 		note = "%s left on the pass tray." % _item_name(tray_item.x, tray_item.y)
-	elif held == Item.EMPTY:
+	elif held.x == Item.EMPTY:
 		note = "%s collected from the pass tray." % _item_name(incoming.x, incoming.y)
 		if _refill_recovered_tray():
 			note += " A recovered Brine King is ready on the tray."

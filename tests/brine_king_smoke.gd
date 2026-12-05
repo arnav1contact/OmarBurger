@@ -529,7 +529,7 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 			"an occupied tray offered to swap the held burger"):
 		return false
 	players[GUEST].position = Vector3(-5, 0.02, 3)
-	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision, client_view.held_item(GUEST))
 	if not _expect(kitchen.toppings[GUEST] == lettuce and kitchen.tray_item.y == pickles,
 			"a distant request could not swap the burgers"):
 		return false
@@ -537,7 +537,7 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 	players[GUEST].position = _station_point(Shift.Station.HANDOFF)
 	room.request_action(Shift.Action.USE)
 	# Deliver the guest's action against the same snapshot before either cook sees an update.
-	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, observed_revision)
+	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, observed_revision, client_view.held_item(GUEST))
 	room.network_tick = 0
 	room._physics_process(0.0)
 	# Another station can update shared feedback before the receiver sees the swaps.
@@ -556,7 +556,7 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 		return false
 	players[GUEST].position = tray_point
 	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision, client_view.held_item(GUEST))
 	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
 			"the stale request stayed invalid after the original burger returned"):
 		return false
@@ -571,20 +571,56 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 	if not _expect(kitchen.phase == Shift.Phase.WON, "a delayed tray press could not start the breakout at the window"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision, client_view.held_item(GUEST))
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect("Pass Tray changed" in client_view.briefing(GUEST, tray_point)
 			and "Pass Tray changed" not in client_view.briefing(HOST, tray_point),
 			"gear-up also showed the prompt only to the rejected cook"):
 		return false
-	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, client_view.tray_revision, client_view.held_item(GUEST))
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var passed := _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == Shift.BRINE_KING_RECIPE
 			and client_view.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, lettuce)
 			and "Pass Tray changed" not in client_view.briefing(GUEST, tray_point),
 			"retry exchanged the complete burger and cleared the prompt")
+	if passed:
+		passed = _keep_tray_swaps_on_the_selected_item(room, client_view, tray_point)
 	kitchen.reset()
 	return passed
+
+
+func _keep_tray_swaps_on_the_selected_item(room, client_view: Shift, tray_point: Vector3) -> bool:
+	_use(GUEST, Shift.Station.HANDOFF)
+	var tray_burger := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	var previous := Vector2i(tray_burger.x, tray_burger.y | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	var selected := Vector2i(tray_burger.x, tray_burger.y | Ingredients.flag(Ingredients.Kind.MOLDY_CHEESE))
+	players[HOST].position = tray_point
+	kitchen.hands[HOST] = previous.x
+	kitchen.toppings[HOST] = previous.y
+	kitchen.pockets[HOST][1] = selected
+	room._set_menu(false)
+	var original_revision := kitchen.tray_revision
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Selected item changed"
+	if not _expect(client_view.tray_item == tray_burger and client_view.tray_revision == original_revision
+			and client_view.held_item(HOST) == selected and kitchen.pockets[HOST][0] == previous
+			and retry in client_view.briefing(HOST, tray_point) and retry not in client_view.briefing(GUEST, tray_point),
+			"a slot change left the three burgers where they were and prompted only the cook who tried to swap"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room._set_menu(true)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	return _expect(client_view.tray_item == selected and client_view.held_item(HOST) == tray_burger
+			and "Tray extras: Moldy Cheese" in kitchen.briefing(HOST, tray_point)
+			and "Tray extras: Moldy Cheese" in client_view.briefing(GUEST, tray_point)
+			and retry not in client_view.briefing(HOST, tray_point),
+			"a fresh press swapped the selected burger and both cooks saw the new tray item")
 
 
 func _deliver_delayed_tray_request(room, station: int) -> void:
@@ -732,7 +768,7 @@ func _station_point(station: int) -> Vector3:
 func _use(id: int, station: int, choice := 0) -> void:
 	players[id].position = _station_point(station)
 	if station == Shift.Station.HANDOFF:
-		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision)
+		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
 	else:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 

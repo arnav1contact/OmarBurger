@@ -677,7 +677,7 @@ func _use(id: int, station: int, choice := 0) -> void:
 		offset = Vector3(-0.88, 0.02, 0)
 	players[id].position = Shift.STATIONS[station] + offset
 	if station == Shift.Station.HANDOFF:
-		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision)
+		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
 	else:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 
