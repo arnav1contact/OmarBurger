@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Serve the burger the cook actually selected
+
+- **Changed:** Order Window requests carry the selected burger and toppings along with the displayed payout. If the selection changes before the host processes the order, the cook keeps the burgers and gets a prompt to check the current order.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check queued **Tab** and **E** together while a Brine King and a topped Mystery Burger each paid $53. The queued serve left both burgers in inventory. A fresh press sold the selected Mystery Burger at $53.
+- **Next:** On separate machines running the same build, have a guest switch between equally priced burgers while pressing **E** and verify that only a fresh serve sells the selection they see.
+
 ### 2026-12-05 — Keep the burger when its offer changes
 
 - **Changed:** If the Order Window payout changes while a serve is queued, the cook keeps their burger and sees the updated offer. Only that cook gets the prompt to check the offer and press **E** again.

@@ -299,7 +299,7 @@ func can_repeat_exit_drill() -> bool:
 	return rehearsal and exit_drill and phase in [Phase.ESCAPED, Phase.BREAKOUT_LOST]
 
 
-func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -> void:
+func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, expected_item := Vector2i.ZERO) -> void:
 	if not players.has(id):
 		return
 	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]):
@@ -314,7 +314,9 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	if action == Action.SERVE_ORDER:
 		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW:
 			var payout := order_offer(id)
-			if payout > 0 and payout != choice:
+			if expected_item != held_item(id):
+				_note_cook_action(id, "Selected burger changed. Check the order and press E again.", Station.WINDOW)
+			elif payout > 0 and payout != choice:
 				_note_cook_action(id, "Order payout changed. Check the new offer and press E again.", Station.WINDOW)
 			else:
 				if cook_feedback.get(id, {}).get("station") == Station.WINDOW:
@@ -655,9 +657,13 @@ func _matches_special(mask: int) -> bool:
 	return bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
 
 
+func held_item(id: int) -> Vector2i:
+	return Vector2i(hands.get(id, Item.EMPTY), toppings.get(id, 0))
+
+
 func order_offer(id: int) -> int:
-	var item: int = hands.get(id, Item.EMPTY)
-	return _order_payout(item, toppings.get(id, 0)) if item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER] else 0
+	var item := held_item(id)
+	return _order_payout(item.x, item.y) if item.x in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER] else 0
 
 
 func _order_payout(item: int, mask: int) -> int:

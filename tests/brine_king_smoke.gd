@@ -44,6 +44,8 @@ func _run() -> void:
 	if passed:
 		passed = _keep_burger_when_the_offer_changes(room, client_view)
 	if passed:
+		passed = _keep_same_price_burgers_separate(room, client_view)
+	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
@@ -385,7 +387,7 @@ func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
 			and "Serve Classic Burger (+$19)" in guest_offer and "Clears the shift" in guest_offer,
 			"each cook saw their own payout and could tell either burger would fill the till"):
 		return false
-	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, Shift.CLASSIC_PAY)
+	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, Shift.CLASSIC_PAY, kitchen.held_item(GUEST))
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
@@ -418,7 +420,7 @@ func _keep_burger_when_the_offer_changes(room, client_view: Shift) -> bool:
 	kitchen.toppings[HOST] = Shift.BRINE_KING_RECIPE
 	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	var till_before := kitchen.cash
-	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, 27)
+	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, 27, kitchen.held_item(GUEST))
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
@@ -437,6 +439,41 @@ func _keep_burger_when_the_offer_changes(room, client_view: Shift) -> bool:
 	var sold := _expect(kitchen.phase == Shift.Phase.WON and kitchen.served == 2 and kitchen.cash == till_before + 27 + 48
 			and kitchen.hands[HOST] == Shift.Item.EMPTY and changed not in kitchen.briefing(HOST, window),
 			"a fresh press accepted the updated offer and cleared the cook's retry prompt")
+	room._set_menu(true)
+	kitchen.reset()
+	return sold
+
+
+func _keep_same_price_burgers_separate(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var window := _station_point(Shift.Station.WINDOW)
+	var mystery_mask := Ingredients.flag(Ingredients.Kind.PICKLES) | Ingredients.flag(Ingredients.Kind.BASEMENT_EGG)
+	var till_before := kitchen.cash
+	players[HOST].position = window
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[HOST] = Shift.BRINE_KING_RECIPE
+	kitchen.pockets[HOST][1] = Vector2i(Shift.Item.MYSTERY_BURGER, mystery_mask)
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var changed := "Selected burger changed"
+	var host_hint := client_view.briefing(HOST, window)
+	if not _expect(client_view.cash == till_before and client_view.served == 0
+			and client_view.hands[HOST] == Shift.Item.MYSTERY_BURGER and client_view.toppings[HOST] == mystery_mask
+			and kitchen.pockets[HOST][0] == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+			and "Serve Mystery Burger (+$53)" in host_hint and changed in host_hint,
+			"cycling to an equally priced Mystery Burger left both burgers unsold"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var sold := _expect(kitchen.served == 1 and kitchen.cash == till_before + 53
+			and kitchen.hands[HOST] == Shift.Item.EMPTY and changed not in kitchen.briefing(HOST, window),
+			"a fresh press sold the selected Mystery Burger and cleared the retry prompt")
 	room._set_menu(true)
 	kitchen.reset()
 	return sold

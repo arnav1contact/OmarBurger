@@ -219,7 +219,7 @@ func _physics_process(delta: float) -> void:
 					var direction: Vector3 = request[1]
 					players[id].slide_on_host(Vector2(direction.x, direction.z))
 				else:
-					shift.act(id, request[0], request[1], players, request[2])
+					shift.act(id, request[0], request[1], players, request[2], request[3])
 					if request[0] == Shift.Action.NEXT_SLOT:
 						_send_inventory(id)
 					elif request[0] == Shift.Action.START:
@@ -306,8 +306,10 @@ func _send_intent(intent: Vector2) -> void:
 
 
 func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
+	var expected_item := Vector2i.ZERO
 	if action == Shift.Action.USE:
-		var cook: Player = players.get(multiplayer.get_unique_id())
+		var id := multiplayer.get_unique_id()
+		var cook: Player = players.get(id)
 		if cook != null and shift.can_pick_up_brine_heart(cook.position):
 			action = Shift.Action.PICK_UP_BRINE_HEART
 		elif cook != null:
@@ -323,24 +325,25 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 				Shift.Station.WINDOW:
 					if shift.phase == Shift.Phase.OPEN and not shift.scavenging.can_take(cook.position):
 						action = Shift.Action.SERVE_ORDER
-						choice = shift.order_offer(multiplayer.get_unique_id())
+						choice = shift.order_offer(id)
+						expected_item = shift.held_item(id)
 	if mode == Mode.HOST:
-		_queue_action(1, action, aim, choice)
+		_queue_action(1, action, aim, choice, expected_item)
 	elif mode == Mode.CLIENT:
-		_send_action.rpc_id(1, action, aim, choice)
+		_send_action.rpc_id(1, action, aim, choice, expected_item)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _send_action(action: int, aim: Vector3, choice: int) -> void:
+func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SERVE_ORDER and action != Shift.Action.START:
-		_queue_action(id, action, aim, choice)
+		_queue_action(id, action, aim, choice, expected_item)
 
 
-func _queue_action(id: int, action: int, aim: Vector3, choice: int) -> void:
+func _queue_action(id: int, action: int, aim: Vector3, choice: int, expected_item := Vector2i.ZERO) -> void:
 	var queue: Array = pending_actions.get(id, [])
 	if queue.size() < 4:
-		queue.append([action, aim, choice])
+		queue.append([action, aim, choice, expected_item])
 		pending_actions[id] = queue
 
 
