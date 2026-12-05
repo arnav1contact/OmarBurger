@@ -9,7 +9,7 @@ const DURATION := 180.0
 const COOK_TIME := 3.0
 const BURN_TIME := 12.0
 const INTERACT_RANGE := 1.45
-const TRAY_FEEDBACK_TIME := 2.5
+const COOK_FEEDBACK_TIME := 2.5
 const MYSTERY_COST := Ingredients.CATALOG[Ingredients.Kind.MYSTERY_MEAT]["cost"]
 const CLASSIC_COST := Ingredients.CATALOG[Ingredients.Kind.BEEF]["cost"]
 const CLASSIC_PAY := 19
@@ -70,7 +70,7 @@ var scavenging := Scavenge.new()
 var mutation_loot := Scavenge.new()
 var tray_item := Vector2i.ZERO
 var tray_revision := 0
-var tray_feedback: Dictionary = {}
+var cook_feedback: Dictionary = {}
 var recovered_burgers: Array[Vector2i] = []
 var received_recovery_count := -1
 var tray_model: Node3D
@@ -202,7 +202,7 @@ func reset() -> void:
 	exit_ready.clear()
 	exit_crew.clear()
 	_set_tray(Vector2i.ZERO)
-	tray_feedback.clear()
+	cook_feedback.clear()
 	recovered_burgers.clear()
 	received_recovery_count = -1
 	health.clear()
@@ -229,7 +229,7 @@ func remove_player(id: int) -> void:
 	breakout_start_health.erase(id)
 	swings.erase(id)
 	last_hit_msec.erase(id)
-	tray_feedback.erase(id)
+	cook_feedback.erase(id)
 	if bite_target == id:
 		bite_target = 0
 		bite_windup = 0.0
@@ -475,6 +475,8 @@ func _interact(id: int, station: int, choice: int) -> void:
 			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE])
 		Station.PANTRY:
 			if choice >= 0 and choice < Ingredients.FINDS.size():
+				if cook_feedback.get(id, {}).get("station") == Station.PANTRY:
+					cook_feedback.erase(id)
 				_add_topping(id, held, Ingredients.FINDS[choice])
 		Station.RACK:
 			_buy_weapon(id, choice)
@@ -514,7 +516,7 @@ func _use_tray(id: int, held: int, expected_revision: int) -> void:
 		return
 	var incoming := tray_item
 	if incoming.x == Item.EMPTY and held == Item.EMPTY:
-		_note_tray_action(id, "The pass tray is empty.", true)
+		_note_cook_action(id, "The pass tray is empty.", Station.HANDOFF)
 		return
 	_set_tray(Vector2i(held, toppings.get(id, 0)))
 	_set_held(id, incoming)
@@ -527,18 +529,18 @@ func _use_tray(id: int, held: int, expected_revision: int) -> void:
 			note += " A recovered Brine King is ready on the tray."
 	else:
 		note = "Swapped %s for %s at the Pass Tray." % [_item_name(tray_item.x, tray_item.y), _item_name(incoming.x, incoming.y)]
-	_note_tray_action(id, note)
+	_note_cook_action(id, note)
 
 
 func _check_tray_revision(id: int, expected_revision: int) -> bool:
 	if expected_revision == tray_revision:
 		return true
-	_note_tray_action(id, "The Pass Tray changed. Check it and press E again.", true)
+	_note_cook_action(id, "The Pass Tray changed. Check it and press E again.", Station.HANDOFF)
 	return false
 
 
-func _note_tray_action(id: int, text: String, at_tray_only := false) -> void:
-	tray_feedback[id] = {"text": text, "time": TRAY_FEEDBACK_TIME, "at_tray_only": at_tray_only}
+func _note_cook_action(id: int, text: String, station := Station.NONE) -> void:
+	cook_feedback[id] = {"text": text, "time": COOK_FEEDBACK_TIME, "station": station}
 
 
 func _refill_recovered_tray() -> bool:
@@ -570,9 +572,10 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 		if pantry[kind] > 0:
 			pantry[kind] -= 1
 		elif ingredient.tier != Ingredients.Tier.COMMON:
-			message = "No %s in stock. Find it around the shack or fight pests." % ingredient.name
 			if kind == Ingredients.Kind.BRINE_HEART:
-				message = "No Brine Heart in stock. Add Dill Pickles and Shredded Lettuce to a Classic to summon Pickleback."
+				_note_cook_action(id, "No Brine Heart in stock. Add Dill Pickles and Shredded Lettuce to a Classic to summon Pickleback.", Station.PANTRY)
+			else:
+				message = "No %s in stock. Find it around the shack or fight pests." % ingredient.name
 			return
 		elif cash < ingredient.cost:
 			message = "The till can't cover %s." % ingredient.name
@@ -702,11 +705,11 @@ func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
 
 
 func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
-	for id in tray_feedback.keys():
-		var note: Dictionary = tray_feedback[id]
+	for id in cook_feedback.keys():
+		var note: Dictionary = cook_feedback[id]
 		note.time -= delta
 		if note.time <= 0.0:
-			tray_feedback.erase(id)
+			cook_feedback.erase(id)
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		remaining = maxf(0.0, remaining - delta)
 		if remaining == 0.0:
@@ -856,7 +859,7 @@ func _injured_cook_count() -> int:
 func _share_breakout_meal(id: int, expected_revision: int) -> void:
 	if not _is_brine_king(tray_item.x, tray_item.y) or not _check_tray_revision(id, expected_revision):
 		return
-	tray_feedback.erase(id)
+	cook_feedback.erase(id)
 	if _injured_cook_count() == 0:
 		message = "Save the Brine King for when someone gets bitten."
 		return
@@ -865,7 +868,7 @@ func _share_breakout_meal(id: int, expected_revision: int) -> void:
 		var restored := mini(BRINE_KING_HEAL, MAX_HEALTH - int(health[cook_id]))
 		if restored > 0:
 			health[cook_id] += restored
-			_note_tray_action(cook_id, "Brine King restored %d health." % restored)
+			_note_cook_action(cook_id, "Brine King restored %d health." % restored)
 	message = "The crew shared the Brine King."
 
 
@@ -984,7 +987,7 @@ func snapshot() -> Dictionary:
 		"breakout_start_tray": breakout_start_tray,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
 		"grill": grill, "toppings": toppings, "special": special_index,
-		"tray": tray_item, "tray_revision": tray_revision, "tray_feedback": tray_feedback,
+		"tray": tray_item, "tray_revision": tray_revision, "cook_feedback": cook_feedback,
 		"tray_recovery_count": recovered_burgers.size(),
 		"loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
@@ -1009,7 +1012,7 @@ func receive(state: Dictionary) -> void:
 	toppings = state.toppings
 	tray_item = state.tray
 	tray_revision = state.tray_revision
-	tray_feedback = state.tray_feedback
+	cook_feedback = state.cook_feedback
 	received_recovery_count = state.tray_recovery_count
 	pantry = state.pantry
 	var loadout: PackedInt32Array = state.arms
@@ -1142,7 +1145,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			feedback = "Bite incoming! Back away or slide clear." if bite_target == id else "Hit the mutant to interrupt its bite."
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
-		feedback += _tray_feedback_for(id, station)
+		feedback += _cook_feedback_for(id, station)
 		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, route, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
@@ -1165,7 +1168,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if rehearsal:
 			restart_hint += "  ·  Esc for exit drill"
 		return "%s\nTill $%d  ·  %s\n%s\n%s%s%s" % [message, cash, rack_hint, start_hint, tray_hint, restart_hint,
-			_tray_feedback_for(id, prep_station)]
+			_cook_feedback_for(id, prep_station)]
 	if phase != Phase.OPEN:
 		var hint := restart if id == 1 else "Waiting for the host to open a shift"
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
@@ -1198,7 +1201,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		event_hint = ""
 	var equipped: String = Weapons.CATALOG[weapon_for(id)].name
 	var feedback := message if event_hint.is_empty() else event_hint + "\n" + message
-	feedback += _tray_feedback_for(id, station)
+	feedback += _cook_feedback_for(id, station)
 	var holding := _item_name(item, mask)
 	var extras := Ingredients.topping_names(toppings.get(id, 0))
 	if not extras.is_empty():
@@ -1241,9 +1244,9 @@ func _tray_recovery_hint() -> String:
 	return "\n%d recovered %s waiting. Collect the tray item with an empty slot." % [waiting, burgers]
 
 
-func _tray_feedback_for(id: int, station: int) -> String:
-	var note: Dictionary = tray_feedback.get(id, {})
-	if note.is_empty() or (note.at_tray_only and station != Station.HANDOFF):
+func _cook_feedback_for(id: int, station: int) -> String:
+	var note: Dictionary = cook_feedback.get(id, {})
+	if note.is_empty() or (note.station != Station.NONE and note.station != station):
 		return ""
 	return "\n" + note.text
 

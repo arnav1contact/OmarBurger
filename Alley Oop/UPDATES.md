@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Tell the cook who missed the last Brine Heart
+
+- **Changed:** If the Brine Heart runs out before a cook's pantry request is processed, only that cook sees the out-of-stock notice near the pantry. It stays visible for 2.5 seconds while the shared kitchen feed can show the successful craft and other actions.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check queued both requests in one host update and replayed the resulting snapshot. It checked that another station update did not erase the notice, that the notice stayed near the pantry, and that it expired.
+- **Next:** On two separate machines, race for the last Brine Heart while another cook works at a station. Check what each cook reads before leaving the pantry.
+
 ### 2026-12-05 — Keep a pantry press tied to the pantry
 
 - **Changed:** Pressing **E** at the Loot Pantry carries the selected ingredient and the station to the host. The cook must still be in pantry range when the host processes it, so a delayed press cannot apply another station's topping after the cook moves.

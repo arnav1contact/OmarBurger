@@ -179,11 +179,27 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var pantry_point := _station_point(Shift.Station.PANTRY)
+	var out_of_stock := "No Brine Heart in stock"
 	if not _expect(client_view.toppings[HOST] == Shift.BRINE_KING_RECIPE
 			and client_view.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.PICKLES)
 			and client_view.pantry[HEART] == 0 and client_view.pantry[egg] == 1
-			and room.pantry_choice == heart_choice and "No Brine Heart in stock" in client_view.message,
-			"two queued orders for the last heart made one Brine King without using the other topping"):
+			and room.pantry_choice == heart_choice and "Legendary Brine King crafted" in client_view.message
+			and out_of_stock in client_view.briefing(GUEST, pantry_point, 0, heart_choice)
+			and out_of_stock not in client_view.briefing(HOST, pantry_point, 0, heart_choice),
+			"the last heart made one burger and only the other cook got the out-of-stock notice"):
+		return false
+	_use(HOST, Shift.Station.STOCK)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("hands are full" in client_view.message
+			and out_of_stock in client_view.briefing(GUEST, pantry_point, 0, heart_choice)
+			and out_of_stock not in client_view.briefing(GUEST, _station_point(Shift.Station.STOCK)),
+			"an unrelated station update kept the pantry notice visible only near the pantry"):
+		return false
+	kitchen.tick(Shift.COOK_FEEDBACK_TIME, players, func(_id): pass)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(out_of_stock not in client_view.briefing(GUEST, pantry_point, 0, heart_choice),
+			"the out-of-stock notice expired"):
 		return false
 	room._set_menu(true)
 	kitchen.reset()
@@ -258,7 +274,7 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 	if not _expect(kitchen.tray_item.y == pickles and kitchen.toppings[GUEST] == lettuce,
 			"the stale request stayed invalid after the original burger returned"):
 		return false
-	kitchen.tick(Shift.TRAY_FEEDBACK_TIME, players, func(_id): pass)
+	kitchen.tick(Shift.COOK_FEEDBACK_TIME, players, func(_id): pass)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect("Pass Tray changed" not in client_view.briefing(GUEST, tray_point),
 			"an unused retry prompt expired"):
