@@ -229,10 +229,13 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(0.0, players, func(_id): pass)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var loose_heart_hint := "Brine Heart still on the floor in the Kitchen."
 	if not _expect(client_view.phase == Shift.Phase.WON and client_view.mutation_loot.drop_kind == HEART
 			and client_view.mutation_loot.drop_position.is_equal_approx(heart_position)
-			and "E  Pick up Brine Heart" in client_view.briefing(GUEST, pickup_point),
-			"the last order left Pickleback's heart on the floor with a gear-up pickup prompt"):
+			and "E  Pick up Brine Heart" in client_view.briefing(GUEST, pickup_point)
+			and loose_heart_hint in client_view.briefing(GUEST, _station_point(Shift.Station.RACK))
+			and loose_heart_hint in kitchen.briefing(HOST, players[HOST].position),
+			"gear-up showed the heart's location to both cooks and a pickup prompt in range"):
 		return false
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
 	if not _expect(kitchen.pantry[HEART] == 0, "gear-up still rejected a heart pickup out of range"):
@@ -241,8 +244,10 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 		players[id].position = pickup_point
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect(client_view.mutation_loot.drop_kind == Scavenge.NO_DROP and client_view.pantry[HEART] == 1,
-			"the two gear-up pickup attempts stocked only one heart"):
+	if not _expect(client_view.mutation_loot.drop_kind == Scavenge.NO_DROP and client_view.pantry[HEART] == 1
+			and loose_heart_hint not in client_view.briefing(GUEST, _station_point(Shift.Station.RACK))
+			and loose_heart_hint not in kitchen.briefing(HOST, _station_point(Shift.Station.WINDOW)),
+			"the two pickup attempts stocked one heart and cleared both location cues"):
 		return false
 	players[GUEST].position = _station_point(Shift.Station.PANTRY)
 	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice)

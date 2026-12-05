@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Tell gear-up cooks where the heart dropped
+
+- **Changed:** The gear-up HUD names the room where an unclaimed Brine Heart is lying. When a cook gets within reach, the HUD offers the usual pickup prompt. The location clears for everyone once the heart reaches the pantry.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check compared a host view at the Order Window and a serialized guest view from the Break Room. Both identified the Kitchen drop, the nearby view offered pickup, and both location cues cleared after collection.
+- **Next:** On separate machines, have Pickleback follow a cook into a side room before it drops the heart. Clear the shift and see whether the other cook can find it from the room cue.
+
 ### 2026-12-05 — Keep Pickleback's drop through gear-up
 
 - **Changed:** A Brine Heart on the floor survives the last order and can still be collected for the crew's meal during gear-up. The world prompt shows the pickup until the crew collects it or starts the breakout.

@@ -1197,6 +1197,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 					prep_hint = "E  Finish Brine King [%d stocked]" % pantry[Ingredients.Kind.BRINE_HEART]
 		elif prep_station == Station.PICKLES and _needs_brine_topping(id, Ingredients.Kind.PICKLES):
 			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
+			start_hint += "\nBrine Heart still on the floor in %s." % _brine_heart_location()
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
 		tray_hint += _tray_recovery_hint()
@@ -1249,6 +1251,17 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB %s\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
+
+
+func _brine_heart_location() -> String:
+	var point := mutation_loot.drop_position
+	if point.z > 10.4:
+		return "the basement"
+	if point.z > 6.0:
+		if point.x < -2.325:
+			return "the Break Room"
+		return "the Stockroom" if point.x > 2.325 else "Cold Storage"
+	return "the Kitchen" if point.z < -1.0 else "Dining"
 
 
 func _rally_route_hint(point: Vector3) -> String:
