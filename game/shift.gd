@@ -96,6 +96,7 @@ var exit_ready := PackedInt32Array()
 var exit_crew := PackedInt32Array()
 var exit_sign: Label3D
 var exit_marker: MeshInstance3D
+var spawn_warning: Label3D
 
 
 func _ready() -> void:
@@ -122,6 +123,15 @@ func _ready() -> void:
 		exit_marker.position = EXIT_POINT + Vector3.UP * 0.04
 		exit_marker.hide()
 		add_child(exit_marker)
+		spawn_warning = Label3D.new()
+		spawn_warning.name = "BreakoutSpawnWarning"
+		spawn_warning.text = "MUTANT INCOMING"
+		spawn_warning.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spawn_warning.font_size = 48
+		spawn_warning.pixel_size = 0.004
+		spawn_warning.modulate = Color("ffc46c")
+		spawn_warning.hide()
+		add_child(spawn_warning)
 	for station in range(STATIONS.size()):
 		var point: Vector3 = STATIONS[station]
 		var sign_board := Label3D.new()
@@ -985,6 +995,12 @@ func receive(state: Dictionary) -> void:
 
 
 func update_visuals(delta: float, remote: bool) -> void:
+	if spawn_warning != null:
+		spawn_warning.visible = (phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]
+				and breakout_left > 0 and enemy == null)
+		if spawn_warning.visible:
+			var index := BREAKOUT_MUTANTS.size() - breakout_left
+			spawn_warning.position = BREAKOUT_SPAWNS[index] + Vector3.UP * 1.55
 	if exit_sign != null:
 		exit_sign.visible = phase == Phase.BREAKOUT
 		exit_sign.text = "STOCKROOM EXIT\n%s" % ("RALLY HERE" if breakout_left == 0 else "LOCKED")

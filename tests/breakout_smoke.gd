@@ -116,6 +116,13 @@ func _escape(room) -> bool:
 			and viewer.tray_item == Vector2i.ZERO and not kitchen.swings.has(GUEST),
 			"the countdown prompted the carrier and rejected a distant load and repeated start"):
 		return false
+	var host_warning := kitchen.get_node_or_null("BreakoutSpawnWarning") as Label3D
+	var guest_warning := viewer.get_node_or_null("BreakoutSpawnWarning") as Label3D
+	kitchen.update_visuals(0.0, false)
+	if not _expect(host_warning != null and guest_warning != null and host_warning.visible and guest_warning.visible
+			and host_warning.position == guest_warning.position and guest_warning.position.x == Shift.BREAKOUT_SPAWNS[0].x,
+			"the host and the guest snapshot marked the same first spawn during the countdown"):
+		return false
 	_use(GUEST, Shift.Station.WINDOW)
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
@@ -129,6 +136,7 @@ func _escape(room) -> bool:
 	_replay_snapshot()
 	_update_room_view(room)
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.enemy != null
+			and not guest_warning.visible
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
 			and viewer.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
 			and viewer.remaining == Shift.BREAKOUT_TIME and not viewer.exit_marker.visible,
@@ -217,9 +225,16 @@ func _escape(room) -> bool:
 			return false
 		if kitchen.breakout_left > 0:
 			kitchen.tick(0.7, players, _respawn)
-			if not _expect(kitchen.enemy == null, "each cleared mutant left a short breather"):
+			_replay_snapshot()
+			var next_spawn: Vector3 = Shift.BREAKOUT_SPAWNS[index + 1]
+			if not _expect(kitchen.enemy == null and guest_warning.visible
+					and guest_warning.position.x == next_spawn.x and guest_warning.position.z == next_spawn.z,
+					"the breather marked the next mutant's spawn point"):
 				return false
 			kitchen.tick(0.85, players, _respawn)
+			_replay_snapshot()
+			if not _expect(not guest_warning.visible, "the spawn marker disappeared when the next mutant arrived"):
+				return false
 
 	players[HOST].position = Shift.EXIT_POINT + Vector3(-0.5, 0.02, 0)
 	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
@@ -231,7 +246,7 @@ func _escape(room) -> bool:
 			and "12s" in viewer.briefing(GUEST, players[GUEST].position),
 			"beating the final mutant with two seconds left gave both cooks twelve seconds to rally"):
 		return false
-	if not _expect(room.stockroom_sign.text == "STOCKROOM EXIT"
+	if not _expect(room.stockroom_sign.text == "STOCKROOM EXIT" and not guest_warning.visible
 			and room.exit_route_signs.size() == 3 and room.exit_route_signs.all(func(sign): return sign.visible),
 			"the rally illuminated the Stockroom doorway and signs back from other rooms"):
 		return false

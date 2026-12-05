@@ -104,6 +104,7 @@ func _check_exit_drill(room) -> bool:
 		return false
 	room._physics_process(1.0 / 60.0)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy == null and room.stockroom_sign.text == "STOCKROOM EXIT"
+			and not kitchen.spawn_warning.visible
 			and "Take the ramp up to the Stockroom." in room.hud.text
 			and room.exit_route_signs.all(func(sign): return sign.visible), "the drill opened the regular signed rally route"):
 		return false

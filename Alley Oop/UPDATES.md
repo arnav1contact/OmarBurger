@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Mark where the next mutant will arrive
+
+- **Changed:** An amber **MUTANT INCOMING** sign marks the next spawn during the breakout countdown and the pause between enemies. It clears when the mutant arrives, so cooks can use the pause to reposition.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` with two simulated cooks in one offline process, plus `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check compared the host marker with a guest view restored from a serialized snapshot, checked the next two spawn positions, and confirmed the marker cleared when enemies arrived and when the rally opened. The solo exit drill stayed clear of spawn warnings.
+- **Next:** In a two-machine playtest, approach the next spawn from opposite sides of Dining and check that both cooks can locate the marker during the short pause.
+
 ### 2026-12-05 — Count a Stockroom escape at the buzzer
 
 - **Changed:** If the final required cook reaches the ring on the host update that takes the rally clock to zero, the crew escapes.
