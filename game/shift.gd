@@ -36,7 +36,7 @@ const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
-enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY }
+enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
@@ -307,6 +307,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	var player: CharacterBody3D = players[id]
 	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
 		return
+	if action == Action.USE_PANTRY and (phase != Phase.OPEN or nearby_station(player.position) != Station.PANTRY):
+		return
 	if phase == Phase.BREAKOUT_LOST:
 		if not exit_drill and id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
 			_queue_breakout()
@@ -344,7 +346,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	if phase != Phase.OPEN:
 		return
 	match action:
-		Action.USE, Action.USE_TRAY:
+		Action.USE, Action.USE_TRAY, Action.USE_PANTRY:
 			var found := mutation_loot.take(player.position)
 			if found == Scavenge.NO_DROP:
 				found = scavenging.take(player.position)
@@ -356,6 +358,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 					message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."
 			elif action == Action.USE_TRAY:
 				_use_tray(id, hands[id], choice)
+			elif action == Action.USE_PANTRY:
+				_interact(id, Station.PANTRY, choice)
 			else:
 				_interact(id, nearby_station(player.position), choice)
 		Action.DISCARD:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep a pantry press tied to the pantry
+
+- **Changed:** Pressing **E** at the Loot Pantry carries the selected ingredient and the station to the host. The cook must still be in pantry range when the host processes it, so a delayed press cannot apply another station's topping after the cook moves.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check replayed a pantry press after the cook moved to Lettuce and saw no mutation or charge. It also queued two requests for the last Brine Heart in one host update and confirmed through a serialized snapshot that only one cook used it and the other topping stayed stocked.
+- **Next:** On separate machines, have both cooks request the last heart, then have one repeat while walking away. Compare both burgers, the pantry count, and the out-of-stock message.
+
 ### 2026-12-05 — Browse stocked ingredients first
 
 - **Changed:** The Loot Pantry's arrow keys skip empty slots when anything is stocked. A completely empty pantry still shows the full catalog, as does Mutation Lab. A cook's current selection stays in place if someone uses the last of that ingredient, so pressing **E** still requests the item shown.

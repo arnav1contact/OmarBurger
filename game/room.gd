@@ -308,9 +308,13 @@ func _send_intent(intent: Vector2) -> void:
 func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 	if action == Shift.Action.USE:
 		var cook: Player = players.get(multiplayer.get_unique_id())
-		if cook != null and shift.nearby_station(cook.position) == Shift.Station.HANDOFF:
-			action = Shift.Action.USE_TRAY
-			choice = shift.tray_revision
+		if cook != null:
+			match shift.nearby_station(cook.position):
+				Shift.Station.HANDOFF:
+					action = Shift.Action.USE_TRAY
+					choice = shift.tray_revision
+				Shift.Station.PANTRY:
+					action = Shift.Action.USE_PANTRY
 	if mode == Mode.HOST:
 		_queue_action(1, action, aim, choice)
 	elif mode == Mode.CLIENT:
@@ -320,7 +324,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_TRAY and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_PANTRY and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice)
 
 

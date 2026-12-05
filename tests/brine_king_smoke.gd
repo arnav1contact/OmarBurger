@@ -34,7 +34,7 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
-		passed = _browse_stocked_pantry(room)
+		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
@@ -137,7 +137,7 @@ func _play_recipe(client_view: Shift) -> bool:
 	return _expect(kitchen.pantry[HEART] == 0 and kitchen.mutation_loot.drop_kind == Scavenge.NO_DROP, "reset cleared recipe loot")
 
 
-func _browse_stocked_pantry(room) -> bool:
+func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	room.mode = room.Mode.HOST
 	room._set_menu(false)
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
@@ -161,15 +161,29 @@ func _browse_stocked_pantry(room) -> bool:
 		return false
 	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
 	kitchen.toppings[HOST] = Ingredients.flag(Ingredients.Kind.PICKLES)
+	var before := kitchen.cash
 	_press_room_key(room, KEY_E)
+	players[HOST].position = _station_point(Shift.Station.LETTUCE)
 	room.network_tick = 0
 	room._physics_process(0.0)
+	if not _expect(kitchen.cash == before and kitchen.enemy == null and kitchen.pantry[HEART] == 1
+			and kitchen.toppings[HOST] == Ingredients.flag(Ingredients.Kind.PICKLES),
+			"a queued pantry press failed out of range without turning into a lettuce press"):
+		return false
+	players[HOST].position = _station_point(Shift.Station.PANTRY)
+	players[GUEST].position = _station_point(Shift.Station.PANTRY)
+	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	_press_room_key(room, KEY_E)
+	room._queue_action(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, heart_choice)
 	room.network_tick = 0
 	room._physics_process(0.0)
-	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.pantry[HEART] == 0
-			and room.pantry_choice == heart_choice and kitchen.pantry[egg] == 1,
-			"using the selected heart completed the recipe and kept the egg stocked on a repeated press"):
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.toppings[HOST] == Shift.BRINE_KING_RECIPE
+			and client_view.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.PICKLES)
+			and client_view.pantry[HEART] == 0 and client_view.pantry[egg] == 1
+			and room.pantry_choice == heart_choice and "No Brine Heart in stock" in client_view.message,
+			"two queued orders for the last heart made one Brine King without using the other topping"):
 		return false
 	room._set_menu(true)
 	kitchen.reset()
