@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Match rally arrivals to the floor ring
+
+- **Changed:** The Stockroom rally uses the floor ring's footprint to count arrivals. A cook jumping or sliding through the ring counts as inside while their horizontal position stays within it.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `breakout_rehearsal_smoke.gd`. The eight-cook fixture in one offline process counted a cook above the inside edge and removed them just beyond it at the same height. The two-cook breakout and one-cook timed exit drill also passed.
+- **Next:** On two separate machines, have one cook jump through the Stockroom ring near the deadline while another is already inside. Compare both HUDs as the crew clears the breakout.
+
 ### 2026-12-05 — Put the first exit turn on the rally HUD
 
 - **Changed:** Once the Stockroom rally opens, cooks in the Break Room or Cold Storage see a reminder to go through Dining. Cooks below the Stockroom see a reminder to take the ramp. The extra line clears as they leave those areas.

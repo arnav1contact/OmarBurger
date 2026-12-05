@@ -530,15 +530,21 @@ func _large_rally(room) -> bool:
 	if not _expect(kitchen.breakout_left == 0 and kitchen.remaining == 30.0,
 			"finishing the fight early kept the crew's longer rally time"):
 		return false
-	players[HOST].position = Shift.EXIT_POINT
+	players[HOST].position = Shift.EXIT_POINT + Vector3(Shift.EXIT_RADIUS - 0.1, 0.85, 0)
 	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	var roster: PackedStringArray = room._rally_waiting().split("\n", false)
 	if not _expect(viewer.exit_ready.size() == 1 and "1 / 8 crew" in viewer.briefing(HOST, players[HOST].position)
 			and roster.size() == 4 and ", ".join(roster.slice(1)).split(", ").size() == 7,
-			"an eight-cook rally showed all seven missing cooks across three lines"):
+			"a jumping cook above the ring counted and the other seven appeared on the waiting list"):
 		return false
+	players[HOST].position.x += 0.2
+	kitchen.tick(0.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.exit_ready.is_empty(), "the same jump just outside the floor ring did not count"):
+		return false
+	players[HOST].position = Shift.EXIT_POINT
 	room._remove_player(GUEST)
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()

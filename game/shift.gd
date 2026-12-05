@@ -768,7 +768,8 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 			exit_crew = PackedInt32Array(players.keys())
 		exit_ready.clear()
 		for id in exit_crew:
-			if players[id].position.distance_to(EXIT_POINT) < EXIT_RADIUS:
+			var offset: Vector3 = players[id].position - EXIT_POINT
+			if Vector2(offset.x, offset.z).length_squared() < EXIT_RADIUS * EXIT_RADIUS:
 				exit_ready.append(id)
 	if remaining <= 0.0:
 		_finish_breakout(Phase.BREAKOUT_LOST)
