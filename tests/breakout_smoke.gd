@@ -264,8 +264,10 @@ func _escape(room) -> bool:
 	players[HOST].position = Vector3(4.1, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
-	if not _expect(viewer.exit_ready.is_empty() and players[HOST].profile.name in room._rally_waiting(),
-			"leaving the exit put the cook back on the waiting list"):
+	if not _expect(viewer.exit_ready.is_empty() and players[HOST].profile.name in room._rally_waiting()
+			and "Go through Dining to reach the Stockroom." in viewer.briefing(LATE_COOK, players[LATE_COOK].position)
+			and "Go through Dining" not in viewer.briefing(HOST, players[HOST].position),
+			"the rally snapshot kept the waiting roster and directed only the side-room cook through Dining"):
 		return false
 	players[HOST].position = rally_point
 	for frame in range(35):

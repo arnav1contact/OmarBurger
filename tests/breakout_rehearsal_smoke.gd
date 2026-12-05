@@ -104,6 +104,7 @@ func _check_exit_drill(room) -> bool:
 		return false
 	room._physics_process(1.0 / 60.0)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy == null and room.stockroom_sign.text == "STOCKROOM EXIT"
+			and "Take the ramp up to the Stockroom." in room.hud.text
 			and room.exit_route_signs.all(func(sign): return sign.visible), "the drill opened the regular signed rally route"):
 		return false
 	Input.action_press("forward")
@@ -135,8 +136,14 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 	if not _expect(kitchen.remaining == Shift.BREAKOUT_MIN_RALLY_TIME,
 			"the side-room drill started with the close-fight rally clock"):
 		return false
+	room._physics_process(0.0)
+	var side_room_hint := "Go through Dining to reach the Stockroom."
+	if not _expect(side_room_hint in room.hud.text, "the rally HUD directed the cook out of the side room through Dining"):
+		return false
 	if not await _walk_until(room, "forward", func(): return cook.position.z <= 4.3, source + "-door"):
 		return _expect(false, "the cook could reach the dining room from the side room")
+	if not _expect(side_room_hint not in room.hud.text, "the side-room hint cleared once the cook reached Dining"):
+		return false
 	cook.set_look(-PI * 0.5, -0.27)
 	var floor_route: Node3D = room.exit_floor_route
 	if not _expect(floor_route.visible and _chevron_in_view(cook.view, floor_route.get_child(5), Vector3.RIGHT),

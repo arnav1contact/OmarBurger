@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Put the first exit turn on the rally HUD
+
+- **Changed:** Once the Stockroom rally opens, cooks in the Break Room or Cold Storage see a reminder to go through Dining. Cooks below the Stockroom see a reminder to take the ramp. The extra line clears as they leave those areas.
+- **Verified:** Godot 4.5.1 passed `breakout_rehearsal_smoke.gd` with one offline cook and `breakout_smoke.gd` with two simulated cooks in one offline process. The solo check saw the basement and side-room cues during the timed walks and saw the side-room cue clear in Dining. The breakout check used a serialized host snapshot to compare a late cook in a side room with a cook already in Dining.
+- **Next:** In a two-machine breakout, have one cook finish the fight while the other faces away from the sign in a side room. Check whether the HUD cue gets both cooks to the Stockroom within the rally clock.
+
 ### 2026-12-05 — Practice the twelve-second escape
 
 - **Changed:** Solo **Practice exit route** now uses the same twelve seconds a close fight leaves the crew. The countdown tells the cook how long they have to follow the signs to the Stockroom.

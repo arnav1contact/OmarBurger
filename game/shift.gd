@@ -1057,11 +1057,13 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
+		var route := ""
 		if breakout_left == 0:
 			var rally := "You're at the Stockroom exit" if exit_ready.has(id) else "Rally at the Stockroom exit"
 			if not exit_crew.is_empty() and not exit_crew.has(id):
 				rally = "Joined after the exit opened. Follow the crew to the Stockroom"
 			goal = "%s (%d / %d crew)" % [rally, exit_ready.size(), exit_crew.size()]
+			route = _rally_route_hint(point)
 		var station := nearby_station(point)
 		var meal := _breakout_load_hint(id)
 		if _is_brine_king(tray_item.x, tray_item.y):
@@ -1076,9 +1078,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
 		if exit_drill:
-			return "EXIT DRILL  ·  %ds\n%s\n%s" % [ceili(remaining), goal, feedback]
+			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
 		feedback += _tray_feedback_for(id, station)
-		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, feedback]
+		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, route, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
 		var tray_hint := "Brine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else "Optional: save a Brine King on the Pass Tray to heal the crew."
@@ -1145,6 +1147,16 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB %s\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
+
+
+func _rally_route_hint(point: Vector3) -> String:
+	# The basement ramp starts beyond the back of the Stockroom.
+	if point.z > 10.4:
+		return "\nTake the ramp up to the Stockroom."
+	# The Break Room and Cold Storage only connect to the Stockroom via Dining.
+	if point.z > 6.0 and point.x < 2.325:
+		return "\nGo through Dining to reach the Stockroom."
+	return ""
 
 
 func _tray_prompt(held: int) -> String:
