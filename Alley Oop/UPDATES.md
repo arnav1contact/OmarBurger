@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Show which cook is about to get bitten
+
+- **Changed:** During a breakout bite windup, teammates see an amber exclamation mark on the targeted cook's nameplate. The warning clears when the bite is interrupted, resolves, or expires on the receiving screen.
+- **Verified:** Godot 4.5.1 passed `hit_marker_smoke.gd`, `breakout_smoke.gd`, and `crew_movement_smoke.gd` in offline two-cook fixtures. Snapshot playback checked the target's nameplate, local expiry without another snapshot, and immediate clearing when the host snapshot cleared the bite.
+- **Next:** With a crew on separate machines, have nearby cooks draw the Bunshee's attention and check whether the nameplate lets the helper identify the target in time to interrupt.
+
 ### 2026-12-05 — Give a rescued cook room to back away
 
 - **Changed:** A teammate who interrupts a breakout bite staggers the mutant in place for 0.4 seconds. The mutant then resumes pursuit, with its bite cooldown already running.

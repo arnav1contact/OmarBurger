@@ -41,6 +41,7 @@ var avatar: Avatar
 var name_tag: Label3D
 var health_bar: Label3D
 var shown_health := Vector2i(-1, -1)
+var bite_targeted := false
 var profile: Dictionary = {}
 
 
@@ -76,7 +77,6 @@ func set_profile(look: Dictionary) -> void:
 		name_tag.pixel_size = 0.004
 		name_tag.font_size = 48
 		name_tag.outline_size = 12
-		name_tag.modulate = Color("fff1cc")
 		add_child(name_tag)
 		name_tag.visible = view == null
 		health_bar = Label3D.new()
@@ -87,7 +87,19 @@ func set_profile(look: Dictionary) -> void:
 		health_bar.outline_size = 4
 		add_child(health_bar)
 		health_bar.visible = view == null
-	name_tag.text = profile.name
+	_update_name_tag()
+
+
+func show_bite_target(targeted: bool) -> void:
+	if name_tag == null or bite_targeted == targeted:
+		return
+	bite_targeted = targeted
+	_update_name_tag()
+
+
+func _update_name_tag() -> void:
+	name_tag.text = "! " + profile.name if bite_targeted else profile.name
+	name_tag.modulate = Color("ffb66e") if bite_targeted else Color("fff1cc")
 
 
 func show_health(current: int, maximum: int) -> void:

@@ -245,6 +245,7 @@ func _physics_process(delta: float) -> void:
 	_update_exit_route(rally_open)
 	for id in players:
 		players[id].show_health(shift.health.get(id, Shift.MAX_HEALTH), Shift.MAX_HEALTH)
+		players[id].show_bite_target(id == shift.bite_target and shift.bite_windup > 0.0)
 		var item: int = shift.hands.get(id, Shift.Item.EMPTY)
 		var mask: int = shift.toppings.get(id, 0)
 		if shift.phase in [Shift.Phase.BREAKOUT_COUNTDOWN, Shift.Phase.BREAKOUT]:

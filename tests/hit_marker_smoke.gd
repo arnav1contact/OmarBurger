@@ -75,7 +75,26 @@ func _check_swings(room) -> bool:
 		return false
 	room._set_menu(true)
 	_play_snapshot(room, positions, finishing_hit)
-	return _expect(not room.reticle.visible, "the pause menu hid the marker")
+	if not _expect(not room.reticle.visible, "the pause menu hid the marker"):
+		return false
+	room._set_menu(false)
+	var warning := bytes_to_var(guest_hit) as Dictionary
+	warning.bite_target = GUEST
+	warning.bite_windup = Shift.BREAKOUT_BITE_WINDUP
+	_play_snapshot(room, positions, var_to_bytes(warning))
+	var guest_tag: Label3D = room.players[GUEST].name_tag
+	var guest_name: String = room.players[GUEST].profile.name
+	if not _expect(guest_tag.visible and guest_tag.text == "! " + guest_name
+			and not room.players[HOST].name_tag.visible,
+			"snapshot playback marked only the teammate targeted by the bite"):
+		return false
+	room.network_tick = 0
+	room._physics_process(Shift.BREAKOUT_BITE_WINDUP)
+	if not _expect(guest_tag.text == guest_name, "the target nameplate reset when the windup expired without another snapshot"):
+		return false
+	_play_snapshot(room, positions, var_to_bytes(warning))
+	_play_snapshot(room, positions, guest_hit)
+	return _expect(guest_tag.text == guest_name, "a snapshot clearing the bite removed the nameplate warning immediately")
 
 
 func _wait_for_swing(kitchen: Shift) -> void:
