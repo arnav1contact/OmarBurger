@@ -222,14 +222,21 @@ func remove_player(id: int) -> void:
 
 
 func recover_departing_burgers(id: int) -> void:
-	if phase not in [Phase.OPEN, Phase.WON] or not hands.has(id):
+	var rescue_meal := phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and _breakout_meal_slot_open()
+	if not hands.has(id) or (phase not in [Phase.OPEN, Phase.WON] and not rescue_meal):
 		return
 	var items: Array = pockets[id].duplicate()
 	items.push_front(Vector2i(hands[id], toppings.get(id, 0)))
 	var queued := recovered_burgers.size()
 	for item: Vector2i in items:
-		if _is_brine_king(item.x, item.y):
-			recovered_burgers.append(item)
+		if not _is_brine_king(item.x, item.y):
+			continue
+		if rescue_meal:
+			_set_tray(item)
+			breakout_start_tray = item
+			message = "A departing cook's Brine King is ready on the Pass Tray."
+			return
+		recovered_burgers.append(item)
 	if recovered_burgers.size() == queued:
 		return
 	if _refill_recovered_tray():
@@ -691,13 +698,17 @@ func _can_load_breakout_meal(id: int) -> bool:
 
 
 func _can_load_first_breakout_meal(id: int) -> bool:
-	return not exit_drill and breakout_start_tray == Vector2i.ZERO and _can_load_breakout_meal(id)
+	return _breakout_meal_slot_open() and _is_brine_king(hands.get(id, Item.EMPTY), toppings.get(id, 0))
+
+
+func _breakout_meal_slot_open() -> bool:
+	return not exit_drill and breakout_start_tray == Vector2i.ZERO and tray_item == Vector2i.ZERO
 
 
 func _breakout_load_hint(id: int) -> String:
 	if _can_load_first_breakout_meal(id):
 		return "\nE at the Order Window to load your Brine King."
-	if exit_drill or breakout_start_tray != Vector2i.ZERO or tray_item != Vector2i.ZERO:
+	if not _breakout_meal_slot_open():
 		return ""
 	for slot: Vector2i in pockets.get(id, []):
 		if _is_brine_king(slot.x, slot.y):

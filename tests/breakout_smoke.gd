@@ -36,6 +36,8 @@ func _run() -> void:
 	if passed:
 		passed = _time_out()
 	if passed:
+		passed = _recover_breakout_meal(room)
+	if passed:
 		passed = _large_rally(room)
 	if passed:
 		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
@@ -443,6 +445,47 @@ func _time_out() -> bool:
 	_act(HOST, Shift.Action.START)
 	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
 			and kitchen.exit_ready.is_empty() and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
+
+
+func _recover_breakout_meal(room) -> bool:
+	_win_shift()
+	var topped := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	kitchen.hands[GUEST] = topped.x
+	kitchen.toppings[GUEST] = topped.y
+	_act(GUEST, Shift.Action.NEXT_SLOT)
+	kitchen.health[HOST] = 1
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(0.25, players, _respawn)
+	var time_before_departure := kitchen.remaining
+	room.mode = room.Mode.HOST
+	room._peer_left(GUEST)
+	room._peer_left(GUEST)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_departure
+			and not viewer.hands.has(GUEST) and viewer.tray_item == topped and viewer.breakout_start_tray == topped
+			and "departing cook's Brine King" in viewer.message and kitchen.recovered_burgers.is_empty(),
+			"a guest's departure saved one stowed Brine King with its toppings and kept the clock running"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen.hands[GUEST] = topped.x
+	kitchen.toppings[GUEST] = Shift.BRINE_KING_RECIPE
+	room._peer_left(GUEST)
+	if not _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO
+			and kitchen.breakout_start_tray == topped,
+			"the saved meal healed the host and a later departure could not replace it"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_use(HOST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	room.mode = room.Mode.MENU
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.tray_item == topped
+			and viewer.health[HOST] == 1, "retry restored the exact rescued meal and starting health"):
+		return false
+	kitchen.reset()
+	return true
 
 
 func _win_shift() -> void:

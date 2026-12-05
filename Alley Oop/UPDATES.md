@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Save the crew meal when a cook disconnects
+
+- **Changed:** If the crew still has an empty meal slot during the countdown or fight, a departing cook's Brine King goes onto the Pass Tray with its toppings intact. The host checks the cook's hand and then their pockets. The rescued burger becomes the meal for that attempt and its retries.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, plus `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check used the host's departure handler during combat and verified stowed toppings, an uninterrupted clock, healing, and retry restoration. A later departure left the spent meal slot alone.
+- **Next:** In a two-machine playtest, compare the injured-cook HUDs after a delivery, then repeat with the guest disconnecting before delivery to check the recovery cue.
+
 ### 2026-12-05 — Show when the crew can use its meal
 
 - **Changed:** During the fight, the Brine King HUD tells cooks when the crew is at full health and shows how many cooks are injured as bites land. The share prompt appears at the Pass Tray when someone can heal.
