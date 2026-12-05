@@ -327,6 +327,9 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						action = Shift.Action.SERVE_ORDER
 						choice = shift.order_offer(id)
 						expected_item = shift.held_item(id)
+					elif shift.phase in [Shift.Phase.WON, Shift.Phase.BREAKOUT_COUNTDOWN, Shift.Phase.BREAKOUT]:
+						action = Shift.Action.USE_BREAKOUT_WINDOW
+						expected_item = shift.held_item(id)
 	if mode == Mode.HOST:
 		_queue_action(1, action, aim, choice, expected_item)
 	elif mode == Mode.CLIENT:
@@ -336,7 +339,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SERVE_ORDER and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_BREAKOUT_WINDOW and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice, expected_item)
 
 

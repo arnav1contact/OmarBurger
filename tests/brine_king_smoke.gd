@@ -398,12 +398,25 @@ func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
 			and "load your Brine King and start" in client_view.briefing(HOST, window),
 			"two serves in the same host update sold one burger and kept the Brine King for gear-up"):
 		return false
+	var alternate := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	kitchen.pockets[HOST][1] = alternate
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and client_view.tray_item == Vector2i.ZERO
+			and client_view.held_item(HOST) == alternate and kitchen.pockets[HOST][0].y == meal_mask
+			and "Selected burger changed" in client_view.briefing(HOST, window)
+			and "Selected burger changed" not in client_view.briefing(GUEST, window),
+			"an unseen slot change kept both Brine Kings and left the start up to the host"):
+		return false
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN
-			and kitchen.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, meal_mask),
-			"a fresh press during gear-up started the breakout with the saved Brine King")
+			and kitchen.tray_item == alternate and "Selected burger changed" not in kitchen.briefing(HOST, window),
+			"a fresh press started the breakout with the newly selected burger")
 	room._set_menu(true)
 	kitchen.reset()
 	return started

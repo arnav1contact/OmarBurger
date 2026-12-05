@@ -38,7 +38,7 @@ const EXIT_RADIUS := 1.7
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
-	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER,
+	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -312,16 +312,17 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		_take_brine_heart(player.position)
 		return
 	if action == Action.SERVE_ORDER:
-		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW:
+		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item):
 			var payout := order_offer(id)
-			if expected_item != held_item(id):
-				_note_cook_action(id, "Selected burger changed. Check the order and press E again.", Station.WINDOW)
-			elif payout > 0 and payout != choice:
+			if payout > 0 and payout != choice:
 				_note_cook_action(id, "Order payout changed. Check the new offer and press E again.", Station.WINDOW)
 			else:
-				if cook_feedback.get(id, {}).get("station") == Station.WINDOW:
-					cook_feedback.erase(id)
 				_interact(id, Station.WINDOW, 0)
+		return
+	if action == Action.USE_BREAKOUT_WINDOW:
+		if (phase in [Phase.WON, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]
+				and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item)):
+			_use_breakout_window(id)
 		return
 	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
 		return
@@ -352,16 +353,11 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				Station.RACK:
 					_buy_weapon(id, choice)
 				Station.WINDOW:
-					if not sandbox:
-						if _can_load_breakout_meal(id):
-							_load_breakout_meal(id)
-						if id == 1:
-							_queue_breakout()
+					_use_breakout_window(id)
 		return
 	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE:
-		if _can_load_first_breakout_meal(id) and nearby_station(player.position) == Station.WINDOW:
-			_load_breakout_meal(id)
-			breakout_start_tray = tray_item
+		if nearby_station(player.position) == Station.WINDOW:
+			_use_breakout_window(id)
 		return
 	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.NEXT_SLOT and not exit_drill:
 		_cycle_inventory(id)
@@ -806,6 +802,28 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
 
 
+func _check_window_item(id: int, expected_item: Vector2i) -> bool:
+	if expected_item != held_item(id):
+		_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.WINDOW)
+		return false
+	if cook_feedback.get(id, {}).get("station") == Station.WINDOW:
+		cook_feedback.erase(id)
+	return true
+
+
+func _use_breakout_window(id: int) -> void:
+	if phase == Phase.WON:
+		if sandbox:
+			return
+		if _can_load_breakout_meal(id):
+			_load_breakout_meal(id)
+		if id == 1:
+			_queue_breakout()
+	elif _can_load_first_breakout_meal(id):
+		_load_breakout_meal(id)
+		breakout_start_tray = tray_item
+
+
 func _can_load_breakout_meal(id: int) -> bool:
 	return tray_item == Vector2i.ZERO and _is_brine_king(hands.get(id, Item.EMPTY), toppings.get(id, 0))
 
@@ -1189,6 +1207,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else _breakout_load_hint(id)
+		if nearby_station(point) == Station.WINDOW:
+			meal_hint += _cook_feedback_for(id, Station.WINDOW)
 		return "BREAKOUT IN %ds\n%s equipped\n%s%s" % [ceili(remaining), weapon, _incoming_mutant_hint(), meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left

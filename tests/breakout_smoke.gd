@@ -128,7 +128,16 @@ func _escape(room) -> bool:
 			and first_callout in viewer.briefing(GUEST, players[GUEST].position),
 			"the host and guest saw the same first mutant and landmark during the countdown"):
 		return false
-	_use(GUEST, Shift.Station.WINDOW)
+	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	players[GUEST].position = window_point
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, Vector2i.ZERO)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == Vector2i.ZERO
+			and "Selected burger changed" in viewer.briefing(GUEST, window_point)
+			and "Selected burger changed" not in viewer.briefing(HOST, window_point),
+			"a stale delivery during the countdown prompted only the carrier to retry"):
+		return false
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST))
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
 	if not _expect(viewer.remaining == 1.0 and viewer.tray_item == meal and kitchen.breakout_start_tray == meal
@@ -411,7 +420,8 @@ func _time_out() -> bool:
 		return false
 	var empty_tray_revision := viewer.tray_revision
 	var time_before_load := kitchen.remaining
-	_use(GUEST, Shift.Station.WINDOW)
+	players[GUEST].position = Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST))
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_load
 			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY

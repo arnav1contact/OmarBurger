@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Deliver the Brine King the cook selected
+
+- **Changed:** Order Window presses for the breakout carry the selected item and toppings. If a cook switches before the host handles the press, the tray stays as it was and the cook gets a prompt to try again. The host can confirm the new choice with a fresh press to start with that meal.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check queued **Tab** and **E** together during gear-up, then verified that the newly selected burger only loaded on a fresh press. The breakout check verified the private retry prompt during the countdown and successful delivery during combat.
+- **Next:** On separate machines, have the guest switch between two Brine Kings with different toppings at the Order Window. Compare which burger reaches the tray before and after the countdown.
+
 ### 2026-12-05 — Serve the burger the cook actually selected
 
 - **Changed:** Order Window requests carry the selected burger and toppings along with the displayed payout. If the selection changes before the host processes the order, the cook keeps the burgers and gets a prompt to check the current order.
