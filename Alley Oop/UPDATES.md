@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Drop a bite target who disconnects
+
+- **Changed:** A cook who disconnects during a breakout bite windup immediately stops being the target. If the mutant picks another cook, it starts a fresh warning before it can bite.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `brine_king_smoke.gd` with two simulated cooks in offline processes. The breakout check invoked the host departure handler during the guest's windup and replayed a snapshot with the old warning cleared. A nearby host then got a full windup, and the guest's stowed meal still recovered to the tray.
+- **Next:** In a separate-machine playtest with three cooks, disconnect the targeted cook during a Bunshee windup and have the remaining two compare which nameplate is marked next.
+
 ### 2026-12-05 — Show which cook is about to get bitten
 
 - **Changed:** During a breakout bite windup, teammates see an amber exclamation mark on the targeted cook's nameplate. The warning clears when the bite is interrupted, resolves, or expires on the receiving screen.

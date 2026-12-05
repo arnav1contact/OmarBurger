@@ -230,6 +230,9 @@ func remove_player(id: int) -> void:
 	swings.erase(id)
 	last_hit_msec.erase(id)
 	tray_feedback.erase(id)
+	if bite_target == id:
+		bite_target = 0
+		bite_windup = 0.0
 	var rally_index := exit_crew.find(id)
 	if rally_index >= 0:
 		exit_crew.remove_at(rally_index)

@@ -508,7 +508,10 @@ func _recover_breakout_meal(room) -> bool:
 	kitchen.health[HOST] = 1
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
-	kitchen.tick(0.25, players, _respawn)
+	_begin_bite(GUEST)
+	if not _expect(kitchen.bite_target == GUEST, "the mutant targeted the guest before departure"):
+		return false
+	var last_guest_position: Vector3 = players[GUEST].position
 	var time_before_departure := kitchen.remaining
 	room.mode = room.Mode.HOST
 	room._peer_left(GUEST)
@@ -518,6 +521,16 @@ func _recover_breakout_meal(room) -> bool:
 			and not viewer.hands.has(GUEST) and viewer.tray_item == topped and viewer.breakout_start_tray == topped
 			and "departing cook's Brine King" in viewer.message and kitchen.recovered_burgers.is_empty(),
 			"a guest's departure saved one stowed Brine King with its toppings and kept the clock running"):
+		return false
+	if not _expect(viewer.bite_target == 0 and viewer.bite_windup == 0.0,
+			"the departure snapshot cleared the disconnected cook's pending bite"):
+		return false
+	players[HOST].position = last_guest_position
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.bite_target == HOST and viewer.bite_windup == Shift.BREAKOUT_BITE_WINDUP
+			and viewer.health[HOST] == 1 and "Bite incoming!" in viewer.briefing(HOST, players[HOST].position),
+			"the mutant gave the remaining cook a full warning before a new bite"):
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
 	room._spawn(GUEST, Vector3(0, 0.02, 3))
