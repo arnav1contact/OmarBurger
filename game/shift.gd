@@ -313,7 +313,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
 			_swing(id, player.position, aim)
-		elif action == Action.USE_TRAY:
+		elif action == Action.USE_TRAY and _check_tray_revision(id, choice):
+			tray_feedback.erase(id)
 			_share_breakout_meal()
 		return
 	if phase != Phase.OPEN:
@@ -470,8 +471,7 @@ func _set_tray(item: Vector2i) -> void:
 
 
 func _use_tray(id: int, held: int, expected_revision: int) -> void:
-	if expected_revision != tray_revision:
-		_note_tray_action(id, "The Pass Tray changed. Check it and press E again.", true)
+	if not _check_tray_revision(id, expected_revision):
 		return
 	var incoming := tray_item
 	if incoming.x == Item.EMPTY and held == Item.EMPTY:
@@ -489,6 +489,13 @@ func _use_tray(id: int, held: int, expected_revision: int) -> void:
 	else:
 		note = "Swapped %s for %s at the Pass Tray." % [_item_name(tray_item.x, tray_item.y), _item_name(incoming.x, incoming.y)]
 	_note_tray_action(id, note)
+
+
+func _check_tray_revision(id: int, expected_revision: int) -> bool:
+	if expected_revision == tray_revision:
+		return true
+	_note_tray_action(id, "The Pass Tray changed. Check it and press E again.", true)
+	return false
 
 
 func _note_tray_action(id: int, text: String, at_tray_only := false) -> void:
@@ -1027,13 +1034,15 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			if not exit_crew.is_empty() and not exit_crew.has(id):
 				rally = "Joined after the exit opened. Follow the crew to the Stockroom"
 			goal = "%s (%d / %d crew)" % [rally, exit_ready.size(), exit_crew.size()]
+		var station := nearby_station(point)
 		var meal := _breakout_load_hint(id)
 		if _is_brine_king(tray_item.x, tray_item.y):
-			meal = "\nE  Share Brine King (+2 health for the crew)" if nearby_station(point) == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
+			meal = "\nE  Share Brine King (+2 health for the crew)" if station == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s\n%s" % [ceili(remaining), goal, feedback]
+		feedback += _tray_feedback_for(id, station)
 		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep a delivered meal safe from delayed tray presses
+
+- **Changed:** During the fight, the host checks which Pass Tray state the cook saw before sharing a Brine King. If the tray changed, the affected cook gets a prompt to check it and press **E** again.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, and `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check delivered a stowed burger after crossing the countdown, replayed a press from when the tray was empty, and confirmed that the meal stayed on the tray and only the requesting cook saw the retry prompt. A fresh press shared the meal and cleared the prompt.
+- **Next:** With two cooks on separate machines, compare the tray HUDs as one cook delivers during the fight and the other waits near the tray to share.
+
 ### 2026-12-05 — Let guests deliver the crew meal during gear-up
 
 - **Changed:** Any cook can bring a selected Brine King to the Order Window during gear-up when the Pass Tray is empty. The crew sees the burger on the tray, and the host decides when to start the breakout.

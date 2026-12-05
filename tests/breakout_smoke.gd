@@ -334,6 +334,7 @@ func _time_out() -> bool:
 			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
 			"the carrier could still load the first meal after the mutant arrived"):
 		return false
+	var empty_tray_revision := viewer.tray_revision
 	var time_before_load := kitchen.remaining
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
@@ -343,9 +344,21 @@ func _time_out() -> bool:
 			and "Brine King ready at the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position),
 			"cycling across the countdown loaded one shared meal without changing the fight clock"):
 		return false
-	_use(GUEST, Shift.Station.HANDOFF)
-	if not _expect(kitchen.tray_item == Vector2i.ZERO and kitchen.health[GUEST] == Shift.MAX_HEALTH,
-			"the first attempt spent the saved Brine King"):
+	var tray_point: Vector3 = Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
+	players[HOST].position = tray_point
+	kitchen.act(HOST, Shift.Action.USE_TRAY, Vector3.ZERO, players, empty_tray_revision)
+	_replay_snapshot()
+	var retry_hint := "The Pass Tray changed. Check it and press E again."
+	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
+			and retry_hint in viewer.briefing(HOST, tray_point)
+			and retry_hint not in viewer.briefing(GUEST, tray_point),
+			"a press against the empty tray kept the new meal and prompted only that cook to retry"):
+		return false
+	_use(HOST, Shift.Station.HANDOFF)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == Vector2i.ZERO and viewer.health[GUEST] == Shift.MAX_HEALTH
+			and retry_hint not in viewer.briefing(HOST, tray_point),
+			"using the updated tray shared the meal and cleared the retry prompt"):
 		return false
 	# Represent a spare Brine King still in the crew's inventory after the first meal.
 	kitchen.hands[HOST] = saved_burger.x
