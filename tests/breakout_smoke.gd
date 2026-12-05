@@ -566,9 +566,19 @@ func _interrupt_teammates_bite() -> bool:
 			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible,
 			"the guest's nonlethal hit interrupted the host's bite and cleared the warning"):
 		return false
-	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
-	if not _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.bite_target == 0,
-			"the interrupted bite dealt no damage and the mutant waited before trying again"):
+	var interrupted_at := kitchen.enemy.position
+	players[HOST].position = interrupted_at + Vector3(0, 0.02, 1.65)
+	kitchen.tick(0.2, players, _respawn)
+	_replay_snapshot()
+	if not _expect(kitchen.enemy.position.is_equal_approx(interrupted_at)
+			and viewer.enemy.snapshot_position.is_equal_approx(interrupted_at),
+			"the rescued cook could back away while the mutant staggered in place"):
+		return false
+	kitchen.tick(0.4, players, _respawn)
+	_replay_snapshot()
+	if not _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.bite_target == 0
+			and viewer.enemy.snapshot_position.distance_to(interrupted_at) > 0.0,
+			"the interrupted bite dealt no damage and pursuit resumed after the stagger"):
 		return false
 	kitchen.reset()
 	return true

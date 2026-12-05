@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Give a rescued cook room to back away
+
+- **Changed:** A teammate who interrupts a breakout bite staggers the mutant in place for 0.4 seconds. The mutant then resumes pursuit, with its bite cooldown already running.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, and `breakout_rehearsal_smoke.gd` with one offline cook. After the rescue hit, the breakout check moved the target away, confirmed the mutant stayed put in the serialized snapshot, then confirmed that pursuit resumed and the canceled bite did no damage.
+- **Next:** On separate machines, trade rescue hits against the Bunshee and see whether the pause gives the targeted cook enough room to turn a corner or reach the Pass Tray.
+
 ### 2026-12-05 — Knock a mutant off your teammate
 
 - **Changed:** During a breakout bite windup, a landed hit from a different cook interrupts the bite and gives the target time to move. The target still gets the dodge cue, and the rest of the crew sees the interrupt prompt.

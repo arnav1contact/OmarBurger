@@ -28,6 +28,7 @@ const BREAKOUT_MIN_RALLY_TIME := 12.0
 const BREAKOUT_COUNTDOWN := 3.0
 const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
+const BREAKOUT_INTERRUPT_STAGGER := 0.4
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
 const BREAKOUT_SPAWN_AREAS := ["the Break Room", "the Stockroom", "the Pass Tray"]
@@ -83,6 +84,7 @@ var enemy: Mutant
 var enemy_drops_heart := false
 var enemy_health := 0
 var enemy_hit_wait := 0.0
+var enemy_stagger_left := 0.0
 var bite_target := 0
 var bite_windup := 0.0
 var grill_sign: Label3D
@@ -663,10 +665,12 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 		if dropped:
 			message += " Pick up its Brine Heart with E."
 	else:
-		enemy.hurt_pose = 0.22
+		enemy.hurt_pose = maxf(enemy.hurt_pose, 0.22)
 		if phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id:
 			bite_target = 0
 			bite_windup = 0.0
+			enemy_stagger_left = BREAKOUT_INTERRUPT_STAGGER
+			enemy.hurt_pose = BREAKOUT_INTERRUPT_STAGGER
 			enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
 			message = "Bite interrupted! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
 		else:
@@ -851,6 +855,11 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 	if bite_target != 0:
 		_resolve_breakout_bite(delta, players, respawn)
 		return
+	if enemy_stagger_left > 0.0:
+		enemy_stagger_left = maxf(0.0, enemy_stagger_left - delta)
+		if enemy_stagger_left > 0.0:
+			enemy_hit_wait -= delta
+			return
 	var closest := 0
 	var distance := INF
 	for id in players:
@@ -1271,6 +1280,7 @@ func _clear_enemy() -> void:
 		enemy = null
 	enemy_health = 0
 	enemy_drops_heart = false
+	enemy_stagger_left = 0.0
 	bite_target = 0
 	bite_windup = 0.0
 
