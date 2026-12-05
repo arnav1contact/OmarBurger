@@ -34,6 +34,8 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
+		passed = _browse_stocked_pantry(room)
+	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
@@ -133,6 +135,52 @@ func _play_recipe(client_view: Shift) -> bool:
 		return false
 	kitchen.reset()
 	return _expect(kitchen.pantry[HEART] == 0 and kitchen.mutation_loot.drop_kind == Scavenge.NO_DROP, "reset cleared recipe loot")
+
+
+func _browse_stocked_pantry(room) -> bool:
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	players[HOST].position = _station_point(Shift.Station.PANTRY)
+	var heart_choice := Ingredients.FINDS.find(HEART)
+	var egg := Ingredients.Kind.BASEMENT_EGG
+	room.pantry_choice = 0
+	_press_room_key(room, KEY_RIGHT)
+	if not _expect(room.pantry_choice == 1, "an empty pantry still let cooks browse the ingredients"):
+		return false
+	kitchen.pantry[HEART] = 1
+	_press_room_key(room, KEY_RIGHT)
+	if not _expect(room.pantry_choice == heart_choice, "one press skipped empty slots to select the only stocked ingredient"):
+		return false
+	kitchen.pantry[egg] = 1
+	_press_room_key(room, KEY_RIGHT)
+	if not _expect(room.pantry_choice == Ingredients.FINDS.find(egg), "browsing right wrapped to the next stocked find"):
+		return false
+	_press_room_key(room, KEY_LEFT)
+	if not _expect(room.pantry_choice == heart_choice, "browsing left wrapped back to the Brine Heart"):
+		return false
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	kitchen.toppings[HOST] = Ingredients.flag(Ingredients.Kind.PICKLES)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.pantry[HEART] == 0
+			and room.pantry_choice == heart_choice and kitchen.pantry[egg] == 1,
+			"using the selected heart completed the recipe and kept the egg stocked on a repeated press"):
+		return false
+	room._set_menu(true)
+	kitchen.reset()
+	return true
+
+
+func _press_room_key(room, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	room._input(event)
 
 
 func _cook_classic(id: int) -> void:

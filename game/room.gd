@@ -464,7 +464,7 @@ func _input(event: InputEvent) -> void:
 				Shift.Station.RACK:
 					rack_choice = posmod(rack_choice + step, Shift.Weapons.STOCK.size())
 				Shift.Station.PANTRY:
-					pantry_choice = posmod(pantry_choice + step, Shift.Ingredients.FINDS.size())
+					pantry_choice = shift.browse_pantry(pantry_choice, step)
 		elif event.is_action_pressed("use"):
 			var station := shift.nearby_station(local.position)
 			request_action(Shift.Action.USE, Vector3.ZERO, rack_choice if station == Shift.Station.RACK else pantry_choice)

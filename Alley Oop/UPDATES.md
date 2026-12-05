@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Browse stocked ingredients first
+
+- **Changed:** The Loot Pantry's arrow keys skip empty slots when anything is stocked. A completely empty pantry still shows the full catalog, as does Mutation Lab. A cook's current selection stays in place if someone uses the last of that ingredient, so pressing **E** still requests the item shown.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check used the room's arrow-key input to reach the only stocked Brine Heart, wrap between it and a Basement Egg, and craft the Brine King. A repeated **E** after the heart was spent left the egg untouched.
+- **Next:** On two separate machines, split the Pickleback fight and the recipe handoff. Have both cooks select the last Brine Heart, then check that the second cook keeps their chosen slot and the crew uses only one heart.
+
 ### 2026-12-05 — Drop a bite target who disconnects
 
 - **Changed:** A cook who disconnects during a breakout bite windup immediately stops being the target. If the mutant picks another cook, it starts a fresh warning before it can bite.

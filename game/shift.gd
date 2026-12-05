@@ -397,6 +397,17 @@ func nearby_station(point: Vector3) -> int:
 	return nearest
 
 
+func browse_pantry(choice: int, step: int) -> int:
+	var slot_count := Ingredients.FINDS.size()
+	var next := posmod(choice + step, slot_count)
+	if not sandbox:
+		for offset in range(slot_count):
+			var candidate := posmod(next + offset * step, slot_count)
+			if pantry[Ingredients.FINDS[candidate]] > 0:
+				return candidate
+	return next
+
+
 func station_name(station: int) -> String:
 	if station == Station.PANTRY:
 		return "Loot Pantry"
