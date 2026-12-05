@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Save the second burger on the final order
+
+- **Changed:** The sale that fills the till closes the cooking shift immediately. If another serve is queued in the same host update, that cook keeps their burger for gear-up.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check queued two serves together. A Classic filled the till and the host kept the Brine King with its extra topping. A fresh press loaded that burger onto the Pass Tray and began the countdown.
+- **Next:** On separate machines, have one cook serve a Classic and the other bring a Brine King as the till approaches its target. Check that the later request keeps the burger and that both screens show gear-up before the host starts.
+
 ### 2026-12-05 — Keep serving separate from starting the breakout
 
 - **Changed:** An Order Window press made during the cooking shift can serve an order while the cook is still in range. If the shift has already cleared, that press leaves gear-up open so the host can start the fight when the crew is ready.

@@ -500,6 +500,8 @@ func _interact(id: int, station: int, choice: int) -> void:
 				if legendary:
 					order = "Legendary Brine King special served!" if matched else "Legendary Brine King served!"
 				message = order + (" Practice payout: $%d." if sandbox else " The till gains $%d.") % payout
+				if not sandbox and cash >= target_cash:
+					_finish_shift_win()
 			else:
 				message = "The customer is waiting for a finished burger."
 		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
@@ -770,7 +772,7 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 	if sandbox:
 		return
 	if cash >= target_cash:
-		_finish(Phase.WON, "SHIFT CLEARED! You served %d orders." % served)
+		_finish_shift_win()
 	elif remaining <= 0.0:
 		_finish(Phase.LOST, "SHIFT FAILED. You closed $%d short." % (target_cash - cash))
 	elif cash < MYSTERY_COST and grill.is_empty() and enemy == null and tray_item.x == Item.EMPTY and _all_inventory_empty():
@@ -1006,6 +1008,10 @@ func _all_inventory_empty() -> bool:
 			if item.x != Item.EMPTY:
 				return false
 	return true
+
+
+func _finish_shift_win() -> void:
+	_finish(Phase.WON, "SHIFT CLEARED! You served %d orders." % served)
 
 
 func _finish(outcome: int, text: String) -> void:

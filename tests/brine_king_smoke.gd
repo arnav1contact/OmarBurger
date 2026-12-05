@@ -369,20 +369,25 @@ func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
 			"a queued serve did not add lettuce after the cook moved"):
 		return false
 	players[HOST].position = window
+	var meal_mask := Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE)
+	kitchen.toppings[HOST] = meal_mask
+	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, 0)
 	_press_room_key(room, KEY_E)
-	kitchen.act(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, players)
-	kitchen.tick(0.0, players, func(_id): pass)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.phase == Shift.Phase.WON and client_view.served == 1
-			and client_view.hands[HOST] == Shift.Item.CLASSIC_BURGER,
-			"the delayed serve kept the host's burger and left gear-up open after the final order"):
+			and client_view.cash == kitchen.target_cash and client_view.hands[GUEST] == Shift.Item.EMPTY
+			and client_view.hands[HOST] == Shift.Item.CLASSIC_BURGER and client_view.toppings[HOST] == meal_mask
+			and "load your Brine King and start" in client_view.briefing(HOST, window),
+			"two serves in the same host update sold one burger and kept the Brine King for gear-up"):
 		return false
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
-	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN, "a new press during gear-up started the breakout")
+	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN
+			and kitchen.tray_item == Vector2i(Shift.Item.CLASSIC_BURGER, meal_mask),
+			"a fresh press during gear-up started the breakout with the saved Brine King")
 	room._set_menu(true)
 	kitchen.reset()
 	return started
