@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep a heart pickup from starting the fight
+
+- **Changed:** Pressing **E** on a loose Brine Heart requests a pickup. If another cook takes it first or the requesting cook moves out of range, the press ends there. Starting the breakout still takes a fresh Order Window press.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check queued two presses beside the Order Window during gear-up, banked one heart, and kept the countdown off. It also checked a delayed press after moving out of range and a fresh window press.
+- **Next:** On separate machines, defeat Pickleback near the Order Window and have both cooks reach for the heart as gear-up begins. Check the shared pantry count and that the host can choose when to start.
+
 ### 2026-12-05 — Tell gear-up cooks where the heart dropped
 
 - **Changed:** The gear-up HUD names the room where an unclaimed Brine Heart is lying. When a cook gets within reach, the HUD offers the usual pickup prompt. The location clears for everyone once the heart reaches the pantry.

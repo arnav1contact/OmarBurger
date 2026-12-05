@@ -308,7 +308,9 @@ func _send_intent(intent: Vector2) -> void:
 func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 	if action == Shift.Action.USE:
 		var cook: Player = players.get(multiplayer.get_unique_id())
-		if cook != null:
+		if cook != null and shift.can_pick_up_brine_heart(cook.position):
+			action = Shift.Action.PICK_UP_BRINE_HEART
+		elif cook != null:
 			match shift.nearby_station(cook.position):
 				Shift.Station.HANDOFF:
 					action = Shift.Action.USE_TRAY
@@ -327,7 +329,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.FINISH_WITH_PICKLES and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.PICK_UP_BRINE_HEART and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice)
 
 

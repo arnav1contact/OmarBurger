@@ -36,7 +36,7 @@ const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
-enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY, FINISH_WITH_PICKLES }
+enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY, FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
@@ -305,14 +305,16 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		else:
 			_start(players)
 	var player: CharacterBody3D = players[id]
+	if action == Action.PICK_UP_BRINE_HEART:
+		_take_brine_heart(player.position)
+		return
 	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
 		return
 	if action == Action.USE_PANTRY and nearby_station(player.position) != Station.PANTRY:
 		return
 	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
 		return
-	if (phase in [Phase.OPEN, Phase.WON]
-			and action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES]
+	if (action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES]
 			and _take_brine_heart(player.position)):
 		return
 	if phase == Phase.BREAKOUT_LOST:
@@ -380,9 +382,14 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 			_cycle_inventory(id)
 
 
+func can_pick_up_brine_heart(point: Vector3) -> bool:
+	return phase in [Phase.OPEN, Phase.WON] and mutation_loot.can_take(point)
+
+
 func _take_brine_heart(point: Vector3) -> bool:
-	if mutation_loot.take(point) == Scavenge.NO_DROP:
+	if not can_pick_up_brine_heart(point):
 		return false
+	mutation_loot.take(point)
 	var heart := Ingredients.Kind.BRINE_HEART
 	pantry[heart] = mini(255, int(pantry[heart]) + 1)
 	message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."

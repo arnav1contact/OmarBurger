@@ -38,6 +38,8 @@ func _run() -> void:
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
 	if passed:
+		passed = _contest_heart_at_window(room, client_view)
+	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
@@ -307,6 +309,45 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			"the burger finished at Dill Pickles healed the crew while the second burger stayed with the guest")
 	kitchen.reset()
 	return healed
+
+
+func _contest_heart_at_window(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, func(_id): pass)
+	var window := _station_point(Shift.Station.WINDOW)
+	var distant_drop := Vector3(-3, 0.02, 3)
+	kitchen.mutation_loot.drop_loot(HEART, distant_drop)
+	players[HOST].position = distant_drop
+	_press_room_key(room, KEY_E)
+	players[HOST].position = window
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.pantry[HEART] == 0
+			and kitchen.mutation_loot.drop_kind == HEART,
+			"moving away after a pickup press left the heart on the floor and the breakout on hold"):
+		return false
+	kitchen.mutation_loot.drop_loot(HEART, window)
+	players[HOST].position = window
+	players[GUEST].position = window
+	room._queue_action(GUEST, Shift.Action.PICK_UP_BRINE_HEART, Vector3.ZERO, 0)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and client_view.pantry[HEART] == 1
+			and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP,
+			"competing Brine Heart pickups beside the window banked one heart and did not start the breakout"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN, "a fresh Order Window press still started the breakout")
+	room._set_menu(true)
+	kitchen.reset()
+	return started
 
 
 func _press_room_key(room, key: Key) -> void:
