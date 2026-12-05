@@ -71,7 +71,25 @@ func _escape(room) -> bool:
 		return false
 	for step in range(2):
 		_act(GUEST, Shift.Action.NEXT_SLOT)
-	_use(GUEST, Shift.Station.HANDOFF)
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	_replay_snapshot()
+	if not _expect("E at the Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
+			"the guest saw how to deliver their selected burger during gear-up"):
+		return false
+	players[GUEST].position = Vector3(-5, 0.02, 3)
+	_act(GUEST, Shift.Action.USE)
+	if not _expect(kitchen.tray_item == Vector2i.ZERO and kitchen.toppings[GUEST] == meal.y,
+			"a guest outside the window's range kept their burger"):
+		return false
+	_use(GUEST, Shift.Station.WINDOW)
+	_use(GUEST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.WON and viewer.tray_item == meal
+			and viewer.hands[GUEST] == Shift.Item.EMPTY and not viewer.toppings.has(GUEST)
+			and "Brine King ready on the Pass Tray" in kitchen.briefing(HOST, players[HOST].position)
+			and "Brine King ready on the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position),
+			"the guest loaded one burger and both cooks saw it while gear-up stayed open"):
+		return false
 	if not _gear_up():
 		return false
 	_use(GUEST, Shift.Station.HANDOFF)
@@ -99,7 +117,6 @@ func _escape(room) -> bool:
 	_use(GUEST, Shift.Station.WINDOW)
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
-	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
 	if not _expect(viewer.remaining == 1.0 and viewer.tray_item == meal and kitchen.breakout_start_tray == meal
 			and viewer.hands[GUEST] == Shift.Item.EMPTY and not viewer.toppings.has(GUEST)
 			and "Brine King ready" in viewer.briefing(HOST, players[HOST].position)
@@ -303,14 +320,15 @@ func _time_out() -> bool:
 	if not _expect(kitchen.cash == cash_before_purchase and kitchen.weapon_for(GUEST) == Weapons.Kind.SPATULA,
 			"the rack closed once the breakout countdown started"):
 		return false
-	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN - 0.25, players, _respawn)
+	_act(GUEST, Shift.Action.NEXT_SLOT)
+	kitchen.tick(0.25, players, _respawn)
 	kitchen.tick(0.25, players, _respawn)
 	if not _expect("Tab to select your stowed Brine King" in kitchen.briefing(GUEST, players[GUEST].position)
 			and kitchen.pockets[GUEST][0] == saved_burger,
 			"the fight still showed how to select the stowed burger"):
 		return false
-	for step in range(2):
-		_act(GUEST, Shift.Action.NEXT_SLOT)
+	_act(GUEST, Shift.Action.NEXT_SLOT)
 	_replay_snapshot()
 	if not _expect(viewer.enemy != null and viewer.tray_item == Vector2i.ZERO
 			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
@@ -320,8 +338,10 @@ func _time_out() -> bool:
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_load
-			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY,
-			"a delayed delivery loaded the meal without changing the fight clock"):
+			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY
+			and "Brine King ready at the Pass Tray" in kitchen.briefing(HOST, players[HOST].position)
+			and "Brine King ready at the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position),
+			"cycling across the countdown loaded one shared meal without changing the fight clock"):
 		return false
 	_use(GUEST, Shift.Station.HANDOFF)
 	if not _expect(kitchen.tray_item == Vector2i.ZERO and kitchen.health[GUEST] == Shift.MAX_HEALTH,

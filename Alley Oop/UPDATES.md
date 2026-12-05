@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Let guests deliver the crew meal during gear-up
+
+- **Changed:** Any cook can bring a selected Brine King to the Order Window during gear-up when the Pass Tray is empty. The crew sees the burger on the tray, and the host decides when to start the breakout.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, plus `breakout_rehearsal_smoke.gd` with one offline cook. The breakout smoke check covered guest delivery during gear-up, rejection out of range, and a stowed burger selected across the countdown and delivered during combat. The host and the guest's serialized snapshot showed the same tray meal.
+- **Next:** On two separate machines, have the guest cycle to a stowed Brine King across the countdown, deliver it at the Order Window, and compare both HUDs before sharing it.
+
 ### 2026-12-04 — Unstow the crew's breakout meal
 
 - **Changed:** Cooks can use Tab during the breakout countdown and fight. If the crew's first meal can still be loaded, a cook with a stowed Brine King gets a prompt to select it and deliver it at the Order Window.

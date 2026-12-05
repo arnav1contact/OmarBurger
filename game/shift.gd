@@ -296,10 +296,11 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 				Station.RACK:
 					_buy_weapon(id, choice)
 				Station.WINDOW:
-					if id == 1 and not sandbox:
+					if not sandbox:
 						if _can_load_breakout_meal(id):
 							_load_breakout_meal(id)
-						_queue_breakout()
+						if id == 1:
+							_queue_breakout()
 		return
 	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE:
 		if _can_load_first_breakout_meal(id) and nearby_station(player.position) == Station.WINDOW:
@@ -1040,6 +1041,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if id == 1 and _can_load_breakout_meal(id):
 			start_hint = "E at the Order Window to load your Brine King and start"
 			tray_hint = "Your Brine King will go on the empty Pass Tray."
+		elif id != 1 and tray_item == Vector2i.ZERO:
+			var delivery_hint := _breakout_load_hint(id)
+			if not delivery_hint.is_empty():
+				tray_hint = delivery_hint.strip_edges()
 		var prep_station := nearby_station(point)
 		var rack_hint := "Gear up at the Weapon Rack in the Break Room"
 		if prep_station == Station.RACK:
