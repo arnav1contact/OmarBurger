@@ -36,7 +36,7 @@ const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
-enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY }
+enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY, FINISH_WITH_PICKLES }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
@@ -319,8 +319,11 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		elif action == Action.USE_TRAY:
 			_use_tray(id, hands[id], choice)
 		elif action == Action.USE_PANTRY:
-			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_heart(id):
+			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				_interact(id, Station.PANTRY, choice)
+		elif action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) == Station.PICKLES:
+			if _needs_brine_topping(id, Ingredients.Kind.PICKLES):
+				_interact(id, Station.PICKLES, 0)
 		elif action == Action.USE:
 			match nearby_station(player.position):
 				Station.RACK:
@@ -600,10 +603,10 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 		message += " or serve it for a $%d bonus." % BRINE_KING_BONUS if phase == Phase.OPEN else "."
 
 
-func _needs_brine_heart(id: int) -> bool:
+func _needs_brine_topping(id: int, topping: int) -> bool:
 	var held: int = hands.get(id, Item.EMPTY)
 	var mask: int = toppings.get(id, 0)
-	return not _is_brine_king(held, mask) and _is_brine_king(held, mask | BRINE_HEART)
+	return not _is_brine_king(held, mask) and _is_brine_king(held, mask | Ingredients.flag(topping))
 
 
 func _is_pickleback_recipe(mask: int) -> bool:
@@ -1173,10 +1176,12 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			prep_hint = _rack_prompt(rack_choice)
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
-			if _needs_brine_heart(id):
+			if _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				prep_hint = "← / → Select Brine Heart to finish your Brine King."
 				if pantry_choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART):
 					prep_hint = "E  Finish Brine King [%d stocked]" % pantry[Ingredients.Kind.BRINE_HEART]
+		elif prep_station == Station.PICKLES and _needs_brine_topping(id, Ingredients.Kind.PICKLES):
+			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
 		tray_hint += _tray_recovery_hint()

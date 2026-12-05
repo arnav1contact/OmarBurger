@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Add the last pickles during gear-up
+
+- **Changed:** After the shift clears, a cook holding a Classic that already has a Brine Heart can add Dill Pickles at their usual station for $2. The gear-up HUD offers the finish there.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, plus `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check confirmed that a plain Classic kept its toppings, repeat presses paid once, and a delayed Pickles press could not start the breakout at the window. The finished burger healed the host in combat.
+- **Next:** With two cooks on separate machines, carry one Classic with pickles and another with a heart into gear-up. Finish them at their respective stations, decide which one goes on the tray, and compare the two HUDs.
+
 ### 2026-12-05 — Finish the Brine King during gear-up
 
 - **Changed:** After the shift clears, a cook carrying a Classic with Dill Pickles can select a stocked Brine Heart at the Loot Pantry to finish the crew's meal before the breakout.

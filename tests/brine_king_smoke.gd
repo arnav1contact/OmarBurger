@@ -36,7 +36,7 @@ func _run() -> void:
 	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
-		passed = _finish_brine_king_during_gear_up(client_view)
+		passed = _finish_brine_king_during_gear_up(room, client_view)
 	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
@@ -208,7 +208,8 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	return true
 
 
-func _finish_brine_king_during_gear_up(client_view: Shift) -> bool:
+func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
 	var heart_choice := Ingredients.FINDS.find(HEART)
 	var egg_choice := Ingredients.FINDS.find(Ingredients.Kind.BASEMENT_EGG)
@@ -234,13 +235,45 @@ func _finish_brine_king_during_gear_up(client_view: Shift) -> bool:
 			and kitchen.phase == Shift.Phase.WON and kitchen.enemy == null,
 			"gear-up spent exactly one heart to finish the meal without using the other find"):
 		return false
+	room._set_menu(false)
+	var pickles_point := _station_point(Shift.Station.PICKLES)
+	players[HOST].position = pickles_point
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(not kitchen.toppings.has(HOST) and kitchen.cash == kitchen.target_cash,
+			"gear-up pickles were reserved for a Classic that already had the Brine Heart"):
+		return false
+	kitchen.toppings[HOST] = Shift.BRINE_HEART
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("E  Finish Brine King" in client_view.briefing(HOST, pickles_point),
+			"the gear-up HUD offered to finish the Brine Heart Classic at Dill Pickles"):
+		return false
+	_press_room_key(room, KEY_E)
+	players[HOST].position = _station_point(Shift.Station.WINDOW)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.toppings[HOST] == Shift.BRINE_HEART,
+			"a delayed pickles press could not start the breakout at the window"):
+		return false
+	players[HOST].position = pickles_point
+	_press_room_key(room, KEY_E)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room._set_menu(true)
+	var pickle_cost: int = Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.cash == kitchen.target_cash - pickle_cost
+			and kitchen.enemy == null, "gear-up charged once for the pickles and completed the second burger"):
+		return false
 	kitchen.health[HOST] = 1
-	_use(GUEST, Shift.Station.WINDOW)
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, func(_id): pass)
 	_use(GUEST, Shift.Station.HANDOFF)
-	var healed := _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO,
-			"the burger finished during gear-up healed the crew in the breakout")
+	var healed := _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO
+			and kitchen.hands[HOST] == Shift.Item.EMPTY and kitchen.toppings[GUEST] == Shift.BRINE_KING_RECIPE,
+			"the burger finished at Dill Pickles healed the crew while the second burger stayed with the guest")
 	kitchen.reset()
 	return healed
 
