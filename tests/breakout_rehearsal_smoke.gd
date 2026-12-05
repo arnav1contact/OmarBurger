@@ -99,6 +99,9 @@ func _check_exit_drill(room) -> bool:
 			"the drill began where the cook was standing and skipped the mutant wave"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	if not _expect(kitchen.remaining == Shift.BREAKOUT_MIN_RALLY_TIME,
+			"the basement drill started with the close-fight rally clock"):
+		return false
 	room._physics_process(1.0 / 60.0)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy == null and room.stockroom_sign.text == "STOCKROOM EXIT"
 			and room.exit_route_signs.all(func(sign): return sign.visible), "the drill opened the regular signed rally route"):
@@ -129,6 +132,9 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 	room.exit_drill_button.pressed.emit()
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	var source := "break-room" if start.x < 0.0 else "cold-storage"
+	if not _expect(kitchen.remaining == Shift.BREAKOUT_MIN_RALLY_TIME,
+			"the side-room drill started with the close-fight rally clock"):
+		return false
 	if not await _walk_until(room, "forward", func(): return cook.position.z <= 4.3, source + "-door"):
 		return _expect(false, "the cook could reach the dining room from the side room")
 	cook.set_look(-PI * 0.5, -0.27)
@@ -160,7 +166,11 @@ func _check_side_room_repeat(room, start: Vector3) -> bool:
 			"repeat restored the starting position and view with a fresh countdown"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
-	kitchen.tick(Shift.BREAKOUT_TIME, room.players, room._respawn)
+	kitchen.tick(Shift.BREAKOUT_MIN_RALLY_TIME - 1.0, room.players, room._respawn)
+	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.remaining == 1.0,
+			"the repeated route got a fresh twelve seconds and still ran with one second left"):
+		return false
+	kitchen.tick(1.0, room.players, room._respawn)
 	_press(room, KEY_ESCAPE)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT_LOST and room.exit_drill_button.visible
 			and room.exit_drill_button.text == "Repeat exit route", "a timed-out drill also offered a repeat"):

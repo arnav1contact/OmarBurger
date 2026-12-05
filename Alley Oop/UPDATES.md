@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Practice the twelve-second escape
+
+- **Changed:** Solo **Practice exit route** now uses the same twelve seconds a close fight leaves the crew. The countdown tells the cook how long they have to follow the signs to the Stockroom.
+- **Verified:** Godot 4.5.1 passed `breakout_rehearsal_smoke.gd` with one offline cook and `breakout_smoke.gd` with two simulated cooks in one offline process. The solo check walked the basement, Break Room, and Cold Storage routes within twelve seconds, then confirmed that repeating a drill resets the clock and waiting in place times out at the deadline.
+- **Next:** With two cooks on separate machines, finish the real fight near the deadline with one cook in a side room, then see whether both can read the route and reach the Stockroom together under pressure.
+
 ### 2026-12-05 — Give close fights time to reach the exit
 
 - **Changed:** Defeating the final mutant gives the crew at least 12 seconds to reach the Stockroom exit. Crews that finish the fight faster keep whatever time is left above that minimum.

@@ -744,7 +744,7 @@ func _queue_breakout() -> void:
 
 func _start_breakout() -> void:
 	phase = Phase.BREAKOUT
-	remaining = BREAKOUT_TIME
+	remaining = BREAKOUT_MIN_RALLY_TIME if exit_drill else BREAKOUT_TIME
 	swings.clear()
 	if exit_drill:
 		message = "Follow the signs to the Stockroom exit."
@@ -1051,7 +1051,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		return "%s\nThe host can retry the breakout at the Order Window." % message
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		if exit_drill:
-			return "EXIT DRILL IN %ds\nFollow the signs to the Stockroom when the clock starts." % ceili(remaining)
+			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else _breakout_load_hint(id)
 		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
