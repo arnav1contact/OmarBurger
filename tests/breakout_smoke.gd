@@ -137,7 +137,14 @@ func _escape(room) -> bool:
 		return false
 
 	_use(HOST, Shift.Station.HANDOFF)
-	if not _expect(kitchen.tray_item != Vector2i.ZERO, "a healthy crew saved the meal for later"):
+	var tray_point: Vector3 = players[HOST].position
+	_replay_snapshot()
+	var host_meal_hint := kitchen.briefing(HOST, tray_point)
+	var guest_meal_hint := viewer.briefing(GUEST, players[GUEST].position)
+	if not _expect(viewer.tray_item == meal
+			and "Crew at full health" in host_meal_hint and "Crew at full health" in guest_meal_hint
+			and "E  Share Brine King" not in host_meal_hint,
+			"a healthy crew saw that the meal was saved for later"):
 		return false
 	if not await _dodge_bite():
 		return false
@@ -147,10 +154,24 @@ func _escape(room) -> bool:
 	if not _expect(kitchen.health[GUEST] == 1 and kitchen.tray_item != Vector2i.ZERO,
 			"a bitten cook could not use the tray from across the room"):
 		return false
+	_replay_snapshot()
+	host_meal_hint = kitchen.briefing(HOST, tray_point)
+	guest_meal_hint = viewer.briefing(GUEST, players[GUEST].position)
+	if not _expect("E  Share Brine King" in host_meal_hint and "1 injured cook" in host_meal_hint
+			and "Brine King ready at the Pass Tray" in guest_meal_hint and "1 injured cook" in guest_meal_hint,
+			"both cooks saw the changed heal status while only the cook in range got the share prompt"):
+		return false
+	_bait_bites(HOST, 1)
+	_replay_snapshot()
+	if not _expect("2 injured cooks" in viewer.briefing(GUEST, players[GUEST].position),
+			"the snapshot counted both injured cooks"):
+		return false
 	_use(GUEST, Shift.Station.HANDOFF)
 	_use(HOST, Shift.Station.HANDOFF)
 	_replay_snapshot()
-	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO,
+	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
+			and "injured cook" not in viewer.briefing(GUEST, tray_point)
+			and "Crew at full health" not in viewer.briefing(GUEST, tray_point),
 			"competing meal requests healed the crew and consumed the saved burger once"):
 		return false
 	_bait_bites(GUEST, 1)

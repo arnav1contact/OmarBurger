@@ -18,6 +18,7 @@ const PICKLEBACK_RECIPE := (1 << Ingredients.Kind.PICKLES) | (1 << Ingredients.K
 const BRINE_HEART := 1 << Ingredients.Kind.BRINE_HEART
 const BRINE_KING_RECIPE := BRINE_HEART | (1 << Ingredients.Kind.PICKLES)
 const BRINE_KING := "Brine King"
+const BRINE_KING_HEAL := 2
 const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
@@ -780,16 +781,24 @@ func _finish_breakout(outcome: int) -> void:
 	_finish(outcome, recap)
 
 
+func _injured_cook_count() -> int:
+	var injured := 0
+	for id in health:
+		if health[id] < MAX_HEALTH:
+			injured += 1
+	return injured
+
+
 func _share_breakout_meal() -> void:
 	if not _is_brine_king(tray_item.x, tray_item.y):
 		return
-	if not health.values().any(func(hp): return hp < MAX_HEALTH):
+	if _injured_cook_count() == 0:
 		message = "Save the Brine King for when someone gets bitten."
 		return
 	_set_tray(Vector2i.ZERO)
 	for id in health:
-		health[id] = mini(MAX_HEALTH, health[id] + 2)
-	message = "The crew shared the Brine King. Everyone recovered up to 2 health."
+		health[id] = mini(MAX_HEALTH, health[id] + BRINE_KING_HEAL)
+	message = "The crew shared the Brine King. Everyone recovered up to %d health." % BRINE_KING_HEAL
 
 
 func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
@@ -1037,7 +1046,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		var station := nearby_station(point)
 		var meal := _breakout_load_hint(id)
 		if _is_brine_king(tray_item.x, tray_item.y):
-			meal = "\nE  Share Brine King (+2 health for the crew)" if station == Station.HANDOFF else "\nBrine King ready at the Pass Tray"
+			var injured := _injured_cook_count()
+			meal = "\nBrine King ready at the Pass Tray"
+			if injured == 0:
+				meal += "  ·  Crew at full health"
+			else:
+				if station == Station.HANDOFF:
+					meal = "\nE  Share Brine King (up to +%d health each)" % BRINE_KING_HEAL
+				meal += "  ·  %d injured cook%s" % [injured, "" if injured == 1 else "s"]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := "Bite incoming! Back away or slide clear." if bite_target == id and bite_windup > 0.0 else message
 		if exit_drill:

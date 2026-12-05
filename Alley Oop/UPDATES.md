@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Show when the crew can use its meal
+
+- **Changed:** During the fight, the Brine King HUD tells cooks when the crew is at full health and shows how many cooks are injured as bites land. The share prompt appears at the Pass Tray when someone can heal.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, and `breakout_rehearsal_smoke.gd` with one offline cook. The breakout test compared the host HUD with a guest view restored from a serialized snapshot, then checked the full-health, one-injury, two-injury, and spent-meal states.
+- **Next:** On two separate machines, deliver the meal during a fight and compare when both HUDs show the first injury and when the cook at the tray sees the share prompt.
+
 ### 2026-12-05 — Keep a delivered meal safe from delayed tray presses
 
 - **Changed:** During the fight, the host checks which Pass Tray state the cook saw before sharing a Brine King. If the tray changed, the affected cook gets a prompt to check it and press **E** again.
