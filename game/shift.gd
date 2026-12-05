@@ -36,7 +36,10 @@ const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
-enum Action { USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY, FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART }
+enum Action {
+	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
+	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER,
+}
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
@@ -307,6 +310,10 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	var player: CharacterBody3D = players[id]
 	if action == Action.PICK_UP_BRINE_HEART:
 		_take_brine_heart(player.position)
+		return
+	if action == Action.SERVE_ORDER:
+		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW:
+			_interact(id, Station.WINDOW, 0)
 		return
 	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
 		return

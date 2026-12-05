@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep serving separate from starting the breakout
+
+- **Changed:** An Order Window press made during the cooking shift can serve an order while the cook is still in range. If the shift has already cleared, that press leaves gear-up open so the host can start the fight when the crew is ready.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check queued an Order Window press before moving the cook to Lettuce and another before a teammate served the final order. The first left the burger untouched, the second left gear-up open, and a fresh press started the countdown.
+- **Next:** On separate machines, bring two finished burgers to the window on the last order and compare the held burgers and gear-up HUD as the host chooses when to start.
+
 ### 2026-12-05 — Keep a heart pickup from starting the fight
 
 - **Changed:** Pressing **E** on a loose Brine Heart requests a pickup. If another cook takes it first or the requesting cook moves out of range, the press ends there. Starting the breakout still takes a fresh Order Window press.

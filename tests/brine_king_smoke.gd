@@ -40,6 +40,8 @@ func _run() -> void:
 	if passed:
 		passed = _contest_heart_at_window(room, client_view)
 	if passed:
+		passed = _keep_order_presses_in_the_shift(room, client_view)
+	if passed:
 		passed = _swap_at_tray(room, client_view)
 	if passed:
 		passed = _recover_burgers(room, client_view)
@@ -345,6 +347,42 @@ func _contest_heart_at_window(room, client_view: Shift) -> bool:
 	room.network_tick = 0
 	room._physics_process(0.0)
 	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN, "a fresh Order Window press still started the breakout")
+	room._set_menu(true)
+	kitchen.reset()
+	return started
+
+
+func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen.cash = kitchen.target_cash - Shift.CLASSIC_PAY
+	var window := _station_point(Shift.Station.WINDOW)
+	for id in [HOST, GUEST]:
+		players[id].position = window
+		kitchen.hands[id] = Shift.Item.CLASSIC_BURGER
+	_press_room_key(room, KEY_E)
+	players[HOST].position = _station_point(Shift.Station.LETTUCE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.served == 0 and not kitchen.toppings.has(HOST),
+			"a queued serve did not add lettuce after the cook moved"):
+		return false
+	players[HOST].position = window
+	_press_room_key(room, KEY_E)
+	kitchen.act(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, players)
+	kitchen.tick(0.0, players, func(_id): pass)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and client_view.served == 1
+			and client_view.hands[HOST] == Shift.Item.CLASSIC_BURGER,
+			"the delayed serve kept the host's burger and left gear-up open after the final order"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var started := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN, "a new press during gear-up started the breakout")
 	room._set_menu(true)
 	kitchen.reset()
 	return started
