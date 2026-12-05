@@ -270,19 +270,23 @@ func _escape(room) -> bool:
 			"the rally snapshot kept the waiting roster and directed only the side-room cook through Dining"):
 		return false
 	players[HOST].position = rally_point
+	var step := 1.0 / 60.0
 	for frame in range(35):
 		await physics_frame
-		players[GUEST].move_on_host(Vector2.DOWN, 1.0 / 60.0)
-		kitchen.tick(1.0 / 60.0, players, _respawn)
-		if kitchen.phase == Shift.Phase.ESCAPED:
+		players[GUEST].move_on_host(Vector2.DOWN, step)
+		# Put the host clock on its final tick as the guest crosses the front of the ring.
+		if players[GUEST].position.z > Shift.EXIT_POINT.z - Shift.EXIT_RADIUS:
+			kitchen.remaining = step
+		kitchen.tick(step, players, _respawn)
+		if kitchen.phase != Shift.Phase.BREAKOUT:
 			break
 	_replay_snapshot()
 	_update_room_view(room)
-	var escaped := _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null
+	var escaped := _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null and viewer.remaining == 0.0
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
-			and ("Stockroom rally 2 / 2 crew  ·  %.1fs left" % kitchen.remaining) in viewer.message
+			and "Stockroom rally 2 / 2 crew  ·  0.0s left" in viewer.message
 			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
-			"the original two cooks escaped while the late cook stayed outside and the recap used the rally roster")
+			"both required cooks escaped on the final tick while the late cook stayed outside")
 	room._remove_player(LATE_COOK)
 	return escaped
 

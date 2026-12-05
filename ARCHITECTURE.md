@@ -24,7 +24,7 @@ When the final mutant falls, the host raises the remaining clock to 12 seconds i
 
 The host keeps a copy of the health and Pass Tray contents from the first breakout start. After a timeout, the host can use the Order Window to restore those resources and reset the wave and countdown. Cooks keep their current positions and equipped weapons, and the till stays at its post-prep balance. A fresh shift clears the stored starting state.
 
-On escape or timeout, the host puts the attempt recap in the existing snapshot message. It uses the wave progress, the knockout count for that attempt, and the rally membership at the end of the clock. The knockout count resets on retry.
+If the required crew reaches the ring on the same host update that takes the clock to zero, the host records an escape. On escape or timeout, the host puts the attempt recap in the existing snapshot message. It uses the wave progress, the knockout count for that attempt, and the rally membership at the end of the clock. The knockout count resets on retry.
 
 During the breakout, the host locks a mutant's bite to one cook for a 0.6-second windup. Snapshots carry the target and remaining windup. Clients use that time for the jaw pose, the exclamation mark above the mutant, and the targeted cook's HUD warning. They expire the cues locally if the next snapshot is missed. At the end of the windup, the host checks that the same cook is still within reach, in front of the mutant, and visible to it. Defeating the mutant cancels the pending bite.
 

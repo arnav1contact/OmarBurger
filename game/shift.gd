@@ -771,12 +771,12 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 			var offset: Vector3 = players[id].position - EXIT_POINT
 			if Vector2(offset.x, offset.z).length_squared() < EXIT_RADIUS * EXIT_RADIUS:
 				exit_ready.append(id)
-	if remaining <= 0.0:
-		_finish_breakout(Phase.BREAKOUT_LOST)
-	elif breakout_left == 0:
 		if not exit_ready.is_empty() and exit_ready.size() == exit_crew.size():
 			_finish_breakout(Phase.ESCAPED)
-	elif enemy == null:
+			return
+	if remaining <= 0.0:
+		_finish_breakout(Phase.BREAKOUT_LOST)
+	elif breakout_left > 0 and enemy == null:
 		next_mutant_wait -= delta
 		if next_mutant_wait <= 0.0:
 			_spawn_breakout_mutant()

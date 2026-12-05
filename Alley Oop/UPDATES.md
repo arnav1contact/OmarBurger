@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Count a Stockroom escape at the buzzer
+
+- **Changed:** If the final required cook reaches the ring on the host update that takes the rally clock to zero, the crew escapes.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `breakout_rehearsal_smoke.gd` in offline processes. The two-cook breakout walked the guest across the ring on the final update and replayed a successful 2/2 recap at 0.0 seconds while a late joiner remained outside. An eight-cook fixture with missing cooks and a solo drill that waited outside still timed out.
+- **Next:** On two separate machines, have the guest sprint or jump through the ring just as time expires and compare both HUDs with the final recap.
+
 ### 2026-12-05 — Match rally arrivals to the floor ring
 
 - **Changed:** The Stockroom rally uses the floor ring's footprint to count arrivals. A cook jumping or sliding through the ring counts as inside while their horizontal position stays within it.
