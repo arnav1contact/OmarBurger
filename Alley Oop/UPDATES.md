@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep the burger when its offer changes
+
+- **Changed:** If the Order Window payout changes while a serve is queued, the cook keeps their burger and sees the updated offer. Only that cook gets the prompt to check the offer and press **E** again.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check queued two orders together. The guest's pickled Classic claimed the special and the host kept their Brine King as its quote moved from $53 to $48. The retry prompt appeared only for the host, and a fresh press sold it at $48.
+- **Next:** On separate machines, queue two orders for the same special. Have the cook with the Brine King choose whether to accept the new offer or carry it into the breakout.
+
 ### 2026-12-05 — Preview what a burger earns at the window
 
 - **Changed:** The Order Window shows the payout for the burger in hand, including toppings and current bonuses, and indicates when that sale would clear the shift. Cooks can use the preview to decide which burger to serve and which to keep for the breakout.

@@ -313,7 +313,13 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		return
 	if action == Action.SERVE_ORDER:
 		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW:
-			_interact(id, Station.WINDOW, 0)
+			var payout := order_offer(id)
+			if payout > 0 and payout != choice:
+				_note_cook_action(id, "Order payout changed. Check the new offer and press E again.", Station.WINDOW)
+			else:
+				if cook_feedback.get(id, {}).get("station") == Station.WINDOW:
+					cook_feedback.erase(id)
+				_interact(id, Station.WINDOW, 0)
 		return
 	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
 		return
@@ -647,6 +653,11 @@ func _item_name(item: int, mask: int) -> String:
 
 func _matches_special(mask: int) -> bool:
 	return bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
+
+
+func order_offer(id: int) -> int:
+	var item: int = hands.get(id, Item.EMPTY)
+	return _order_payout(item, toppings.get(id, 0)) if item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER] else 0
 
 
 func _order_payout(item: int, mask: int) -> int:
@@ -1256,7 +1267,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 	elif station == Station.HANDOFF:
 		prompt = _tray_prompt(item) + _tray_recovery_hint()
 	elif station == Station.WINDOW and item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
-		var payout := _order_payout(item, mask)
+		var payout := order_offer(id)
 		prompt = "E  Serve %s (+$%d)" % [_item_name(item, mask), payout]
 		if not sandbox and cash + payout >= target_cash:
 			prompt += "  ·  Clears the shift"

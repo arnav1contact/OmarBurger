@@ -323,6 +323,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 				Shift.Station.WINDOW:
 					if shift.phase == Shift.Phase.OPEN and not shift.scavenging.can_take(cook.position):
 						action = Shift.Action.SERVE_ORDER
+						choice = shift.order_offer(multiplayer.get_unique_id())
 	if mode == Mode.HOST:
 		_queue_action(1, action, aim, choice)
 	elif mode == Mode.CLIENT:
