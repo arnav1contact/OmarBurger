@@ -321,9 +321,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
 			_swing(id, player.position, aim)
-		elif action == Action.USE_TRAY and _check_tray_revision(id, choice):
-			tray_feedback.erase(id)
-			_share_breakout_meal()
+		elif action == Action.USE_TRAY:
+			_share_breakout_meal(id, choice)
 		return
 	if phase != Phase.OPEN:
 		return
@@ -800,16 +799,20 @@ func _injured_cook_count() -> int:
 	return injured
 
 
-func _share_breakout_meal() -> void:
-	if not _is_brine_king(tray_item.x, tray_item.y):
+func _share_breakout_meal(id: int, expected_revision: int) -> void:
+	if not _is_brine_king(tray_item.x, tray_item.y) or not _check_tray_revision(id, expected_revision):
 		return
+	tray_feedback.erase(id)
 	if _injured_cook_count() == 0:
 		message = "Save the Brine King for when someone gets bitten."
 		return
 	_set_tray(Vector2i.ZERO)
-	for id in health:
-		health[id] = mini(MAX_HEALTH, health[id] + BRINE_KING_HEAL)
-	message = "The crew shared the Brine King. Everyone recovered up to %d health." % BRINE_KING_HEAL
+	for cook_id in health:
+		var restored := mini(BRINE_KING_HEAL, MAX_HEALTH - int(health[cook_id]))
+		if restored > 0:
+			health[cook_id] += restored
+			_note_tray_action(cook_id, "Brine King restored %d health." % restored)
+	message = "The crew shared the Brine King."
 
 
 func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:

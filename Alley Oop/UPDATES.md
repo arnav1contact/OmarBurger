@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Confirm each cook's Brine King heal
+
+- **Changed:** After the crew shares a Brine King during combat, each healed cook sees how much health they recovered. The confirmation follows them away from the tray for 2.5 seconds while the fight continues.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, plus `breakout_rehearsal_smoke.gd` with one offline cook. Serialized snapshots showed one point recovered for the host and two for the guest. Repeat tray presses and a follow-up bite left both confirmations visible until they expired.
+- **Next:** In a two-machine breakout, share while cooks are missing different amounts of health, then move away from the tray and compare both confirmations during combat.
+
 ### 2026-12-05 — Save the crew meal when a cook disconnects
 
 - **Changed:** If the crew still has an empty meal slot during the countdown or fight, a departing cook's Brine King goes onto the Pass Tray with its toppings intact. The host checks the cook's hand and then their pockets. The rescued burger becomes the meal for that attempt and its retries.

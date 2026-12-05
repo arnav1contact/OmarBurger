@@ -168,8 +168,10 @@ func _escape(room) -> bool:
 	if not _expect("2 injured cooks" in viewer.briefing(GUEST, players[GUEST].position),
 			"the snapshot counted both injured cooks"):
 		return false
+	var meal_revision := kitchen.tray_revision
 	_use(GUEST, Shift.Station.HANDOFF)
 	_use(HOST, Shift.Station.HANDOFF)
+	kitchen.act(HOST, Shift.Action.USE_TRAY, Vector3.ZERO, players, meal_revision)
 	_replay_snapshot()
 	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
 			and "injured cook" not in viewer.briefing(GUEST, tray_point)
@@ -178,10 +180,23 @@ func _escape(room) -> bool:
 		return false
 	_bait_bites(GUEST, 1)
 	_use(GUEST, Shift.Station.HANDOFF)
-	if not _expect(kitchen.health[GUEST] == 2, "the consumed meal could not be used again"):
+	_replay_snapshot()
+	var host_heal := "Brine King restored 1 health."
+	var guest_heal := "Brine King restored 2 health."
+	host_meal_hint = viewer.briefing(HOST, tray_point)
+	guest_meal_hint = viewer.briefing(GUEST, Shift.EXIT_POINT)
+	if not _expect(viewer.health[GUEST] == 2 and "CHOMP!" in viewer.message
+			and host_heal in host_meal_hint and guest_heal not in host_meal_hint
+			and guest_heal in guest_meal_hint and host_heal not in guest_meal_hint,
+			"exact heal confirmations survived the next bite and duplicate presses, even away from the tray"):
 		return false
 
 	_begin_bite(GUEST)
+	_replay_snapshot()
+	if not _expect(host_heal not in viewer.briefing(HOST, tray_point)
+			and guest_heal not in viewer.briefing(GUEST, Shift.EXIT_POINT),
+			"heal confirmations expired after the tray feedback window"):
+		return false
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
 		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
 			return false
