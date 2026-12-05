@@ -768,7 +768,8 @@ func _station_point(station: int) -> Vector3:
 func _use(id: int, station: int, choice := 0) -> void:
 	players[id].position = _station_point(station)
 	if station == Shift.Station.HANDOFF:
-		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
+		var action := Shift.Action.SHARE_BREAKOUT_MEAL if kitchen.phase == Shift.Phase.BREAKOUT else Shift.Action.USE_TRAY
+		kitchen.act(id, action, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
 	else:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 

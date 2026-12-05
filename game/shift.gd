@@ -38,7 +38,7 @@ const EXIT_RADIUS := 1.7
 enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_COUNTDOWN }
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
-	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW,
+	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -324,7 +324,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item)):
 			_use_breakout_window(id)
 		return
-	if action == Action.USE_TRAY and nearby_station(player.position) != Station.HANDOFF:
+	if action in [Action.USE_TRAY, Action.SHARE_BREAKOUT_MEAL] and nearby_station(player.position) != Station.HANDOFF:
 		return
 	if action == Action.USE_PANTRY and nearby_station(player.position) != Station.PANTRY:
 		return
@@ -365,7 +365,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase == Phase.BREAKOUT:
 		if action == Action.SWING:
 			_swing(id, player.position, aim)
-		elif action == Action.USE_TRAY:
+		elif action == Action.SHARE_BREAKOUT_MEAL:
 			_share_breakout_meal(id, choice)
 		return
 	if phase != Phase.OPEN:

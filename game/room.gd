@@ -315,7 +315,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 		elif cook != null:
 			match shift.nearby_station(cook.position):
 				Shift.Station.HANDOFF:
-					action = Shift.Action.USE_TRAY
+					action = Shift.Action.SHARE_BREAKOUT_MEAL if shift.phase == Shift.Phase.BREAKOUT else Shift.Action.USE_TRAY
 					choice = shift.tray_revision
 					expected_item = shift.held_item(id)
 				Shift.Station.PANTRY:
@@ -340,7 +340,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_BREAKOUT_WINDOW and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SHARE_BREAKOUT_MEAL and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice, expected_item)
 
 

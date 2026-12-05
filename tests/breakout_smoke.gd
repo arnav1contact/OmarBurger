@@ -34,7 +34,7 @@ func _run() -> void:
 	await physics_frame
 	var passed := await _escape(room)
 	if passed:
-		passed = _time_out()
+		passed = _time_out(room)
 	if passed:
 		passed = _recover_breakout_meal(room)
 	if passed:
@@ -198,7 +198,7 @@ func _escape(room) -> bool:
 	var meal_revision := kitchen.tray_revision
 	_use(GUEST, Shift.Station.HANDOFF)
 	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(HOST, Shift.Action.USE_TRAY, Vector3.ZERO, players, meal_revision)
+	kitchen.act(HOST, Shift.Action.SHARE_BREAKOUT_MEAL, Vector3.ZERO, players, meal_revision)
 	_replay_snapshot()
 	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
 			and "injured cook" not in viewer.briefing(GUEST, tray_point)
@@ -395,7 +395,7 @@ func _dodge_bite() -> bool:
 			"backing out of reach dodged the bite without redirecting damage to a teammate")
 
 
-func _time_out() -> bool:
+func _time_out(room) -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	var saved_burger := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
@@ -438,7 +438,7 @@ func _time_out() -> bool:
 		return false
 	var tray_point: Vector3 = Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
 	players[HOST].position = tray_point
-	kitchen.act(HOST, Shift.Action.USE_TRAY, Vector3.ZERO, players, empty_tray_revision)
+	kitchen.act(HOST, Shift.Action.SHARE_BREAKOUT_MEAL, Vector3.ZERO, players, empty_tray_revision)
 	_replay_snapshot()
 	var retry_hint := "The Pass Tray changed. Check it and press E again."
 	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
@@ -498,11 +498,23 @@ func _time_out() -> bool:
 			and viewer.weapon_for(HOST) == Weapons.Kind.MACHETE and viewer.cash == cash_before_purchase,
 			"retry restored the starting health and tray while keeping equipment and the till"):
 		return false
+	room.mode = room.Mode.HOST
+	players[HOST].position = tray_point
+	room.request_action(Shift.Action.USE)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[0]
 			and kitchen.remaining == Shift.BREAKOUT_TIME, "the retry restarted from the first mutant and full clock"):
 		return false
-	_use(GUEST, Shift.Station.HANDOFF)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2,
+			"a tray press queued during the countdown left the meal and injury in place when combat began"):
+		return false
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 	if not _expect(kitchen.tray_item == Vector2i.ZERO and kitchen.health[GUEST] == Shift.MAX_HEALTH,
 			"the restored meal could be used in the retry"):
 		return false
@@ -677,7 +689,8 @@ func _use(id: int, station: int, choice := 0) -> void:
 		offset = Vector3(-0.88, 0.02, 0)
 	players[id].position = Shift.STATIONS[station] + offset
 	if station == Shift.Station.HANDOFF:
-		kitchen.act(id, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
+		var action := Shift.Action.SHARE_BREAKOUT_MEAL if kitchen.phase == Shift.Phase.BREAKOUT else Shift.Action.USE_TRAY
+		kitchen.act(id, action, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
 	else:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 

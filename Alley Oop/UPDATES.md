@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Share the crew meal only on a combat press
+
+- **Changed:** A Pass Tray press made before combat can't turn into a Brine King share when the countdown ends. Sharing takes a fresh press during combat.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in offline processes, and `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check queued a tray press during a retry countdown and processed it after the mutant spawned. The meal stayed on the tray and the injured cook's health stayed the same until a fresh press shared it.
+- **Next:** On separate machines, have an injured guest press at the tray just before the countdown ends and compare both HUDs before someone shares the meal during combat.
+
 ### 2026-12-05 — Swap the burger the cook selected
 
 - **Changed:** Pass Tray requests during cooking and gear-up check the selected item and toppings as well as the tray state. If the cook changes slots before the host handles the press, their items and the tray stay put. Only that cook sees the retry prompt.
