@@ -213,11 +213,37 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
 	var heart_choice := Ingredients.FINDS.find(HEART)
 	var egg_choice := Ingredients.FINDS.find(Ingredients.Kind.BASEMENT_EGG)
-	kitchen.pantry[HEART] = 1
+	_cook_classic(HOST)
+	_use(HOST, Shift.Station.PICKLES)
+	_use(HOST, Shift.Station.LETTUCE)
+	_use(HOST, Shift.Station.RACK, 4)
+	var heart_position := kitchen.enemy.position
+	var pickup_point := heart_position + Vector3(0, 0.02, 0.9)
+	for id in [HOST, GUEST]:
+		players[id].position = heart_position + Vector3(0, 0.02, 1.35)
+		kitchen.act(id, Shift.Action.SWING, Vector3.FORWARD, players)
 	kitchen.pantry[Ingredients.Kind.BASEMENT_EGG] = 1
 	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
-	kitchen.cash = kitchen.target_cash
+	kitchen.cash = kitchen.target_cash - Shift.CLASSIC_PAY
+	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(0.0, players, func(_id): pass)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.WON and client_view.mutation_loot.drop_kind == HEART
+			and client_view.mutation_loot.drop_position.is_equal_approx(heart_position)
+			and "E  Pick up Brine Heart" in client_view.briefing(GUEST, pickup_point),
+			"the last order left Pickleback's heart on the floor with a gear-up pickup prompt"):
+		return false
+	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
+	if not _expect(kitchen.pantry[HEART] == 0, "gear-up still rejected a heart pickup out of range"):
+		return false
+	for id in [GUEST, HOST]:
+		players[id].position = pickup_point
+		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.mutation_loot.drop_kind == Scavenge.NO_DROP and client_view.pantry[HEART] == 1,
+			"the two gear-up pickup attempts stocked only one heart"):
+		return false
 	players[GUEST].position = _station_point(Shift.Station.PANTRY)
 	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice)
 	if not _expect(kitchen.pantry[HEART] == 1 and not kitchen.toppings.has(GUEST),

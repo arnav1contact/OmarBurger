@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Keep Pickleback's drop through gear-up
+
+- **Changed:** A Brine Heart on the floor survives the last order and can still be collected for the crew's meal during gear-up. The world prompt shows the pickup until the crew collects it or starts the breakout.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, plus `breakout_rehearsal_smoke.gd` with one offline cook. The recipe check defeated a crafted Pickleback, served the last order, and saw the heart at the same location in a serialized snapshot. It tested a distant pickup and two competing pickups, then used the single stocked heart in gear-up.
+- **Next:** On separate machines, have one cook win the shift while the other leaves Pickleback's heart on the floor. Compare the pickup prompt and pantry count as both reach it during gear-up.
+
 ### 2026-12-05 — Add the last pickles during gear-up
 
 - **Changed:** After the shift clears, a cook holding a Classic that already has a Brine Heart can add Dill Pickles at their usual station for $2. The gear-up HUD offers the finish there.

@@ -309,6 +309,12 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		return
 	if action == Action.USE_PANTRY and nearby_station(player.position) != Station.PANTRY:
 		return
+	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
+		return
+	if (phase in [Phase.OPEN, Phase.WON]
+			and action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES]
+			and _take_brine_heart(player.position)):
+		return
 	if phase == Phase.BREAKOUT_LOST:
 		if not exit_drill and id == 1 and action == Action.USE and nearby_station(player.position) == Station.WINDOW:
 			_queue_breakout()
@@ -321,7 +327,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		elif action == Action.USE_PANTRY:
 			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				_interact(id, Station.PANTRY, choice)
-		elif action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) == Station.PICKLES:
+		elif action == Action.FINISH_WITH_PICKLES:
 			if _needs_brine_topping(id, Ingredients.Kind.PICKLES):
 				_interact(id, Station.PICKLES, 0)
 		elif action == Action.USE:
@@ -353,15 +359,11 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 		return
 	match action:
 		Action.USE, Action.USE_TRAY, Action.USE_PANTRY:
-			var found := mutation_loot.take(player.position)
-			if found == Scavenge.NO_DROP:
-				found = scavenging.take(player.position)
+			var found := scavenging.take(player.position)
 			if found != Scavenge.NO_DROP:
 				pantry[found] = mini(255, int(pantry[found]) + 1)
 				var ingredient: Dictionary = Ingredients.CATALOG[found]
 				message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
-				if found == Ingredients.Kind.BRINE_HEART:
-					message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."
 			elif action == Action.USE_TRAY:
 				_use_tray(id, hands[id], choice)
 			elif action == Action.USE_PANTRY:
@@ -376,6 +378,15 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0) -
 			_swing(id, player.position, aim)
 		Action.NEXT_SLOT:
 			_cycle_inventory(id)
+
+
+func _take_brine_heart(point: Vector3) -> bool:
+	if mutation_loot.take(point) == Scavenge.NO_DROP:
+		return false
+	var heart := Ingredients.Kind.BRINE_HEART
+	pantry[heart] = mini(255, int(pantry[heart]) + 1)
+	message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."
+	return true
 
 
 func _cycle_inventory(id: int) -> void:
@@ -784,6 +795,7 @@ func _queue_breakout() -> void:
 	if phase == Phase.WON:
 		breakout_start_health = health.duplicate()
 		breakout_start_tray = tray_item
+		mutation_loot.reset()
 	else:
 		for id in health:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
@@ -987,7 +999,8 @@ func _finish(outcome: int, text: String) -> void:
 	message = text
 	_clear_enemy()
 	scavenging.reset()
-	mutation_loot.reset()
+	if outcome != Phase.WON:
+		mutation_loot.reset()
 
 
 func snapshot() -> Dictionary:
@@ -1172,7 +1185,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 				tray_hint = delivery_hint.strip_edges()
 		var prep_station := nearby_station(point)
 		var prep_hint := "Gear up at the Weapon Rack in the Break Room"
-		if prep_station == Station.RACK:
+		if mutation_loot.can_take(point):
+			prep_hint = mutation_loot.hint(point)
+		elif prep_station == Station.RACK:
 			prep_hint = _rack_prompt(rack_choice)
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
