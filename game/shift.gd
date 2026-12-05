@@ -484,13 +484,10 @@ func _interact(id: int, station: int, choice: int) -> void:
 		Station.WINDOW:
 			if held in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
 				var mask: int = toppings.get(id, 0)
-				var payout := (CLASSIC_PAY if held == Item.CLASSIC_BURGER else MYSTERY_PAY) + Ingredients.topping_value(mask)
+				var payout := _order_payout(held, mask)
 				var legendary := _is_brine_king(held, mask)
-				if legendary:
-					payout += BRINE_KING_BONUS
-				var matched := bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
+				var matched := _matches_special(mask)
 				if matched:
-					payout += Ingredients.SPECIAL_BONUS
 					special_index = (special_index + 1) % Ingredients.SPECIALS.size()
 				_empty_hands(id)
 				if not sandbox:
@@ -646,6 +643,19 @@ func _is_brine_king(item: int, mask: int) -> bool:
 
 func _item_name(item: int, mask: int) -> String:
 	return BRINE_KING if _is_brine_king(item, mask) else NAMES[item]
+
+
+func _matches_special(mask: int) -> bool:
+	return bool(mask & Ingredients.flag(Ingredients.SPECIALS[special_index]))
+
+
+func _order_payout(item: int, mask: int) -> int:
+	var payout := (CLASSIC_PAY if item == Item.CLASSIC_BURGER else MYSTERY_PAY) + Ingredients.topping_value(mask)
+	if _is_brine_king(item, mask):
+		payout += BRINE_KING_BONUS
+	if _matches_special(mask):
+		payout += Ingredients.SPECIAL_BONUS
+	return payout
 
 
 func _empty_hands(id: int) -> void:
@@ -1245,6 +1255,11 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		prompt = _rack_prompt(rack_choice)
 	elif station == Station.HANDOFF:
 		prompt = _tray_prompt(item) + _tray_recovery_hint()
+	elif station == Station.WINDOW and item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
+		var payout := _order_payout(item, mask)
+		prompt = "E  Serve %s (+$%d)" % [_item_name(item, mask), payout]
+		if not sandbox and cash + payout >= target_cash:
+			prompt += "  ·  Clears the shift"
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):

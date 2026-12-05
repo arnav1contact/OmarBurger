@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Preview what a burger earns at the window
+
+- **Changed:** The Order Window shows the payout for the burger in hand, including toppings and current bonuses, and indicates when that sale would clear the shift. Cooks can use the preview to decide which burger to serve and which to keep for the breakout.
+- **Verified:** Godot 4.5.1 passed `brine_king_smoke.gd` and `breakout_smoke.gd` with two simulated cooks in offline processes, and `lab_smoke.gd` with one offline cook. The recipe check matched a $55 Brine King preview to its actual payout and compared both cooks' previews before a $19 Classic cleared the shift and left the Brine King in hand.
+- **Next:** On separate machines, compare the window previews while a teammate serves the current special. Check whether the updated preview helps the crew choose which burger to save.
+
 ### 2026-12-05 — Save the second burger on the final order
 
 - **Changed:** The sale that fills the till closes the cooking shift immediately. If another serve is queued in the same host update, that cook keeps their burger for gear-up.

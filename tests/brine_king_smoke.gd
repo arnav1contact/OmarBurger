@@ -123,6 +123,11 @@ func _play_recipe(client_view: Shift) -> bool:
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
 	cash_before = kitchen.cash
+	var window := _station_point(Shift.Station.WINDOW)
+	var order_hint := kitchen.briefing(HOST, window)
+	if not _expect("Serve Brine King (+$55)" in order_hint and "Clears the shift" not in order_hint,
+			"the tooltip offered the recipe, topping, and special payout without promising a shift clear"):
+		return false
 	_use(HOST, Shift.Station.WINDOW)
 	_use(HOST, Shift.Station.WINDOW)
 	if not _expect(kitchen.served == 1 and kitchen.cash == cash_before + 55
@@ -371,6 +376,13 @@ func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
 	players[HOST].position = window
 	var meal_mask := Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE)
 	kitchen.toppings[HOST] = meal_mask
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var host_offer := kitchen.briefing(HOST, window)
+	var guest_offer := client_view.briefing(GUEST, window)
+	if not _expect("Serve Brine King (+$55)" in host_offer and "Clears the shift" in host_offer
+			and "Serve Classic Burger (+$19)" in guest_offer and "Clears the shift" in guest_offer,
+			"each cook saw their own payout and could tell either burger would fill the till"):
+		return false
 	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, 0)
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
