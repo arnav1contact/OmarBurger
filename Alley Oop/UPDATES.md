@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Call out the next mutant and its landmark
+
+- **Changed:** During the countdown and between enemies, the HUD names the next mutant and its spawn landmark. A cook in a side room can use the callout to decide where to regroup even when the amber marker is out of sight.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` with two simulated cooks in one offline process and `breakout_rehearsal_smoke.gd` with one offline cook. The host HUD and a guest view restored from a serialized snapshot agreed on all three callouts, including from a guest position in the Break Room. The callout cleared when the mutant arrived and stayed off in the exit drill.
+- **Next:** On two separate machines, have one cook read the callout from a side room while the other uses the marker in Dining, then compare whether they reach the same spot during the pause.
+
 ### 2026-12-05 — Mark where the next mutant will arrive
 
 - **Changed:** An amber **MUTANT INCOMING** sign marks the next spawn during the breakout countdown and the pause between enemies. It clears when the mutant arrives, so cooks can use the pause to reposition.

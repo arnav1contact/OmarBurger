@@ -30,6 +30,7 @@ const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
+const BREAKOUT_SPAWN_AREAS := ["the Break Room", "the Stockroom", "the Pass Tray"]
 const EXIT_POINT := Vector3(4.65, 0, 8)
 const EXIT_RADIUS := 1.7
 
@@ -762,8 +763,17 @@ func _start_breakout() -> void:
 		_spawn_breakout_mutant()
 
 
+func _breakout_spawn_index() -> int:
+	return BREAKOUT_MUTANTS.size() - breakout_left
+
+
+func _incoming_mutant_hint() -> String:
+	var index := _breakout_spawn_index()
+	return "Incoming: %s near %s" % [Mutant.NAMES[BREAKOUT_MUTANTS[index]], BREAKOUT_SPAWN_AREAS[index]]
+
+
 func _spawn_breakout_mutant() -> void:
-	var index := BREAKOUT_MUTANTS.size() - breakout_left
+	var index := _breakout_spawn_index()
 	var kind: int = BREAKOUT_MUTANTS[index]
 	_release_mutant(BREAKOUT_SPAWNS[index], kind)
 	message = "%s is loose in the dining room!" % Mutant.NAMES[kind]
@@ -999,8 +1009,7 @@ func update_visuals(delta: float, remote: bool) -> void:
 		spawn_warning.visible = (phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]
 				and breakout_left > 0 and enemy == null)
 		if spawn_warning.visible:
-			var index := BREAKOUT_MUTANTS.size() - breakout_left
-			spawn_warning.position = BREAKOUT_SPAWNS[index] + Vector3.UP * 1.55
+			spawn_warning.position = BREAKOUT_SPAWNS[_breakout_spawn_index()] + Vector3.UP * 1.55
 	if exit_sign != null:
 		exit_sign.visible = phase == Phase.BREAKOUT
 		exit_sign.text = "STOCKROOM EXIT\n%s" % ("RALLY HERE" if breakout_left == 0 else "LOCKED")
@@ -1071,7 +1080,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var meal_hint := "\nBrine King ready on the Pass Tray." if _is_brine_king(tray_item.x, tray_item.y) else _breakout_load_hint(id)
-		return "BREAKOUT IN %ds\n%s equipped  ·  Mutants incoming in the dining room%s" % [ceili(remaining), weapon, meal_hint]
+		return "BREAKOUT IN %ds\n%s equipped\n%s%s" % [ceili(remaining), weapon, _incoming_mutant_hint(), meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
 		var route := ""
@@ -1081,6 +1090,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 				rally = "Joined after the exit opened. Follow the crew to the Stockroom"
 			goal = "%s (%d / %d crew)" % [rally, exit_ready.size(), exit_crew.size()]
 			route = _rally_route_hint(point)
+		elif enemy == null:
+			goal = _incoming_mutant_hint()
 		var station := nearby_station(point)
 		var meal := _breakout_load_hint(id)
 		if _is_brine_king(tray_item.x, tray_item.y):

@@ -119,9 +119,12 @@ func _escape(room) -> bool:
 	var host_warning := kitchen.get_node_or_null("BreakoutSpawnWarning") as Label3D
 	var guest_warning := viewer.get_node_or_null("BreakoutSpawnWarning") as Label3D
 	kitchen.update_visuals(0.0, false)
+	var first_callout := "Incoming: McSkitter near the Break Room"
 	if not _expect(host_warning != null and guest_warning != null and host_warning.visible and guest_warning.visible
-			and host_warning.position == guest_warning.position and guest_warning.position.x == Shift.BREAKOUT_SPAWNS[0].x,
-			"the host and the guest snapshot marked the same first spawn during the countdown"):
+			and host_warning.position == guest_warning.position and guest_warning.position.x == Shift.BREAKOUT_SPAWNS[0].x
+			and first_callout in kitchen.briefing(HOST, players[HOST].position)
+			and first_callout in viewer.briefing(GUEST, players[GUEST].position),
+			"the host and guest saw the same first mutant and landmark during the countdown"):
 		return false
 	_use(GUEST, Shift.Station.WINDOW)
 	_use(GUEST, Shift.Station.WINDOW)
@@ -205,6 +208,7 @@ func _escape(room) -> bool:
 			and guest_heal not in viewer.briefing(GUEST, Shift.EXIT_POINT),
 			"heal confirmations expired after the tray feedback window"):
 		return false
+	var wave_callouts := ["Incoming: The Bunshee near the Stockroom", "Incoming: The Jawbreaker near the Pass Tray"]
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
 		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
 			return false
@@ -228,12 +232,15 @@ func _escape(room) -> bool:
 			_replay_snapshot()
 			var next_spawn: Vector3 = Shift.BREAKOUT_SPAWNS[index + 1]
 			if not _expect(kitchen.enemy == null and guest_warning.visible
-					and guest_warning.position.x == next_spawn.x and guest_warning.position.z == next_spawn.z,
-					"the breather marked the next mutant's spawn point"):
+					and guest_warning.position.x == next_spawn.x and guest_warning.position.z == next_spawn.z
+					and wave_callouts[index] in kitchen.briefing(HOST, players[HOST].position)
+					and wave_callouts[index] in viewer.briefing(GUEST, Vector3(-4.65, 0.02, 8.15)),
+					"the breather named the next mutant and landmark even for a guest in the Break Room"):
 				return false
 			kitchen.tick(0.85, players, _respawn)
 			_replay_snapshot()
-			if not _expect(not guest_warning.visible, "the spawn marker disappeared when the next mutant arrived"):
+			if not _expect(not guest_warning.visible and "Incoming:" not in viewer.briefing(GUEST, players[GUEST].position),
+					"the spawn marker and callout cleared when the next mutant arrived"):
 				return false
 
 	players[HOST].position = Shift.EXIT_POINT + Vector3(-0.5, 0.02, 0)
