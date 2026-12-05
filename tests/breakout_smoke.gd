@@ -200,6 +200,8 @@ func _escape(room) -> bool:
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
 		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
 			return false
+		if kitchen.breakout_left == 1:
+			kitchen.remaining = 2.0
 		for swing in range(2):
 			if kitchen.enemy == null:
 				break
@@ -224,6 +226,11 @@ func _escape(room) -> bool:
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	_update_room_view(room)
+	if not _expect(viewer.remaining == 12.0
+			and "12s" in kitchen.briefing(HOST, players[HOST].position)
+			and "12s" in viewer.briefing(GUEST, players[GUEST].position),
+			"beating the final mutant with two seconds left gave both cooks twelve seconds to rally"):
+		return false
 	if not _expect(room.stockroom_sign.text == "STOCKROOM EXIT"
 			and room.exit_route_signs.size() == 3 and room.exit_route_signs.all(func(sign): return sign.visible),
 			"the rally illuminated the Stockroom doorway and signs back from other rooms"):
@@ -512,7 +519,15 @@ func _large_rally(room) -> bool:
 	for id in range(3, 9):
 		room._spawn(id, Vector3(0, 0.02, 4.0))
 	kitchen.phase = Shift.Phase.BREAKOUT
-	kitchen.remaining = Shift.BREAKOUT_TIME
+	kitchen.remaining = 30.0
+	kitchen.breakout_left = 1
+	kitchen._spawn_breakout_mutant()
+	kitchen.enemy_health = 1
+	players[HOST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
+	if not _expect(kitchen.breakout_left == 0 and kitchen.remaining == 30.0,
+			"finishing the fight early kept the crew's longer rally time"):
+		return false
 	players[HOST].position = Shift.EXIT_POINT
 	players[GUEST].position = Vector3(4.65, 0.02, 5.5)
 	kitchen.tick(0.0, players, _respawn)

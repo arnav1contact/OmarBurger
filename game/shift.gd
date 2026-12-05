@@ -24,6 +24,7 @@ const MAX_HEALTH := 3
 const SLOT_COUNT := 3
 const BITE_RANGE := 0.85
 const BREAKOUT_TIME := 60.0
+const BREAKOUT_MIN_RALLY_TIME := 12.0
 const BREAKOUT_COUNTDOWN := 3.0
 const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
@@ -634,8 +635,12 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 		if phase == Phase.BREAKOUT:
 			_clear_enemy()
 			breakout_left -= 1
-			next_mutant_wait = 1.5
-			message = "%s flattened! Another is coming." % specimen if breakout_left > 0 else "Run to the Stockroom exit together!"
+			if breakout_left == 0:
+				remaining = maxf(remaining, BREAKOUT_MIN_RALLY_TIME)
+				message = "Run to the Stockroom exit together!"
+			else:
+				next_mutant_wait = 1.5
+				message = "%s flattened! Another is coming." % specimen
 			return
 		var dropped := enemy_drops_heart
 		if dropped:

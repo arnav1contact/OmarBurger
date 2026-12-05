@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-05 — Give close fights time to reach the exit
+
+- **Changed:** Defeating the final mutant gives the crew at least 12 seconds to reach the Stockroom exit. Crews that finish the fight faster keep whatever time is left above that minimum.
+- **Verified:** Godot 4.5.1 passed `breakout_smoke.gd` and `brine_king_smoke.gd` with two simulated cooks in one offline process, plus `breakout_rehearsal_smoke.gd` with one offline cook. The breakout check raised a two-second clock to twelve on both HUDs and completed the rally. The eight-cook rally fixture kept an existing 30-second clock and still timed out when the crew stayed split.
+- **Next:** With two cooks on separate machines, finish the fight near the deadline with one cook in a side room. Check whether twelve seconds gives both cooks enough time to read the route and reach the Stockroom together.
+
 ### 2026-12-05 — Confirm each cook's Brine King heal
 
 - **Changed:** After the crew shares a Brine King during combat, each healed cook sees how much health they recovered. The confirmation follows them away from the tray for 2.5 seconds while the fight continues.
