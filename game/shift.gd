@@ -358,8 +358,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				Station.WINDOW:
 					_use_breakout_window(id)
 		return
-	if phase == Phase.BREAKOUT_COUNTDOWN and action == Action.USE_TRAY:
-		if not exit_drill and _tray_holds_ordinary_item() and _is_brine_king(expected_item.x, expected_item.y):
+	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE_TRAY:
+		if not exit_drill and tray_holds_ordinary_item() and _is_brine_king(expected_item.x, expected_item.y):
 			_use_tray(id, choice, expected_item)
 			if _is_brine_king(tray_item.x, tray_item.y):
 				breakout_start_tray = tray_item
@@ -849,7 +849,7 @@ func _breakout_meal_slot_open() -> bool:
 	return not exit_drill and breakout_start_tray == Vector2i.ZERO and tray_item == Vector2i.ZERO
 
 
-func _tray_holds_ordinary_item() -> bool:
+func tray_holds_ordinary_item() -> bool:
 	return tray_item.x != Item.EMPTY and not _is_brine_king(tray_item.x, tray_item.y)
 
 
@@ -857,7 +857,13 @@ func _breakout_tray_swap_hint() -> String:
 	return "Pass Tray holds %s. Swap in a Brine King for a crew heal." % _item_name(tray_item.x, tray_item.y)
 
 
-func _breakout_load_hint(id: int) -> String:
+func _breakout_load_hint(id: int, station := Station.NONE) -> String:
+	if tray_holds_ordinary_item() and not exit_drill:
+		var held := held_item(id)
+		var hint := "\n" + _breakout_tray_swap_hint()
+		if station == Station.HANDOFF and _is_brine_king(held.x, held.y):
+			hint += "\n" + _tray_prompt(held.x)
+		return hint
 	if _can_load_first_breakout_meal(id):
 		return "\nE at the Order Window to load your Brine King."
 	if not _breakout_meal_slot_open():
@@ -1236,19 +1242,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if exit_drill:
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
-		var meal_hint := _breakout_load_hint(id)
 		var station := nearby_station(point)
+		var meal_hint := _breakout_load_hint(id, station)
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal_hint = "\nBrine King ready on the Pass Tray." + _brine_king_tray_extras()
 			if station == Station.HANDOFF and _injured_cook_count() > 0:
 				meal_hint += "\nPress E to share once combat starts."
-		elif _tray_holds_ordinary_item():
-			meal_hint = "\n" + _breakout_tray_swap_hint()
-			var held := held_item(id)
-			if station == Station.HANDOFF and _is_brine_king(held.x, held.y):
-				meal_hint += "\n" + _tray_prompt(held.x) + _cook_feedback_for(id, station)
-		if station == Station.WINDOW:
-			meal_hint += _cook_feedback_for(id, Station.WINDOW)
+		if station == Station.WINDOW or (station == Station.HANDOFF and tray_holds_ordinary_item()):
+			meal_hint += _cook_feedback_for(id, station)
 		return "BREAKOUT IN %ds  ·  Health %d/%d\n%s equipped\n%s%s" % [
 			ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, weapon, _incoming_mutant_hint(), meal_hint]
 	if phase == Phase.BREAKOUT:
@@ -1263,7 +1264,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		elif enemy == null:
 			goal = _incoming_mutant_hint()
 		var station := nearby_station(point)
-		var meal := _breakout_load_hint(id)
+		var meal := _breakout_load_hint(id, station)
 		if _is_brine_king(tray_item.x, tray_item.y):
 			var injured := _injured_cook_count()
 			meal = "\nBrine King ready at the Pass Tray"
@@ -1296,7 +1297,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			var delivery_hint := _breakout_load_hint(id)
 			if not delivery_hint.is_empty():
 				tray_hint = delivery_hint.strip_edges()
-		elif _tray_holds_ordinary_item():
+		elif tray_holds_ordinary_item():
 			tray_hint = _breakout_tray_swap_hint()
 		var prep_station := nearby_station(point)
 		var prep_hint := "Gear up at the Weapon Rack in the Break Room"

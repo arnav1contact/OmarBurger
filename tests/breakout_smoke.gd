@@ -40,7 +40,9 @@ func _run() -> void:
 	if passed:
 		passed = _interrupt_teammates_bite()
 	if passed:
-		passed = _swap_meal_during_countdown(room)
+		passed = _swap_meal_at_breakout(room, false)
+	if passed:
+		passed = _swap_meal_at_breakout(room, true)
 	if passed:
 		passed = _large_rally(room)
 	if passed:
@@ -711,7 +713,7 @@ func _interrupt_teammates_bite() -> bool:
 	return true
 
 
-func _swap_meal_during_countdown(room) -> bool:
+func _swap_meal_at_breakout(room, combat_started: bool) -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	var spare := Vector2i(Shift.Item.MYSTERY_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES))
@@ -723,13 +725,17 @@ func _swap_meal_during_countdown(room) -> bool:
 	kitchen._set_held(GUEST, guest_meal)
 	kitchen.health[GUEST] = 2
 	_use(HOST, Shift.Station.WINDOW)
+	if combat_started:
+		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	var phase_before := kitchen.phase
+	var time_before := kitchen.remaining
 	var tray_point := Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
 	players[HOST].position = tray_point
 	players[GUEST].position = tray_point
 	_replay_snapshot()
-	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.tray_item == spare
+	if not _expect(viewer.tray_item == spare
 			and "E swap for Mystery Burger" in viewer.briefing(GUEST, tray_point),
-			"the countdown still offered to swap a held Brine King for the ordinary tray item"):
+			"the breakout offered to swap a held Brine King for the ordinary tray item"):
 		return false
 	room.mode = room.Mode.HOST
 	room.request_action(Shift.Action.USE)
@@ -738,15 +744,20 @@ func _swap_meal_during_countdown(room) -> bool:
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
 	_replay_snapshot()
-	if not _expect(viewer.remaining == Shift.BREAKOUT_COUNTDOWN and viewer.tray_item == meal
+	if not _expect(viewer.phase == phase_before and viewer.remaining == time_before and viewer.tray_item == meal
 			and viewer.held_item(HOST) == spare and viewer.held_item(GUEST) == guest_meal
 			and viewer.health[GUEST] == 2 and viewer.breakout_start_tray == meal,
-			"competing countdown swaps reserved one meal, preserved both other items, and did not heal yet"):
+			"competing swaps reserved one meal, preserved both other items, and did not heal yet"):
 		return false
-	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
-	_use(GUEST, Shift.Station.HANDOFF)
+	if not combat_started:
+		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 	if not _expect(kitchen.health[GUEST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO,
-			"a fresh combat press shared the meal reserved during the countdown"):
+			"a fresh combat press shared the meal reserved by the tray swap"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_use(HOST, Shift.Station.WINDOW)

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Save the crew meal after combat starts
+
+- **Changed:** Cooks can swap a held Brine King for an ordinary item on the Pass Tray after the first mutant spawns. A separate press shares the meal once it's on the tray.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check ran competing swaps during the countdown and again during combat. Both preserved the displaced burger, left the second Brine King with its cook, and healed only on a fresh share press. A retry restored the reserved meal. Rehearsal used one offline cook.
+- **Next:** On two separate machines, wait for the first mutant to spawn, have the guest swap in a Brine King, and confirm both screens leave the meal on the tray until someone presses again.
+
 ### 2026-12-06 — Save the crew meal during the countdown
 
 - **Changed:** A cook holding a Brine King can swap it for an ordinary item on the Pass Tray during the breakout countdown. The cook keeps the displaced item, and a fresh press during combat shares the meal.
