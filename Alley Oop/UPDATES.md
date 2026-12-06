@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Check your loadout before the breakout
+
+- **Changed:** The gear-up HUD keeps each cook's equipped weapon next to the shared till. At the Weapon Rack, the selected item shows whether it's already equipped or how much the crew is short.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `breakout_rehearsal_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the host spent the final shared dollars on a Spiked Bat. The host saw it marked equipped, the serialized guest view showed the shortfall, and each cook's weapon was still visible at the Order Window. The rehearsal and lab checks each used one offline cook.
+- **Next:** On two separate machines, spend the final shared dollars at the Weapon Rack and compare both gear-up HUDs. Start the breakout and compare the heal preview after each cook takes a bite.
+
 ### 2026-12-06 — Keep weapon requests at the rack
 
 - **Changed:** A Weapon Rack press requires the cook to still be in rack range when the host processes it. A delayed equip press keeps gear-up open if the host has since moved to the Order Window.

@@ -368,8 +368,9 @@ func _gear_up(room) -> bool:
 		return false
 	_replay_snapshot()
 	var briefing := viewer.briefing(HOST, players[HOST].position, choice)
-	if not _expect("Till $%d" % price in briefing and "E equip Spiked Bat ($%d)" % price in briefing,
-			"the won shift showed the shared balance and selected rack price"):
+	if not _expect("Till $%d" % price in briefing and "E equip Spiked Bat ($%d)" % price in briefing
+			and "Equipped: Spatula" in briefing,
+			"gear-up showed the current weapon alongside the shared balance and rack price"):
 		return false
 	var rack_point: Vector3 = players[HOST].position
 	room.mode = room.Mode.HOST
@@ -394,6 +395,15 @@ func _gear_up(room) -> bool:
 		return false
 	_use(GUEST, Shift.Station.RACK, choice)
 	_replay_snapshot()
+	var host_rack := kitchen.briefing(HOST, rack_point, choice)
+	var guest_rack := viewer.briefing(GUEST, players[GUEST].position, choice)
+	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	if not _expect("Spiked Bat already equipped" in host_rack and "E equip" not in host_rack
+			and "$%d short" % price in guest_rack and "E equip" not in guest_rack
+			and "Equipped: Spiked Bat" in viewer.briefing(HOST, window_point)
+			and "Equipped: Spatula" in viewer.briefing(GUEST, window_point),
+			"both cooks could check their loadout after leaving the rack and got the correct rack action"):
+		return false
 	return _expect(viewer.phase == Shift.Phase.WON and viewer.cash == 0
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT
 			and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA and "can't cover" in viewer.message,

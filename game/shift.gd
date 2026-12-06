@@ -1282,7 +1282,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if mutation_loot.can_take(point):
 			prep_hint = mutation_loot.hint(point)
 		elif prep_station == Station.RACK:
-			prep_hint = _rack_prompt(rack_choice)
+			prep_hint = _rack_prompt(id, rack_choice)
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
 			if _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
@@ -1301,8 +1301,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		var restart_hint := "\n" + restart if id == 1 else ""
 		if rehearsal:
 			restart_hint += "  ·  Esc for exit drill"
-		return "%s\nTill $%d  ·  %s\n%s\n%s%s%s" % [message, cash, prep_hint, start_hint, tray_hint, restart_hint,
-			_cook_feedback_for(id, prep_station)]
+		var equipped: String = Weapons.CATALOG[weapon_for(id)].name
+		return "%s\nTill $%d  ·  Equipped: %s\n%s\n%s\n%s%s%s" % [
+			message, cash, equipped, prep_hint, start_hint, tray_hint, restart_hint, _cook_feedback_for(id, prep_station)]
 	if phase != Phase.OPEN:
 		var hint := restart if id == 1 else "Waiting for the host to open a shift"
 		return "%s\n%s\nWASD + mouse   ·   Space jump   ·   C camera   ·   Esc menu" % [message, hint]
@@ -1318,7 +1319,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		if find == Ingredients.Kind.BRINE_HEART:
 			prompt = "← / → browse   ·   E add Brine Heart [%d stocked]\nBrine King: Classic + Dill Pickles + Brine Heart" % pantry[find]
 	elif station == Station.RACK:
-		prompt = _rack_prompt(rack_choice)
+		prompt = _rack_prompt(id, rack_choice)
 	elif station == Station.HANDOFF:
 		prompt = _tray_prompt(item) + _tray_recovery_hint()
 	elif station == Station.WINDOW and item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
@@ -1406,9 +1407,16 @@ func _cook_feedback_for(id: int, station: int) -> String:
 	return "\n" + note.text
 
 
-func _rack_prompt(choice: int) -> String:
-	var weapon: Dictionary = Weapons.CATALOG[Weapons.STOCK[choice]]
-	return "← / → browse   ·   E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
+func _rack_prompt(id: int, choice: int) -> String:
+	var kind: int = Weapons.STOCK[choice]
+	var weapon: Dictionary = Weapons.CATALOG[kind]
+	var browse := "← / → browse   ·   "
+	if phase == Phase.WON:
+		if weapon_for(id) == kind:
+			return browse + "%s already equipped" % weapon.name
+		if not sandbox and cash < weapon.price:
+			return browse + "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, weapon.price - cash]
+	return browse + "E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
 
 
 func inventory_text(id: int) -> String:
