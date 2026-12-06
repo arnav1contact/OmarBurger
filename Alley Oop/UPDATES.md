@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep the crew meal when a bite lands after the press
+
+- **Changed:** Pressing **E** at the Pass Tray while the HUD shows the crew at full health keeps the Brine King for later, even if someone gets bitten before the host processes the input.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check pressed **E** at full health, landed two bites on the guest before processing input, and checked the saved meal in the serialized guest view. A fresh share press and a competing request healed both cooks using one burger. Rehearsal used one offline cook.
+- **Next:** On two separate machines, have the guest press **E** at the tray while the host baits a bite. Compare both HUDs, then press again once the share prompt appears.
+
 ### 2026-12-06 — Show when the crew can share the Brine King
 
 - **Changed:** The breakout countdown shows each cook's health. When the crew has a Brine King on the Pass Tray and someone is injured, cooks within reach see when they can press **E** to share it.

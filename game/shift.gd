@@ -938,6 +938,11 @@ func _finish_breakout(outcome: int) -> void:
 	_finish(outcome, recap)
 
 
+func breakout_meal_waiting_for_injury() -> bool:
+	return (phase == Phase.BREAKOUT and _is_brine_king(tray_item.x, tray_item.y)
+		and _injured_cook_count() == 0)
+
+
 func _injured_cook_count() -> int:
 	var injured := 0
 	for id in health:

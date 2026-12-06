@@ -177,8 +177,18 @@ func _escape(room) -> bool:
 		return false
 	if not await _dodge_bite():
 		return false
-	_use(HOST, Shift.Station.HANDOFF)
+	players[HOST].position = tray_point
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
 	_bait_bites(GUEST, 2)
+	players[GUEST].position = Shift.EXIT_POINT
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == meal and viewer.health[GUEST] == 1,
+			"a tray press at full crew health kept the meal when a bite landed before the host handled input"):
+		return false
 	_act(GUEST, Shift.Action.USE)
 	if not _expect(kitchen.health[GUEST] == 1 and kitchen.tray_item != Vector2i.ZERO,
 			"a bitten cook could not use the tray from across the room"):
@@ -196,9 +206,14 @@ func _escape(room) -> bool:
 			"the snapshot counted both injured cooks"):
 		return false
 	var meal_revision := kitchen.tray_revision
-	_use(GUEST, Shift.Station.HANDOFF)
-	_use(HOST, Shift.Station.HANDOFF)
-	kitchen.act(HOST, Shift.Action.SHARE_BREAKOUT_MEAL, Vector3.ZERO, players, meal_revision)
+	players[HOST].position = tray_point
+	players[GUEST].position = tray_point
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	room._queue_action(GUEST, Shift.Action.SHARE_BREAKOUT_MEAL, Vector3.ZERO, meal_revision)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 	_replay_snapshot()
 	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
 			and "injured cook" not in viewer.briefing(GUEST, tray_point)
