@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep Pickles and Lettuce on the selected burger
+
+- **Changed:** Pickles and Lettuce presses during cooking carry the station and the selected burger. If the cook changes slots before the host handles the press, only that cook sees a prompt to check their hands and press again.
+- **Verified:** Godot 4.5.1 startup and `brine_king_smoke.gd`, `breakout_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the recipe check queued Pickles before moving to Lettuce and confirmed the burger and till stayed put. It then queued Tab and E together and saw both burgers preserved. A fresh Pickles press summoned one Pickleback and charged once. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, have the guest switch between a plain and a lettuce-topped Classic at Pickles. Compare the held burgers and till before a fresh summon.
+
 ### 2026-12-06 — Show what still blocks a Pickleback summon
 
 - **Changed:** The topping station names the active mutant or tells the cook where to collect the loose Brine Heart before another Pickleback summon. If a press is blocked, the cook gets a private confirmation that they kept their burger.

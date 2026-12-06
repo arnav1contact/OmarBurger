@@ -316,7 +316,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 		if cook != null and shift.can_pick_up_brine_heart(cook.position):
 			action = Shift.Action.PICK_UP_BRINE_HEART
 		elif cook != null:
-			match shift.nearby_station(cook.position):
+			var station := shift.nearby_station(cook.position)
+			match station:
 				Shift.Station.HANDOFF:
 					if shift.breakout_meal_waiting_for_injury():
 						return
@@ -329,8 +330,12 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 					action = Shift.Action.USE_PANTRY
 				Shift.Station.RACK:
 					action = Shift.Action.USE_RACK
-				Shift.Station.PICKLES:
-					if shift.phase == Shift.Phase.WON:
+				Shift.Station.PICKLES, Shift.Station.LETTUCE:
+					if shift.phase == Shift.Phase.OPEN and not shift.scavenging.can_take(cook.position):
+						action = Shift.Action.USE_RECIPE_TOPPING
+						choice = station
+						expected_item = shift.held_item(id)
+					elif shift.phase == Shift.Phase.WON and station == Shift.Station.PICKLES:
 						action = Shift.Action.FINISH_WITH_PICKLES
 				Shift.Station.WINDOW:
 					if shift.phase == Shift.Phase.OPEN and not shift.scavenging.can_take(cook.position):
@@ -351,7 +356,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_RACK and action != Shift.Action.START:
+	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_RECIPE_TOPPING
+			and action not in [Shift.Action.START, Shift.Action.RETRY_BREAKOUT]):
 		_queue_action(id, action, aim, choice, expected_item)
 
 
