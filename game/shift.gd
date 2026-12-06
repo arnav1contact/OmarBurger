@@ -1027,23 +1027,25 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 		if enemy_stagger_left > 0.0:
 			enemy_hit_wait -= delta
 			return
-	var closest := 0
-	var distance := INF
-	for id in players:
-		if players[id].position.z > 10.29:
-			continue
-		var gap: float = enemy.position.distance_to(players[id].position)
-		if gap < distance:
-			distance = gap
-			closest = id
+	var closest := _closest_mutant_target(players)
 	if closest == 0:
 		return
 	enemy_hit_wait -= delta
 	var target: Vector3 = players[closest].position
-	if distance > BITE_RANGE or not _clear_path(enemy.position, target):
+	var distance := enemy.position.distance_to(target)
+	var in_breakout := phase == Phase.BREAKOUT
+	var visible := (in_breakout or distance <= BITE_RANGE) and _clear_path(enemy.position, target)
+	if in_breakout and not visible and players.size() > 1:
+		var visible_cook := _closest_mutant_target(players, true)
+		if visible_cook != 0:
+			closest = visible_cook
+			target = players[closest].position
+			distance = enemy.position.distance_to(target)
+			visible = true
+	if distance > BITE_RANGE or not visible:
 		enemy.chase(target, Mutant.SPEEDS[enemy.kind])
 	elif enemy_hit_wait <= 0.0:
-		if phase == Phase.BREAKOUT:
+		if in_breakout:
 			bite_target = closest
 			bite_windup = BREAKOUT_BITE_WINDUP
 			var offset := target - enemy.position
@@ -1052,6 +1054,20 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 		enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
 		enemy.bite_pose = 0.28
 		_bite(closest, respawn)
+
+
+func _closest_mutant_target(players: Dictionary, visible_only := false) -> int:
+	var closest := 0
+	var distance := INF
+	for id in players:
+		var point: Vector3 = players[id].position
+		if point.z > 10.29:
+			continue
+		var gap := enemy.position.distance_squared_to(point)
+		if gap < distance and (not visible_only or _clear_path(enemy.position, point)):
+			distance = gap
+			closest = id
+	return closest
 
 
 func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable) -> void:

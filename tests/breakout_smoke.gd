@@ -42,6 +42,8 @@ func _run() -> void:
 	if passed:
 		passed = _interrupt_teammates_bite()
 	if passed:
+		passed = _chase_visible_cook()
+	if passed:
 		passed = _load_meal_at_breakout_tray(room, false)
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, true)
@@ -819,6 +821,35 @@ func _interrupt_teammates_bite() -> bool:
 		return false
 	kitchen.reset()
 	return true
+
+
+func _chase_visible_cook() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	# Put the closer cook behind the wall beside Cold Storage's doorway.
+	var dining := Vector3(1.8, 0, 5.4)
+	kitchen.enemy.position = dining
+	players[HOST].position = Vector3(1.8, 0.02, 6.55)
+	players[GUEST].position = Vector3(1.8, 0.02, 3.7)
+	if not _expect(not kitchen._clear_path(dining, players[HOST].position)
+			and kitchen._clear_path(dining, players[GUEST].position),
+			"the Cold Storage wall hid the closer cook from the mutant"):
+		return false
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy.snapshot_position.z < dining.z,
+			"the mutant chased the visible cook in Dining before circling toward Cold Storage"):
+		return false
+	kitchen.enemy.position = dining
+	players[GUEST].position = Vector3(1.8, 0.02, 8.1)
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	var passed := _expect(viewer.enemy.snapshot_position.x < dining.x,
+			"without a visible cook the mutant headed for the Cold Storage doorway")
+	kitchen.reset()
+	return passed
 
 
 func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -> bool:

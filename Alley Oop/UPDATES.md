@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Chase the cook in sight
+
+- **Changed:** Breakout mutants pursue the nearest visible cook. When everyone is out of sight, they still pursue the closest cook through the restaurant's doorway routes.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check used the Cold Storage wall to hide the closer cook. The serialized mutant position moved toward the visible cook in Dining. With both cooks hidden, it moved toward the doorway. Rehearsal used one offline cook.
+- **Next:** On two separate machines, split up at Cold Storage. Have the visible cook draw the mutant away from the doorway and give the other cook a chance to circle back and interrupt a bite.
+
 ### 2026-12-06 — Preview the rescue bonus during a bite windup
 
 - **Changed:** The teammate interrupt prompt shows the two-second reward during an eligible bite. Once the crew earns that mutant's bonus, later prompts still call for cover.
