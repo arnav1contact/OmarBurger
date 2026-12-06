@@ -1144,7 +1144,7 @@ func snapshot() -> Dictionary:
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
-		"bite_windup": bite_windup,
+		"bite_windup": bite_windup, "rescue_bonus_awarded": enemy_rescue_bonus_awarded,
 		"hurt": enemy.hurt_pose if enemy != null else 0.0}
 
 
@@ -1187,6 +1187,7 @@ func receive(state: Dictionary) -> void:
 		enemy.bite_pose = state.bite
 		bite_target = state.bite_target
 		bite_windup = state.bite_windup
+		enemy_rescue_bonus_awarded = state.get("rescue_bonus_awarded", true)
 		enemy.hurt_pose = state.hurt
 		enemy_health = state.enemy_health
 
@@ -1308,7 +1309,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			if bite_target == id:
 				feedback = "Bite incoming! Back away or slide clear."
 			else:
-				feedback = "Hit the mutant to interrupt its bite."
+				feedback = "Hit the mutant to interrupt its bite"
+				if not enemy_rescue_bonus_awarded:
+					feedback += " and earn +%ds" % int(BREAKOUT_RESCUE_BONUS)
+				feedback += "."
 				if not bite_cook_name.is_empty():
 					feedback = "Cover %s! %s" % [bite_cook_name, feedback]
 		if exit_drill:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Preview the rescue bonus during a bite windup
+
+- **Changed:** The teammate interrupt prompt shows the two-second reward during an eligible bite. Once the crew earns that mutant's bonus, later prompts still call for cover.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the room HUD showed the offer, the serialized target view showed only the dodge cue, and the offer expired with the windup. The serialized teammate view showed the offer on the first windup, dropped it after the bonus was earned, and showed a fresh offer for the next mutant. The reticle check used two offline cooks, and rehearsal used one.
+- **Next:** On two separate machines, trade off baiting bites. Check that whoever can interrupt sees the offer before the first rescue and still sees the cover cue on a later bite.
+
 ### 2026-12-06 — Buy the crew time by stopping a bite
 
 - **Changed:** The first teammate rescue against each breakout mutant adds two seconds to the crew clock. Both cooks see the bonus in their rescue confirmations.

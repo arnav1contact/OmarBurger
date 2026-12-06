@@ -449,19 +449,21 @@ func _dodge_bite(room) -> bool:
 	_replay_snapshot()
 	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
 	var host_briefing := viewer.briefing(HOST, players[HOST].position)
-	var rescue_hint := "Cover %s! Hit the mutant to interrupt its bite." % players[GUEST].profile.name
+	var rescue_hint := "Cover %s! Hit the mutant to interrupt its bite and earn +2s." % players[GUEST].profile.name
 	_update_room_view(room)
 	if not _expect(viewer.bite_target == GUEST and viewer.health[GUEST] == Shift.MAX_HEALTH
 			and viewer.enemy.bite_warning != null and viewer.enemy.bite_warning.visible
 			and viewer.enemy.jaw.position.y < 0.0 and "Bite incoming" in guest_briefing
-			and "Bite incoming" not in host_briefing and rescue_hint in room.hud.text,
-			"the targeted cook got the dodge cue and the live teammate HUD named who needed help"):
+			and "earn +2s" not in guest_briefing and "Bite incoming" not in host_briefing
+			and rescue_hint in room.hud.text,
+			"the targeted cook got the dodge cue and the live teammate HUD named who needed help and the reward"):
 		return false
 	viewer.update_visuals(0.3, true)
 	if not _expect(viewer.enemy.bite_warning.visible, "the marker stayed visible for the remaining windup between snapshots"):
 		return false
 	viewer.update_visuals(0.15, true)
 	if not _expect(not viewer.enemy.bite_warning.visible and "Bite incoming" not in viewer.briefing(GUEST, players[GUEST].position)
+			and "earn +2s" not in viewer.briefing(HOST, players[HOST].position)
 			and kitchen.bite_target == GUEST and kitchen.health[GUEST] == Shift.MAX_HEALTH,
 			"without a resolution snapshot the client cue expired locally while the host still owned damage"):
 		return false
@@ -730,8 +732,8 @@ func _interrupt_teammates_bite() -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.bite_target == HOST and viewer.enemy_health == initial_health - 1
 			and viewer.remaining == time_before_rescue
-			and "Hit the mutant to interrupt its bite" in viewer.briefing(GUEST, players[GUEST].position),
-			"the targeted cook's hit left the windup active and their teammate saw the rescue prompt"):
+			and "interrupt its bite and earn +2s" in viewer.briefing(GUEST, players[GUEST].position),
+			"the targeted cook's hit left the windup active and the serialized teammate view offered the bonus"):
 		return false
 	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
@@ -770,6 +772,12 @@ func _interrupt_teammates_bite() -> bool:
 			"the rescue confirmations expired after the feedback window"):
 		return false
 	_begin_bite(HOST)
+	_replay_snapshot()
+	if not _expect(viewer.bite_target == HOST
+			and "Hit the mutant to interrupt its bite." in viewer.briefing(GUEST, players[GUEST].position)
+			and "earn +2s" not in viewer.briefing(GUEST, players[GUEST].position),
+			"the same mutant still offered a rescue but no longer offered the bonus"):
+		return false
 	kitchen.enemy_health = 1
 	kitchen.swings.erase(GUEST)
 	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
@@ -785,6 +793,10 @@ func _interrupt_teammates_bite() -> bool:
 			"a second rescue against the same mutant kept both confirmations through the next spawn without adding time"):
 		return false
 	_begin_bite(HOST)
+	_replay_snapshot()
+	if not _expect("interrupt its bite and earn +2s" in viewer.briefing(GUEST, players[GUEST].position),
+			"the next mutant's windup offered a fresh bonus"):
+		return false
 	kitchen.swings.erase(GUEST)
 	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
 	time_before_rescue = kitchen.remaining
