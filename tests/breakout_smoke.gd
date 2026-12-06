@@ -458,6 +458,7 @@ func _dodge_bite(room) -> bool:
 	if not _expect(viewer.bite_target == GUEST and viewer.health[GUEST] == Shift.MAX_HEALTH
 			and viewer.enemy.bite_warning != null and viewer.enemy.bite_warning.visible
 			and viewer.enemy.jaw.position.y < 0.0 and "Bite incoming" in guest_briefing
+			and "is after you" not in guest_briefing
 			and "earn +2s" not in guest_briefing and "Bite incoming" not in host_briefing
 			and rescue_hint in room.hud.text,
 			"the targeted cook got the dodge cue and the live teammate HUD named who needed help and the reward"):
@@ -860,25 +861,40 @@ func _keep_pursuit_through_near_tie() -> bool:
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	var start := Vector3(0, 0, 3.8)
+	var chase_hint := "McSkitter is after you."
 	kitchen.enemy.position = start
 	players[HOST].position = start + Vector3(-1.5, 0.02, 0)
 	players[GUEST].position = start + Vector3(1.8, 0.02, 0)
 	kitchen.tick(1.0 / 60.0, players, _respawn)
-	if not _expect(kitchen.enemy.position.x < start.x, "the mutant first chased the nearer cook"):
+	_replay_snapshot()
+	if not _expect(viewer.enemy.snapshot_position.x < start.x
+			and chase_hint in viewer.briefing(HOST, players[HOST].position)
+			and chase_hint not in viewer.briefing(GUEST, players[GUEST].position),
+			"the nearer cook alone saw that the mutant was after them"):
 		return false
 	kitchen.enemy.position = start
 	players[GUEST].position.x = 1.25
 	kitchen.tick(1.0 / 60.0, players, _respawn)
 	_replay_snapshot()
-	if not _expect(viewer.enemy.snapshot_position.x < start.x,
+	if not _expect(viewer.enemy.snapshot_position.x < start.x
+			and chase_hint in viewer.briefing(HOST, players[HOST].position),
 			"a slightly closer teammate did not make the mutant reverse its chase"):
 		return false
 	kitchen.enemy.position = start
 	players[GUEST].position.x = 1.0
 	kitchen.tick(1.0 / 60.0, players, _respawn)
 	_replay_snapshot()
-	var passed := _expect(viewer.enemy.snapshot_position.x > start.x,
-			"a teammate who moved clearly closer could draw the mutant away")
+	if not _expect(viewer.enemy.snapshot_position.x > start.x
+			and chase_hint not in viewer.briefing(HOST, players[HOST].position)
+			and chase_hint in viewer.briefing(GUEST, players[GUEST].position),
+			"the chase notice moved to the teammate who drew the mutant away"):
+		return false
+	players[HOST].position = Vector3(4.65, 0.02, 12.3)
+	players[GUEST].position = Vector3(5.2, 0.02, 12.3)
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	var passed := _expect(chase_hint not in viewer.briefing(GUEST, players[GUEST].position),
+			"the old chase notice cleared when neither cook could be pursued")
 	kitchen.reset()
 	return passed
 

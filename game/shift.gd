@@ -1032,6 +1032,7 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 			return
 	var closest := _closest_mutant_target(players)
 	if closest == 0:
+		enemy_pursuit_target = 0
 		return
 	enemy_hit_wait -= delta
 	var target: Vector3 = players[closest].position
@@ -1081,6 +1082,10 @@ func _closest_mutant_target(players: Dictionary, visible_only := false) -> int:
 			distance = gap
 			closest = id
 	return closest
+
+
+func _visible_pursuit_target() -> int:
+	return enemy_pursuit_target if bite_target == 0 and enemy_stagger_left <= 0.0 else 0
 
 
 func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable) -> void:
@@ -1174,6 +1179,7 @@ func snapshot() -> Dictionary:
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
 		"bite_windup": bite_windup, "rescue_bonus_awarded": enemy_rescue_bonus_awarded,
+		"pursuit_target": _visible_pursuit_target(),
 		"hurt": enemy.hurt_pose if enemy != null else 0.0}
 
 
@@ -1216,6 +1222,7 @@ func receive(state: Dictionary) -> void:
 		enemy.bite_pose = state.bite
 		bite_target = state.bite_target
 		bite_windup = state.bite_windup
+		enemy_pursuit_target = state.get("pursuit_target", 0)
 		enemy_rescue_bonus_awarded = state.get("rescue_bonus_awarded", true)
 		enemy.hurt_pose = state.hurt
 		enemy_health = state.enemy_health
@@ -1344,6 +1351,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 				feedback += "."
 				if not bite_cook_name.is_empty():
 					feedback = "Cover %s! %s" % [bite_cook_name, feedback]
+		elif enemy != null and _visible_pursuit_target() == id:
+			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
 		feedback += _cook_feedback_for(id, station)

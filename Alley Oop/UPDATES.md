@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Show when you have the mutant's attention
+
+- **Changed:** The breakout HUD tells a cook when a mutant is pursuing them. The notice follows a change of target, and the dodge cue takes over on the targeted cook's HUD during a bite windup.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the serialized HUD notice stayed with the original cook during a near tie, moved when the guest drew the mutant away, and cleared when neither cook could be pursued. The bite check still showed the dodge cue. Rehearsal used one offline cook.
+- **Next:** On two separate machines, have one cook draw the mutant off the other, then compare the pursuit and dodge cues through the handoff.
+
 ### 2026-12-06 — Keep the chase steady when cooks cross paths
 
 - **Changed:** A breakout mutant sticks with its visible target when another visible cook is only a little closer. A cook who gets clearly closer or steps into bite range can still draw it away.
