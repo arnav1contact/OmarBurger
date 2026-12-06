@@ -44,6 +44,8 @@ func _run() -> void:
 	if passed:
 		passed = _chase_visible_cook()
 	if passed:
+		passed = _keep_pursuit_through_near_tie()
+	if passed:
 		passed = _load_meal_at_breakout_tray(room, false)
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, true)
@@ -848,6 +850,35 @@ func _chase_visible_cook() -> bool:
 	_replay_snapshot()
 	var passed := _expect(viewer.enemy.snapshot_position.x < dining.x,
 			"without a visible cook the mutant headed for the Cold Storage doorway")
+	kitchen.reset()
+	return passed
+
+
+func _keep_pursuit_through_near_tie() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	var start := Vector3(0, 0, 3.8)
+	kitchen.enemy.position = start
+	players[HOST].position = start + Vector3(-1.5, 0.02, 0)
+	players[GUEST].position = start + Vector3(1.8, 0.02, 0)
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	if not _expect(kitchen.enemy.position.x < start.x, "the mutant first chased the nearer cook"):
+		return false
+	kitchen.enemy.position = start
+	players[GUEST].position.x = 1.25
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy.snapshot_position.x < start.x,
+			"a slightly closer teammate did not make the mutant reverse its chase"):
+		return false
+	kitchen.enemy.position = start
+	players[GUEST].position.x = 1.0
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	var passed := _expect(viewer.enemy.snapshot_position.x > start.x,
+			"a teammate who moved clearly closer could draw the mutant away")
 	kitchen.reset()
 	return passed
 

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep the chase steady when cooks cross paths
+
+- **Changed:** A breakout mutant sticks with its visible target when another visible cook is only a little closer. A cook who gets clearly closer or steps into bite range can still draw it away.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check saw the mutant stay on the host when the guest moved 0.25 metres closer, then switch to the guest at a 0.5-metre advantage. The same check covered pursuit through the Cold Storage doorway. Rehearsal used one offline cook.
+- **Next:** On two separate machines, cross paths with a mutant on one cook, then have the second step closer to draw it away and set up a rescue.
+
 ### 2026-12-06 — Chase the cook in sight
 
 - **Changed:** Breakout mutants pursue the nearest visible cook. When everyone is out of sight, they still pursue the closest cook through the restaurant's doorway routes.

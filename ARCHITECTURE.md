@@ -32,7 +32,7 @@ During the breakout, the host locks a mutant's bite to one cook for a 0.6-second
 
 The host stamps each cook's most recent confirmed hit on a mutant or pest in the snapshot. The local reticle flashes only when that cook's stamp advances. Clients use the stamp to recognize a new hit and time the flash locally.
 
-Outside a bite windup, breakout mutants pursue the nearest cook they can see. When every cook is out of sight, the mutant pursues the closest cook using the existing doorway waypoints.
+Outside a bite windup, breakout mutants pursue the nearest cook they can see. In a chase, a visible target keeps the mutant's attention as long as they are within 0.35 metres of the nearest visible cook's distance. A cook within bite range takes priority. When every cook is out of sight, the mutant pursues the closest cook using the existing doorway waypoints.
 
 The first time a teammate stops each breakout mutant's bite, the host adds two seconds to the crew clock and tells both cooks in their rescue confirmations. Snapshots carry whether the current mutant's bonus has been awarded so teammate prompts can show it during eligible windups. A finishing hit can earn the bonus, including on top of the minimum rally time for the final mutant.
 

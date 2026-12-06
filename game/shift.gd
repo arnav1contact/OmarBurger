@@ -23,6 +23,8 @@ const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
 const BITE_RANGE := 0.85
+const MUTANT_CHASE_MAX_Z := 10.29
+const BREAKOUT_PURSUIT_MARGIN := 0.35
 const BREAKOUT_TIME := 60.0
 const BREAKOUT_MIN_RALLY_TIME := 12.0
 const BREAKOUT_COUNTDOWN := 3.0
@@ -91,6 +93,7 @@ var enemy_health := 0
 var enemy_hit_wait := 0.0
 var enemy_stagger_left := 0.0
 var enemy_rescue_bonus_awarded := false
+var enemy_pursuit_target := 0
 var bite_target := 0
 var bite_windup := 0.0
 var grill_sign: Label3D
@@ -1042,6 +1045,16 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 			target = players[closest].position
 			distance = enemy.position.distance_to(target)
 			visible = true
+	if in_breakout:
+		if visible and distance > BITE_RANGE and closest != enemy_pursuit_target:
+			var pursued: CharacterBody3D = players.get(enemy_pursuit_target)
+			if pursued != null and pursued.position.z <= MUTANT_CHASE_MAX_Z:
+				var pursued_distance := enemy.position.distance_to(pursued.position)
+				if pursued_distance <= distance + BREAKOUT_PURSUIT_MARGIN and _clear_path(enemy.position, pursued.position):
+					closest = enemy_pursuit_target
+					target = pursued.position
+					distance = pursued_distance
+		enemy_pursuit_target = closest if visible else 0
 	if distance > BITE_RANGE or not visible:
 		enemy.chase(target, Mutant.SPEEDS[enemy.kind])
 	elif enemy_hit_wait <= 0.0:
@@ -1061,7 +1074,7 @@ func _closest_mutant_target(players: Dictionary, visible_only := false) -> int:
 	var distance := INF
 	for id in players:
 		var point: Vector3 = players[id].position
-		if point.z > 10.29:
+		if point.z > MUTANT_CHASE_MAX_Z:
 			continue
 		var gap := enemy.position.distance_squared_to(point)
 		if gap < distance and (not visible_only or _clear_path(enemy.position, point)):
@@ -1537,6 +1550,7 @@ func _clear_enemy() -> void:
 	enemy_drops_heart = false
 	enemy_stagger_left = 0.0
 	enemy_rescue_bonus_awarded = false
+	enemy_pursuit_target = 0
 	bite_target = 0
 	bite_windup = 0.0
 
