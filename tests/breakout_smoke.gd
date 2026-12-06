@@ -484,10 +484,25 @@ func _dodge_bite(room) -> bool:
 	kitchen.tick(0.3, players, _respawn)
 	_replay_snapshot()
 	_update_room_view(room)
-	return _expect(viewer.bite_target == 0 and viewer.enemy.bite_pose > 0.0 and "empty air" in viewer.message
+	if not _expect(viewer.bite_target == 0 and viewer.enemy.bite_pose > 0.0 and "empty air" in viewer.message
 			and rescue_hint not in room.hud.text
 			and viewer.health[HOST] == Shift.MAX_HEALTH and viewer.health[GUEST] == Shift.MAX_HEALTH,
-			"backing out of reach dodged the bite without redirecting damage to a teammate")
+			"backing out of reach dodged the bite without redirecting damage to a teammate"):
+		return false
+	var missed_at := kitchen.enemy.position
+	players[HOST].position = missed_at + Vector3(0, 0.02, 1.45)
+	players[GUEST].position = missed_at + Vector3(0, 0.02, 2.0)
+	kitchen.tick(0.15, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy.snapshot_position.is_equal_approx(missed_at)
+			and "is after you" not in viewer.briefing(HOST, players[HOST].position),
+			"the missed bite left a brief opening before pursuit resumed"):
+		return false
+	kitchen.tick(0.15, players, _respawn)
+	_replay_snapshot()
+	return _expect(viewer.enemy.snapshot_position.distance_to(missed_at) > 0.0
+			and "is after you" in viewer.briefing(HOST, players[HOST].position),
+			"pursuit resumed after the missed-bite recovery")
 
 
 func _time_out(room) -> bool:

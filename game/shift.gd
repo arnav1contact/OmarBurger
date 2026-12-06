@@ -1101,6 +1101,7 @@ func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable
 	if target != null and _in_reach(enemy.position, target.position, facing, BITE_RANGE):
 		_bite(id, respawn)
 	else:
+		enemy_stagger_left = enemy.bite_pose
 		message = "%s snapped at empty air!" % Mutant.NAMES[enemy.kind]
 
 

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Give cooks an opening after a dodge
+
+- **Changed:** When a breakout bite misses, the mutant stays in place for the rest of its snap animation. The crew has a brief opening to move or counter before the chase resumes.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check dodged a bite and saw the mutant hold position in the serialized guest view. The pursuit cue and movement returned after the recovery. Rehearsal used one offline cook.
+- **Next:** On two separate machines, have one cook dodge a bite and the other use the opening to close in and swing.
+
 ### 2026-12-06 — Follow the open lane at the counter
 
 - **Changed:** When a mutant and its target are both clear of the same counter end, the mutant follows the open lane directly.
