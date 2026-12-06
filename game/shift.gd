@@ -96,6 +96,7 @@ var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
 var breakout_left := 0
 var breakout_knockouts := 0
+var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
 var next_mutant_wait := 0.0
@@ -200,6 +201,7 @@ func reset() -> void:
 	mutation_loot.reset()
 	breakout_left = 0
 	breakout_knockouts = 0
+	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
 	next_mutant_wait = 0.0
@@ -895,6 +897,7 @@ func _queue_breakout() -> void:
 		_set_tray(breakout_start_tray)
 	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
+	breakout_meal_heal = 0
 	exit_ready.clear()
 	exit_crew.clear()
 	next_mutant_wait = 0.0
@@ -963,6 +966,8 @@ func _finish_breakout(outcome: int) -> void:
 		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), exit_crew.size()]
 	if outcome == Phase.ESCAPED:
 		recap += "  ·  %.1fs left" % remaining
+	if not exit_drill and breakout_meal_heal > 0:
+		recap += "\nBrine King restored %d health across the crew." % breakout_meal_heal
 	_finish(outcome, recap)
 
 
@@ -995,6 +1000,7 @@ func _share_breakout_meal(id: int, expected_revision: int) -> void:
 		var restored := _brine_king_heal_for(cook_id)
 		if restored > 0:
 			health[cook_id] += restored
+			breakout_meal_heal += restored
 			_note_cook_action(cook_id, "Brine King restored %d health." % restored)
 	message = "The crew shared the Brine King."
 

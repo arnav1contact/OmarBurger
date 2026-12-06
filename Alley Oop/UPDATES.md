@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Show what the crew meal restored in the breakout recap
+
+- **Changed:** The breakout recap shows how much health the crew recovered from the Brine King after an escape or timeout. Each retry starts its own total.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the serialized recap reported 3 health after an escape, 1 after a timeout, and 1 after sharing on the retry. A run without a heal showed no meal line. Rehearsal used one offline cook.
+- **Next:** On two separate machines, compare both recaps after sharing the Brine King. Retry and compare again after saving the meal through the end of the attempt.
+
 ### 2026-12-06 — Load the first Brine King at the empty tray
 
 - **Changed:** During the countdown or fight, a cook can load the first Brine King directly onto an empty Pass Tray. Cooks in reach see how to select a stowed Brine King and load it there.

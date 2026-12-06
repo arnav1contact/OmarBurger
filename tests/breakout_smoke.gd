@@ -373,8 +373,9 @@ func _escape(room) -> bool:
 	var escaped := _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null and viewer.remaining == 0.0
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
 			and "Stockroom rally 2 / 2 crew  ·  0.0s left" in viewer.message
+			and "Brine King restored 3 health across the crew." in viewer.message
 			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
-			"both required cooks escaped on the final tick while the late cook stayed outside")
+			"the escape recap included the shared heal and the final rally for both required cooks")
 	room._remove_player(LATE_COOK)
 	return escaped
 
@@ -559,8 +560,9 @@ func _time_out(room) -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.enemy == null
 			and "Time ran out during the fight" in viewer.message and "1 / 3 mutants defeated  ·  Knockouts 1" in viewer.message
+			and "Brine King restored 1 health across the crew." in viewer.message
 			and "retry the breakout" in viewer.briefing(HOST, players[HOST].position),
-			"timeout reported the fight progress and knockout before offering a retry"):
+			"timeout reported the fight progress, knockout, and shared heal before offering a retry"):
 		return false
 	_use(GUEST, Shift.Station.WINDOW)
 	_act(HOST, Shift.Action.USE)
@@ -611,8 +613,9 @@ func _time_out(room) -> bool:
 		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()
-	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "0 / 3 mutants defeated  ·  Knockouts 0" in viewer.message,
-			"the retry recap excluded the first attempt's kills and knockout"):
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "0 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
+			and "Brine King restored 1 health across the crew." in viewer.message,
+			"the retry recap counted only the current attempt's kills, knockouts, and heal"):
 		return false
 	_act(HOST, Shift.Action.START)
 	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
@@ -818,7 +821,8 @@ func _large_rally(room) -> bool:
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()
 	return _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Time ran out during the rally" in viewer.message
-			and "Stockroom rally 1 / 7 crew" in viewer.message, "the rally timeout kept the updated headcount")
+			and "Stockroom rally 1 / 7 crew" in viewer.message and "Brine King restored" not in viewer.message,
+			"the rally timeout kept the updated headcount and showed no heal for a run without one")
 
 
 func _bait_bites(id: int, count: int) -> void:
