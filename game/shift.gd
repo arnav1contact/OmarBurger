@@ -39,6 +39,7 @@ enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
 	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
+	USE_RACK,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -328,9 +329,11 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	if action == Action.USE_PANTRY and nearby_station(player.position) != Station.PANTRY:
 		return
+	if action == Action.USE_RACK and nearby_station(player.position) != Station.RACK:
+		return
 	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
 		return
-	if (action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES]
+	if (action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES, Action.USE_RACK]
 			and _take_brine_heart(player.position)):
 		return
 	if phase == Phase.BREAKOUT_LOST:
@@ -348,7 +351,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		elif action == Action.FINISH_WITH_PICKLES:
 			if _needs_brine_topping(id, Ingredients.Kind.PICKLES):
 				_interact(id, Station.PICKLES, 0)
-		elif action == Action.USE:
+		elif action in [Action.USE, Action.USE_RACK]:
 			match nearby_station(player.position):
 				Station.RACK:
 					_buy_weapon(id, choice)
@@ -371,7 +374,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase != Phase.OPEN:
 		return
 	match action:
-		Action.USE, Action.USE_TRAY, Action.USE_PANTRY:
+		Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.USE_RACK:
 			var found := scavenging.take(player.position)
 			if found != Scavenge.NO_DROP:
 				pantry[found] = mini(255, int(pantry[found]) + 1)

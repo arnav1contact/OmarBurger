@@ -98,7 +98,7 @@ func _escape(room) -> bool:
 			and extra_topping in viewer.briefing(GUEST, players[GUEST].position),
 			"the guest loaded one burger and both cooks saw it while gear-up stayed open"):
 		return false
-	if not _gear_up():
+	if not _gear_up(room):
 		return false
 	_use(GUEST, Shift.Station.HANDOFF)
 	_act(GUEST, Shift.Action.NEXT_SLOT)
@@ -357,7 +357,7 @@ func _update_room_view(room) -> void:
 	room.mode = room.Mode.MENU
 
 
-func _gear_up() -> bool:
+func _gear_up(room) -> bool:
 	var choice := Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT)
 	var price: int = Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].price
 	# Model a crew with only one purchase left in the budget after gearing up.
@@ -371,7 +371,24 @@ func _gear_up() -> bool:
 	if not _expect("Till $%d" % price in briefing and "E equip Spiked Bat ($%d)" % price in briefing,
 			"the won shift showed the shared balance and selected rack price"):
 		return false
-	_use(HOST, Shift.Station.RACK, choice)
+	var rack_point: Vector3 = players[HOST].position
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	players[HOST].position = Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.WON and viewer.cash == price
+			and viewer.weapon_for(HOST) == Weapons.Kind.SPATULA,
+			"a delayed rack press left gear-up open and the till intact at the Order Window"):
+		return false
+	players[HOST].position = rack_point
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 	_use(HOST, Shift.Station.RACK, choice)
 	if not _expect("already equipped" in kitchen.message, "a repeated equip did not charge the cook again"):
 		return false

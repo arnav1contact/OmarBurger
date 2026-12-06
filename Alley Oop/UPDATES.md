@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep weapon requests at the rack
+
+- **Changed:** A Weapon Rack press requires the cook to still be in rack range when the host processes it. A delayed equip press keeps gear-up open if the host has since moved to the Order Window.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, `breakout_rehearsal_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check queued an equip at the rack and moved the host to the window before processing it. The serialized view kept the balance, weapon, and gear-up state. A fresh rack press equipped the Spiked Bat and charged once. Rehearsal and Mutation Lab each used one offline cook.
+- **Next:** On two separate machines, compare the equipment and shared till after gear-up. Start the breakout and compare both heal previews after each cook takes a bite.
+
 ### 2026-12-06 — Preview the crew's total heal before sharing
 
 - **Changed:** During the breakout, the HUD shows how much health the Brine King would restore across the injured crew. The share prompt stays at the Pass Tray so cooks can call out the payoff from anywhere in the room.

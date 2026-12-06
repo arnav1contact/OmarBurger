@@ -322,6 +322,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 					expected_item = shift.held_item(id)
 				Shift.Station.PANTRY:
 					action = Shift.Action.USE_PANTRY
+				Shift.Station.RACK:
+					action = Shift.Action.USE_RACK
 				Shift.Station.PICKLES:
 					if shift.phase == Shift.Phase.WON:
 						action = Shift.Action.FINISH_WITH_PICKLES
@@ -342,7 +344,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SHARE_BREAKOUT_MEAL and action != Shift.Action.START:
+	if mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_RACK and action != Shift.Action.START:
 		_queue_action(id, action, aim, choice, expected_item)
 
 
