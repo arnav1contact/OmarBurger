@@ -92,6 +92,7 @@ var enemy_drops_heart := false
 var enemy_health := 0
 var enemy_hit_wait := 0.0
 var enemy_stagger_left := 0.0
+var enemy_counter_open := false
 var enemy_rescue_bonus_awarded := false
 var enemy_pursuit_target := 0
 var bite_target := 0
@@ -747,7 +748,12 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	if not burger_reachable:
 		return
 	last_hit_msec[id] = now + 1
-	enemy_health = maxi(0, enemy_health - int(weapon.damage))
+	var damage := int(weapon.damage)
+	if enemy_counter_open:
+		enemy_counter_open = false
+		damage += 1
+		_note_cook_action(id, "Counter hit! +1 damage.")
+	enemy_health = maxi(0, enemy_health - damage)
 	var interrupted_bite := phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id
 	var rescue_bonus := 0.0
 	if interrupted_bite:
@@ -1030,6 +1036,7 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 		if enemy_stagger_left > 0.0:
 			enemy_hit_wait -= delta
 			return
+		enemy_counter_open = false
 	var closest := _closest_mutant_target(players)
 	if closest == 0:
 		enemy_pursuit_target = 0
@@ -1102,6 +1109,7 @@ func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable
 		_bite(id, respawn)
 	else:
 		enemy_stagger_left = enemy.bite_pose
+		enemy_counter_open = true
 		message = "%s snapped at empty air!" % Mutant.NAMES[enemy.kind]
 
 
@@ -1559,6 +1567,7 @@ func _clear_enemy() -> void:
 	enemy_health = 0
 	enemy_drops_heart = false
 	enemy_stagger_left = 0.0
+	enemy_counter_open = false
 	enemy_rescue_bonus_awarded = false
 	enemy_pursuit_target = 0
 	bite_target = 0

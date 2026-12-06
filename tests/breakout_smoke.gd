@@ -42,6 +42,8 @@ func _run() -> void:
 	if passed:
 		passed = _interrupt_teammates_bite()
 	if passed:
+		passed = _counter_missed_bite()
+	if passed:
 		passed = _chase_visible_cook()
 	if passed:
 		passed = _keep_pursuit_through_near_tie()
@@ -843,6 +845,49 @@ func _interrupt_teammates_bite() -> bool:
 		return false
 	kitchen.reset()
 	return true
+
+
+func _counter_missed_bite() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.breakout_left = 1
+	kitchen._spawn_breakout_mutant()
+	players[GUEST].position = Shift.EXIT_POINT
+	_begin_bite(HOST)
+	var strike_point := kitchen.enemy.position + Vector3(0, 0.02, 1.25)
+	players[HOST].position = strike_point
+	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
+	players[GUEST].position = strike_point
+	var initial_health := kitchen.enemy_health
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	var counter_note := "Counter hit! +1 damage."
+	if not _expect(viewer.enemy_health == initial_health - 2
+			and counter_note in viewer.briefing(GUEST, strike_point),
+			"the first hit after a missed bite added one damage and confirmed the counter"):
+		return false
+	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.enemy_health == initial_health - 3
+			and counter_note not in viewer.briefing(HOST, strike_point),
+			"another cook's hit in the same opening used normal damage"):
+		return false
+	kitchen.tick(2.0, players, _respawn)
+	_begin_bite(HOST)
+	strike_point = kitchen.enemy.position + Vector3(0, 0.02, 1.25)
+	players[HOST].position = strike_point
+	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
+	kitchen.tick(0.3, players, _respawn)
+	kitchen.swings.erase(HOST)
+	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	var passed := _expect(viewer.enemy_health == initial_health - 4
+			and counter_note not in viewer.briefing(HOST, strike_point),
+			"letting the next missed-bite opening expire left the late swing at normal damage")
+	kitchen.reset()
+	return passed
 
 
 func _chase_visible_cook() -> bool:

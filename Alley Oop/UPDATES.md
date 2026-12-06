@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Reward a swing after a missed bite
+
+- **Changed:** The first swing that lands on a breakout mutant during missed-bite recovery deals one extra damage. The attacker gets a counter-hit confirmation.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check saw one boosted hit against the Jawbreaker, normal damage from a second cook in the same opening, and normal damage after another opening expired. The reticle check used two offline cooks, and rehearsal used one.
+- **Next:** On two separate machines, alternate which cook dodges a bite and which takes the counter. Check whether the opening is long enough to use reliably.
+
 ### 2026-12-06 — Give cooks an opening after a dodge
 
 - **Changed:** When a breakout bite misses, the mutant stays in place for the rest of its snap animation. The crew has a brief opening to move or counter before the chase resumes.
