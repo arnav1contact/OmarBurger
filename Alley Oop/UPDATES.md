@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep the Brine Heart for the selected burger
+
+- **Changed:** Loot Pantry presses carry the burger in hand, including its toppings. If the cook changes their selection before the host handles the press, the ingredient stays in the pantry and that cook gets a retry prompt.
+- **Verified:** Godot 4.5.1 startup and `brine_king_smoke.gd`, `breakout_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the gear-up check queued Tab and a Brine Heart press together. Both burgers and the one stocked heart stayed put. A fresh press finished the selected Brine King, and the cooking check still resolved competing requests for one heart. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, have the guest switch between two pickled Classics at the Loot Pantry. Compare the stock and held burgers before a fresh press finishes the crew meal.
+
 ### 2026-12-06 — Keep Pickles and Lettuce on the selected burger
 
 - **Changed:** Pickles and Lettuce presses during cooking carry the station and the selected burger. If the cook changes slots before the host handles the press, only that cook sees a prompt to check their hands and press again.

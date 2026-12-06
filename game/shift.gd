@@ -347,8 +347,12 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		action = Action.USE
 	if action in [Action.USE_TRAY, Action.SHARE_BREAKOUT_MEAL] and nearby_station(player.position) != Station.HANDOFF:
 		return
-	if action == Action.USE_PANTRY and nearby_station(player.position) != Station.PANTRY:
-		return
+	if action == Action.USE_PANTRY:
+		if phase not in [Phase.OPEN, Phase.WON] or nearby_station(player.position) != Station.PANTRY:
+			return
+		if expected_item != held_item(id):
+			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PANTRY)
+			return
 	if action == Action.USE_RACK and nearby_station(player.position) != Station.RACK:
 		return
 	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
