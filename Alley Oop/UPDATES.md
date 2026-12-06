@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Take the shorter route around the counter
+
+- **Changed:** When a mutant circles the kitchen counter, it picks the end with less sideways travel from its own position and the cook's position.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check placed McSkitter just across the counter's centerline from a cook. It checked both directions and confirmed the mutant took the shorter route and reached bite range on the kitchen side. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, bait McSkitter from each end of the counter while the other cook stays out of sight, then circle back to stop its bite.
+
 ### 2026-12-06 — Show when you have the mutant's attention
 
 - **Changed:** The breakout HUD tells a cook when a mutant is pursuing them. The notice follows a change of target, and the dodge cue takes over on the targeted cook's HUD during a bite windup.

@@ -46,6 +46,8 @@ func _run() -> void:
 	if passed:
 		passed = _keep_pursuit_through_near_tie()
 	if passed:
+		passed = _chase_around_counter(-1.0) and _chase_around_counter(1.0)
+	if passed:
 		passed = _load_meal_at_breakout_tray(room, false)
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, true)
@@ -895,6 +897,34 @@ func _keep_pursuit_through_near_tie() -> bool:
 	_replay_snapshot()
 	var passed := _expect(chase_hint not in viewer.briefing(GUEST, players[GUEST].position),
 			"the old chase notice cleared when neither cook could be pursued")
+	kitchen.reset()
+	return passed
+
+
+func _chase_around_counter(side: float) -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	var dining := Vector3(-0.2 * side, 0, 0.5)
+	kitchen.enemy.position = dining
+	players[HOST].position = Vector3(3.0 * side, 0.02, -2.8)
+	players[GUEST].position = Vector3(4.65, 0.02, 12.3)
+	if not _expect(not kitchen._clear_path(dining, players[HOST].position),
+			"the counter blocked a direct chase into the kitchen"):
+		return false
+	kitchen.tick(1.0 / 60.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy.snapshot_position.x * side > dining.x * side,
+			"the mutant took the shorter route to the cook behind the counter"):
+		return false
+	for step in range(220):
+		kitchen.tick(1.0 / 60.0, players, _respawn)
+		if kitchen.bite_target != 0:
+			break
+	_replay_snapshot()
+	var passed := _expect(viewer.enemy.snapshot_position.z < -1.95 and viewer.bite_target == HOST,
+			"the mutant rounded the counter and reached bite range on the kitchen side")
 	kitchen.reset()
 	return passed
 

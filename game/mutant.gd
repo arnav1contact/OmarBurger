@@ -236,9 +236,9 @@ func chase(target: Vector3, speed: float) -> void:
 		goal = Vector3(from_lane, 0, position.z if position.z > 6.35 and absf(position.x - from_lane) > 0.52 else 5.45)
 	elif target.z > 6.15 and position.z > 0.1 and position.z < 6.35:
 		goal = Vector3(to_lane, 0, 5.45 if absf(position.x - to_lane) > 0.55 else 6.45)
-	# Circle the center counter instead of walking into it.
+	# Choose the counter end with less sideways travel for both legs of the chase.
 	elif (position.z > -1.0) != (target.z > -1.0) and absf(position.x) < 4.05:
-		var side := 1.0 if position.x >= 0.0 else -1.0
+		var side := 1.0 if position.x + target.x >= 0.0 else -1.0
 		goal = Vector3(side * 4.35, 0.0, 0.0 if position.z > -1.0 else -2.0)
 	elif absf(position.x) >= 4.05 and absf(position.z + 1.0) < 0.95 and absf(target.x) < 4.05:
 		goal.x = 4.35 if position.x >= 0.0 else -4.35
