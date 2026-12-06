@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Buy the crew time by stopping a bite
+
+- **Changed:** The first teammate rescue against each breakout mutant adds two seconds to the crew clock. Both cooks see the bonus in their rescue confirmations.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check verified the bonus once per mutant, no extra time for a repeated rescue, and 14 seconds to rally when the final mutant fell to a first rescue with one second left. The reticle check used two offline cooks, and rehearsal used one.
+- **Next:** On two separate machines, stop two bites from the same mutant and compare the crew clock after each. Check whether the first bonus makes taking turns covering each other worthwhile.
+
 ### 2026-12-06 — Confirm when a teammate stops a bite
 
 - **Changed:** The cook who stops a bite and the cook they save each get a personal HUD confirmation, including when the rescue hit defeats the mutant.

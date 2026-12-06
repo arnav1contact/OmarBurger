@@ -28,6 +28,7 @@ const BREAKOUT_MIN_RALLY_TIME := 12.0
 const BREAKOUT_COUNTDOWN := 3.0
 const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
+const BREAKOUT_RESCUE_BONUS := 2.0
 const BREAKOUT_INTERRUPT_STAGGER := 0.4
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
@@ -89,6 +90,7 @@ var enemy_drops_heart := false
 var enemy_health := 0
 var enemy_hit_wait := 0.0
 var enemy_stagger_left := 0.0
+var enemy_rescue_bonus_awarded := false
 var bite_target := 0
 var bite_windup := 0.0
 var grill_sign: Label3D
@@ -744,16 +746,23 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	last_hit_msec[id] = now + 1
 	enemy_health = maxi(0, enemy_health - int(weapon.damage))
 	var interrupted_bite := phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id
+	var rescue_bonus := 0.0
 	if interrupted_bite:
-		_note_cook_action(bite_target, "A teammate stopped the bite aimed at you.")
-		_note_cook_action(id, "You stopped a bite on a teammate.")
+		var bonus_note := ""
+		if not enemy_rescue_bonus_awarded:
+			enemy_rescue_bonus_awarded = true
+			rescue_bonus = BREAKOUT_RESCUE_BONUS
+			remaining += rescue_bonus
+			bonus_note = " +%ds for the crew." % int(rescue_bonus)
+		_note_cook_action(bite_target, "A teammate stopped the bite aimed at you." + bonus_note)
+		_note_cook_action(id, "You stopped a bite on a teammate." + bonus_note)
 	if enemy_health <= 0:
 		var specimen: String = Mutant.NAMES[enemy.kind]
 		if phase == Phase.BREAKOUT:
 			_clear_enemy()
 			breakout_left -= 1
 			if breakout_left == 0:
-				remaining = maxf(remaining, BREAKOUT_MIN_RALLY_TIME)
+				remaining = maxf(remaining, BREAKOUT_MIN_RALLY_TIME + rescue_bonus)
 				message = "Run to the Stockroom exit together!"
 			else:
 				next_mutant_wait = 1.5
@@ -1507,6 +1516,7 @@ func _clear_enemy() -> void:
 	enemy_health = 0
 	enemy_drops_heart = false
 	enemy_stagger_left = 0.0
+	enemy_rescue_bonus_awarded = false
 	bite_target = 0
 	bite_windup = 0.0
 

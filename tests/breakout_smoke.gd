@@ -725,9 +725,11 @@ func _interrupt_teammates_bite() -> bool:
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	_begin_bite(HOST)
 	var initial_health := kitchen.enemy_health
+	var time_before_rescue := kitchen.remaining
 	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
 	if not _expect(viewer.bite_target == HOST and viewer.enemy_health == initial_health - 1
+			and viewer.remaining == time_before_rescue
 			and "Hit the mutant to interrupt its bite" in viewer.briefing(GUEST, players[GUEST].position),
 			"the targeted cook's hit left the windup active and their teammate saw the rescue prompt"):
 		return false
@@ -742,8 +744,10 @@ func _interrupt_teammates_bite() -> bool:
 			and viewer.bite_target == 0 and viewer.bite_windup == 0.0
 			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible
 			and saved in host_hint and saved not in guest_hint
-			and saved_teammate in guest_hint and saved_teammate not in host_hint,
-			"the nonlethal interrupt cleared the warning and gave both cooks their own rescue confirmation"):
+			and saved_teammate in guest_hint and saved_teammate not in host_hint
+			and "+2s for the crew" in host_hint and "+2s for the crew" in guest_hint
+			and is_equal_approx(viewer.remaining, time_before_rescue + 2.0),
+			"the first rescue against a mutant gave both cooks their confirmation and added two seconds"):
 		return false
 	var interrupted_at := kitchen.enemy.position
 	players[HOST].position = interrupted_at + Vector3(0, 0.02, 1.65)
@@ -769,13 +773,37 @@ func _interrupt_teammates_bite() -> bool:
 	kitchen.enemy_health = 1
 	kitchen.swings.erase(GUEST)
 	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	time_before_rescue = kitchen.remaining
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	kitchen.tick(1.6, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.enemy != null and viewer.enemy.kind == Shift.BREAKOUT_MUTANTS[1]
 			and saved in viewer.briefing(HOST, players[HOST].position)
-			and saved_teammate in viewer.briefing(GUEST, players[GUEST].position),
-			"a lethal rescue earned both confirmations even after the next mutant spawned"):
+			and saved_teammate in viewer.briefing(GUEST, players[GUEST].position)
+			and "+2s for the crew" not in viewer.briefing(GUEST, players[GUEST].position)
+			and is_equal_approx(viewer.remaining, time_before_rescue - 1.6),
+			"a second rescue against the same mutant kept both confirmations through the next spawn without adding time"):
+		return false
+	_begin_bite(HOST)
+	kitchen.swings.erase(GUEST)
+	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	time_before_rescue = kitchen.remaining
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.bite_target == 0 and is_equal_approx(viewer.remaining, time_before_rescue + 2.0),
+			"the next mutant offered its own rescue bonus"):
+		return false
+	kitchen.breakout_left = 1
+	kitchen._spawn_breakout_mutant()
+	_begin_bite(HOST)
+	kitchen.remaining = 1.0
+	kitchen.enemy_health = 1
+	kitchen.swings.erase(GUEST)
+	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	_replay_snapshot()
+	if not _expect(viewer.breakout_left == 0 and viewer.remaining == Shift.BREAKOUT_MIN_RALLY_TIME + 2.0,
+			"the final mutant's first rescue added time on top of the minimum rally clock"):
 		return false
 	kitchen.reset()
 	return true

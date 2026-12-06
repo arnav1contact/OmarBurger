@@ -32,6 +32,8 @@ During the breakout, the host locks a mutant's bite to one cook for a 0.6-second
 
 The host stamps each cook's most recent confirmed hit on a mutant or pest in the snapshot. The local reticle flashes only when that cook's stamp advances. Clients use the stamp to recognize a new hit and time the flash locally.
 
+The first time a teammate stops each breakout mutant's bite, the host adds two seconds to the crew clock and tells both cooks in their rescue confirmations. A finishing hit can earn the bonus, including on top of the minimum rally time for the final mutant.
+
 A slide request carries the move direction from the key press. The host checks the direction, grounded state, and recovery timer, then runs the burst with a shorter collision capsule. A wall ends the burst early. If a ceiling blocks standing, the cook can walk out at crouch speed. Position snapshots carry the active slide or crouch posture for the camera and avatar.
 
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.
