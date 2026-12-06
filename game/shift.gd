@@ -525,12 +525,12 @@ func _interact(id: int, station: int, choice: int) -> void:
 			else:
 				message = "The customer is waiting for a finished burger."
 		Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE:
-			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE])
+			_add_topping(id, held, Ingredients.TOPPINGS[station - Station.CHEESE], station)
 		Station.PANTRY:
 			if choice >= 0 and choice < Ingredients.FINDS.size():
 				if cook_feedback.get(id, {}).get("station") == Station.PANTRY:
 					cook_feedback.erase(id)
-				_add_topping(id, held, Ingredients.FINDS[choice])
+				_add_topping(id, held, Ingredients.FINDS[choice], station)
 		Station.RACK:
 			_buy_weapon(id, choice)
 
@@ -607,7 +607,7 @@ func _refill_recovered_tray() -> bool:
 	return true
 
 
-func _add_topping(id: int, held: int, kind: int) -> void:
+func _add_topping(id: int, held: int, kind: int, station: int) -> void:
 	var ingredient: Dictionary = Ingredients.CATALOG[kind]
 	var mask: int = toppings.get(id, 0)
 	var bit := Ingredients.flag(kind)
@@ -622,8 +622,8 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 		return
 	var next_mask := mask | bit
 	var intentional := held == Item.CLASSIC_BURGER and (bit & PICKLEBACK_RECIPE) != 0 and _is_pickleback_recipe(next_mask)
-	if intentional and (enemy != null or mutation_loot.drop_kind != Scavenge.NO_DROP):
-		message = "Clear the mutant and collect any Brine Heart before summoning Pickleback."
+	if intentional and not _pickleback_blocker().is_empty():
+		_note_cook_action(id, "Your burger is saved. Press E again when the recipe is ready.", station)
 		return
 	if not sandbox or kind == Ingredients.Kind.BRINE_HEART:
 		if pantry[kind] > 0:
@@ -639,6 +639,8 @@ func _add_topping(id: int, held: int, kind: int) -> void:
 			return
 		else:
 			cash -= ingredient.cost
+	if cook_feedback.get(id, {}).get("station") == station:
+		cook_feedback.erase(id)
 	if intentional or (enemy == null and ingredient.risk > 0.0 and mutation_rng.randf() < ingredient.risk):
 		var mutant: int = Mutant.Kind.PICKLEBACK if intentional else ingredient.mutant
 		_empty_hands(id)
@@ -662,6 +664,14 @@ func _needs_brine_topping(id: int, topping: int) -> bool:
 
 func _is_pickleback_recipe(mask: int) -> bool:
 	return (mask & PICKLEBACK_RECIPE) == PICKLEBACK_RECIPE and (mask & BRINE_HEART) == 0
+
+
+func _pickleback_blocker() -> String:
+	if enemy != null:
+		return "Defeat %s before the next Pickleback summon." % Mutant.NAMES[enemy.kind]
+	if mutation_loot.drop_kind != Scavenge.NO_DROP:
+		return "Collect the Brine Heart in %s before summoning another Pickleback." % _brine_heart_location()
+	return ""
 
 
 func _is_brine_king(item: int, mask: int) -> bool:
@@ -1437,7 +1447,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
-			prompt += "   ·   Summons Pickleback for a Brine Heart"
+			var blocker := _pickleback_blocker()
+			prompt = (prompt + "   ·   Summons Pickleback for a Brine Heart") if blocker.is_empty() else blocker
 		elif (mask & BRINE_HEART) == 0:
 			prompt += "   ·   Dill Pickles + Shredded Lettuce summons Pickleback"
 	var event_hint := scavenging.hint(point)

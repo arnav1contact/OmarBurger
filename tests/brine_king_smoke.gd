@@ -74,10 +74,22 @@ func _play_recipe(client_view: Shift) -> bool:
 	if not _expect(client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.PICKLEBACK
 			and kitchen.hands[HOST] == Shift.Item.EMPTY and not kitchen.toppings.has(HOST), "the completed recipe became Pickleback"):
 		return false
+	var pickles_point := _station_point(Shift.Station.PICKLES)
+	var blocked_prompt := client_view.briefing(GUEST, pickles_point)
+	if not _expect("Defeat Pickleback before the next Pickleback summon." in blocked_prompt
+			and "Summons Pickleback for a Brine Heart" not in blocked_prompt,
+			"the guest saw why the topping station could not summon a second mutant"):
+		return false
 	var cash_before := kitchen.cash
 	_use(GUEST, Shift.Station.PICKLES)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var saved_recipe := "Your burger is saved. Press E again when the recipe is ready."
 	if not _expect(kitchen.cash == cash_before and kitchen.mutants == 1
-			and kitchen.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.LETTUCE), "a competing recipe spent nothing while Pickleback was alive"):
+			and kitchen.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.LETTUCE)
+			and saved_recipe in client_view.briefing(GUEST, pickles_point)
+			and saved_recipe not in client_view.briefing(HOST, pickles_point)
+			and "Pickleback is loose!" in client_view.message,
+			"a blocked press saved the recipe and left the shared mutant warning visible"):
 		return false
 
 	# Leave an unrelated find on the floor while defeating Pickleback.
@@ -90,7 +102,9 @@ func _play_recipe(client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.enemy == null and client_view.mutation_loot.drop_kind == HEART
 			and client_view.mutation_loot.drop_position.is_equal_approx(drop_at)
-			and client_view.scavenging.drop_kind == Ingredients.Kind.BASEMENT_EGG, "the heart and unrelated find replicated independently"):
+			and client_view.scavenging.drop_kind == Ingredients.Kind.BASEMENT_EGG
+			and "Collect the Brine Heart in the Kitchen" in client_view.briefing(GUEST, pickles_point),
+			"the loose heart showed where to go before another summon"):
 		return false
 	cash_before = kitchen.cash
 	_use(GUEST, Shift.Station.PICKLES)
@@ -104,8 +118,9 @@ func _play_recipe(client_view: Shift) -> bool:
 		players[id].position = drop_at + Vector3(0, 0.02, 0.9)
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect(client_view.pantry[HEART] == 1 and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP,
-			"competing pickups gave the pantry one heart"):
+	if not _expect(client_view.pantry[HEART] == 1 and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP
+			and "Summons Pickleback for a Brine Heart" in client_view.briefing(GUEST, pickles_point),
+			"competing pickups gave the pantry one heart and made the mutation available again"):
 		return false
 
 	_use(GUEST, Shift.Station.PANTRY, heart_choice)

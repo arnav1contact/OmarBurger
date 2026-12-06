@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Show what still blocks a Pickleback summon
+
+- **Changed:** The topping station names the active mutant or tells the cook where to collect the loose Brine Heart before another Pickleback summon. If a press is blocked, the cook gets a private confirmation that they kept their burger.
+- **Verified:** Godot 4.5.1 startup and `brine_king_smoke.gd`, `breakout_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the serialized guest view showed the active mutant, confirmed the blocked press without a charge, then pointed to the Brine Heart in the Kitchen. The summon prompt returned after pickup. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, have both cooks attempt the finishing topping, then have one fight while the other watches the station prompt change from the active mutant to the loose heart.
+
 ### 2026-12-06 — Mark the counter opening above the mutant
 
 - **Changed:** A COUNTER marker appears above a breakout mutant while cooks can still claim the bonus hit after a missed bite.
