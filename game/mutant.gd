@@ -5,6 +5,7 @@ const NAMES := ["McSkitter", "The Jawbreaker", "Slopwich", "The Bunshee", "Stack
 const SPEEDS := [2.6, 1.75, 2.15, 3.0, 1.73, 3.3, 2.63, 1.85]
 const HITS := [3, 5, 4, 2, 6, 2, 3, 5]
 const BITE_DELAYS := [1.1, 1.55, 0.95, 0.78, 1.30, 0.81, 0.94, 1.23]
+const COUNTER_END_CLEARANCE := 3.85
 
 var kind := 0
 var snapshot_position: Vector3
@@ -232,17 +233,20 @@ func chase(target: Vector3, speed: float) -> void:
 	var goal := target
 	var from_lane := _rear_lane(position.x)
 	var to_lane := _rear_lane(target.x)
+	var same_counter_end := (minf(position.x, target.x) >= COUNTER_END_CLEARANCE
+		or maxf(position.x, target.x) <= -COUNTER_END_CLEARANCE)
 	if position.z >= 5.88 and (target.z < 5.88 or from_lane != to_lane):
 		goal = Vector3(from_lane, 0, position.z if position.z > 6.35 and absf(position.x - from_lane) > 0.52 else 5.45)
 	elif target.z > 6.15 and position.z > 0.1 and position.z < 6.35:
 		goal = Vector3(to_lane, 0, 5.45 if absf(position.x - to_lane) > 0.55 else 6.45)
-	# Choose the counter end with less sideways travel for both legs of the chase.
-	elif (position.z > -1.0) != (target.z > -1.0) and absf(position.x) < 4.05:
-		var side := 1.0 if position.x + target.x >= 0.0 else -1.0
-		goal = Vector3(side * 4.35, 0.0, 0.0 if position.z > -1.0 else -2.0)
-	elif absf(position.x) >= 4.05 and absf(position.z + 1.0) < 0.95 and absf(target.x) < 4.05:
-		goal.x = 4.35 if position.x >= 0.0 else -4.35
-		goal.z = 0.0 if target.z > -1.0 else -2.0
+	elif not same_counter_end:
+		# Choose the counter end with less sideways travel for both legs of the chase.
+		if (position.z > -1.0) != (target.z > -1.0) and absf(position.x) < 4.05:
+			var side := 1.0 if position.x + target.x >= 0.0 else -1.0
+			goal = Vector3(side * 4.35, 0.0, 0.0 if position.z > -1.0 else -2.0)
+		elif absf(position.x) >= 4.05 and absf(position.z + 1.0) < 0.95 and absf(target.x) < 4.05:
+			goal.x = 4.35 if position.x >= 0.0 else -4.35
+			goal.z = 0.0 if target.z > -1.0 else -2.0
 	var direction := (Vector3(goal.x, 0.0, goal.z) - position).normalized()
 	velocity = direction * speed
 	move_and_slide()

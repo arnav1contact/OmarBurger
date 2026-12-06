@@ -48,6 +48,8 @@ func _run() -> void:
 	if passed:
 		passed = _chase_around_counter(-1.0) and _chase_around_counter(1.0)
 	if passed:
+		passed = _chase_around_counter(-1.0, true) and _chase_around_counter(1.0, true)
+	if passed:
 		passed = _load_meal_at_breakout_tray(room, false)
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, true)
@@ -901,22 +903,24 @@ func _keep_pursuit_through_near_tie() -> bool:
 	return passed
 
 
-func _chase_around_counter(side: float) -> bool:
+func _chase_around_counter(side: float, same_end := false) -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
-	var dining := Vector3(-0.2 * side, 0, 0.5)
+	var dining := Vector3((4.0 if same_end else -0.2) * side, 0, 0.5)
 	kitchen.enemy.position = dining
-	players[HOST].position = Vector3(3.0 * side, 0.02, -2.8)
+	players[HOST].position = Vector3((4.0 if same_end else 3.0) * side, 0.02, -2.8)
 	players[GUEST].position = Vector3(4.65, 0.02, 12.3)
-	if not _expect(not kitchen._clear_path(dining, players[HOST].position),
-			"the counter blocked a direct chase into the kitchen"):
+	if not _expect(kitchen._clear_path(dining, players[HOST].position) == same_end,
+			"the counter blocked the crossing route and left an open lane at its end"):
 		return false
 	kitchen.tick(1.0 / 60.0, players, _respawn)
 	_replay_snapshot()
-	if not _expect(viewer.enemy.snapshot_position.x * side > dining.x * side,
-			"the mutant took the shorter route to the cook behind the counter"):
+	var first_step: Vector3 = viewer.enemy.snapshot_position - dining
+	# The direct route only moves toward the kitchen.
+	var correct_route := is_zero_approx(first_step.x) and first_step.z < 0.0 if same_end else first_step.x * side > 0.0
+	if not _expect(correct_route, "the mutant took the shorter route to the cook on the kitchen side"):
 		return false
 	for step in range(220):
 		kitchen.tick(1.0 / 60.0, players, _respawn)

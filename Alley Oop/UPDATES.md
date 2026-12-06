@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Follow the open lane at the counter
+
+- **Changed:** When a mutant and its target are both clear of the same counter end, the mutant follows the open lane directly.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check confirmed direct pursuit on both open lanes and a turn around the counter when it blocked the path. McSkitter reached bite range in all four cases. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, lead McSkitter down an open counter lane and have the other cook intercept it as it closes in.
+
 ### 2026-12-06 — Take the shorter route around the counter
 
 - **Changed:** When a mutant circles the kitchen counter, it picks the end with less sideways travel from its own position and the cook's position.
