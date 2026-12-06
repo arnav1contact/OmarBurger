@@ -951,6 +951,10 @@ func _injured_cook_count() -> int:
 	return injured
 
 
+func _brine_king_heal_for(id: int) -> int:
+	return mini(BRINE_KING_HEAL, MAX_HEALTH - int(health[id]))
+
+
 func _share_breakout_meal(id: int, expected_revision: int) -> void:
 	if not _is_brine_king(tray_item.x, tray_item.y) or not _check_tray_revision(id, expected_revision):
 		return
@@ -960,7 +964,7 @@ func _share_breakout_meal(id: int, expected_revision: int) -> void:
 		return
 	_set_tray(Vector2i.ZERO)
 	for cook_id in health:
-		var restored := mini(BRINE_KING_HEAL, MAX_HEALTH - int(health[cook_id]))
+		var restored := _brine_king_heal_for(cook_id)
 		if restored > 0:
 			health[cook_id] += restored
 			_note_cook_action(cook_id, "Brine King restored %d health." % restored)
@@ -1245,8 +1249,11 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 				meal += "  ·  Crew at full health"
 			else:
 				if station == Station.HANDOFF:
-					meal = "\nE  Share Brine King (up to +%d health each)" % BRINE_KING_HEAL
-				meal += "  ·  %d injured cook%s" % [injured, "" if injured == 1 else "s"]
+					meal = "\nE  Share Brine King"
+				var total_heal := 0
+				for cook_id in health:
+					total_heal += _brine_king_heal_for(cook_id)
+				meal += "  ·  +%d health total for %d injured cook%s" % [total_heal, injured, "" if injured == 1 else "s"]
 			meal += _brine_king_tray_extras()
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := message

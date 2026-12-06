@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Preview the crew's total heal before sharing
+
+- **Changed:** During the breakout, the HUD shows how much health the Brine King would restore across the injured crew. The share prompt stays at the Pass Tray so cooks can call out the payoff from anywhere in the room.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the host and serialized guest HUDs agreed at +2 and then +3 as a second cook took a bite. Sharing restored those three points and cleared the preview. Rehearsal used one offline cook.
+- **Next:** On two separate machines, compare the preview after each cook takes a bite, then see whether the displayed total helps the crew decide when to share.
+
 ### 2026-12-06 — Keep the crew meal when a bite lands after the press
 
 - **Changed:** Pressing **E** at the Pass Tray while the HUD shows the crew at full health keeps the Brine King for later, even if someone gets bitten before the host processes the input.

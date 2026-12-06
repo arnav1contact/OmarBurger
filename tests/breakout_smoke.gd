@@ -197,13 +197,17 @@ func _escape(room) -> bool:
 	host_meal_hint = kitchen.briefing(HOST, tray_point)
 	guest_meal_hint = viewer.briefing(GUEST, players[GUEST].position)
 	if not _expect("E  Share Brine King" in host_meal_hint and "1 injured cook" in host_meal_hint
-			and "Brine King ready at the Pass Tray" in guest_meal_hint and "1 injured cook" in guest_meal_hint,
-			"both cooks saw the changed heal status while only the cook in range got the share prompt"):
+			and "Brine King ready at the Pass Tray" in guest_meal_hint and "1 injured cook" in guest_meal_hint
+			and "+2 health total" in host_meal_hint and "+2 health total" in guest_meal_hint,
+			"both cooks saw the available heal while only the cook in range got the share prompt"):
 		return false
 	_bait_bites(HOST, 1)
 	_replay_snapshot()
-	if not _expect("2 injured cooks" in viewer.briefing(GUEST, players[GUEST].position),
-			"the snapshot counted both injured cooks"):
+	host_meal_hint = kitchen.briefing(HOST, tray_point)
+	guest_meal_hint = viewer.briefing(GUEST, players[GUEST].position)
+	if not _expect("2 injured cooks" in host_meal_hint and "2 injured cooks" in guest_meal_hint
+			and "+3 health total" in host_meal_hint and "+3 health total" in guest_meal_hint,
+			"the additional bite raised the preview by the exact amount the second cook could recover"):
 		return false
 	var meal_revision := kitchen.tray_revision
 	players[HOST].position = tray_point
@@ -217,6 +221,7 @@ func _escape(room) -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.health[GUEST] == 3 and viewer.health[HOST] == 3 and viewer.tray_item == Vector2i.ZERO
 			and "injured cook" not in viewer.briefing(GUEST, tray_point)
+			and "health total" not in viewer.briefing(GUEST, tray_point)
 			and extra_topping not in viewer.briefing(GUEST, tray_point)
 			and "Crew at full health" not in viewer.briefing(GUEST, tray_point),
 			"competing meal requests healed the crew and consumed the saved burger once"):
