@@ -743,6 +743,10 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 		return
 	last_hit_msec[id] = now + 1
 	enemy_health = maxi(0, enemy_health - int(weapon.damage))
+	var interrupted_bite := phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id
+	if interrupted_bite:
+		_note_cook_action(bite_target, "A teammate stopped the bite aimed at you.")
+		_note_cook_action(id, "You stopped a bite on a teammate.")
 	if enemy_health <= 0:
 		var specimen: String = Mutant.NAMES[enemy.kind]
 		if phase == Phase.BREAKOUT:
@@ -766,7 +770,7 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 			message += " Pick up its Brine Heart with E."
 	else:
 		enemy.hurt_pose = maxf(enemy.hurt_pose, 0.22)
-		if phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id:
+		if interrupted_bite:
 			bite_target = 0
 			bite_windup = 0.0
 			enemy_stagger_left = BREAKOUT_INTERRUPT_STAGGER

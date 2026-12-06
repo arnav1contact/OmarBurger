@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Confirm when a teammate stops a bite
+
+- **Changed:** The cook who stops a bite and the cook they save each get a personal HUD confirmation, including when the rescue hit defeats the mutant.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the serialized HUD views showed the correct confirmation after a nonlethal rescue and cleared it after expiry. A lethal rescue kept both confirmations visible when the next mutant spawned. The reticle check used two offline cooks, and rehearsal used one.
+- **Next:** On separate machines, have one cook bait a bite and a teammate stop it with the finishing hit. Compare the two confirmations while the next mutant spawns.
+
 ### 2026-12-06 — Call out who needs cover during a mutant bite
 
 - **Changed:** When a mutant winds up a bite in the breakout, teammates see the targeted cook's crew name in their interrupt prompt. The targeted cook still sees the dodge cue.

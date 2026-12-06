@@ -734,10 +734,16 @@ func _interrupt_teammates_bite() -> bool:
 	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
+	var saved := "A teammate stopped the bite aimed at you."
+	var saved_teammate := "You stopped a bite on a teammate."
+	var host_hint := viewer.briefing(HOST, players[HOST].position)
+	var guest_hint := viewer.briefing(GUEST, players[GUEST].position)
 	if not _expect(viewer.enemy != null and viewer.enemy_health == initial_health - 2
 			and viewer.bite_target == 0 and viewer.bite_windup == 0.0
-			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible,
-			"the guest's nonlethal hit interrupted the host's bite and cleared the warning"):
+			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible
+			and saved in host_hint and saved not in guest_hint
+			and saved_teammate in guest_hint and saved_teammate not in host_hint,
+			"the nonlethal interrupt cleared the warning and gave both cooks their own rescue confirmation"):
 		return false
 	var interrupted_at := kitchen.enemy.position
 	players[HOST].position = interrupted_at + Vector3(0, 0.02, 1.65)
@@ -752,6 +758,24 @@ func _interrupt_teammates_bite() -> bool:
 	if not _expect(kitchen.health[HOST] == Shift.MAX_HEALTH and kitchen.bite_target == 0
 			and viewer.enemy.snapshot_position.distance_to(interrupted_at) > 0.0,
 			"the interrupted bite dealt no damage and pursuit resumed after the stagger"):
+		return false
+	kitchen.tick(Shift.COOK_FEEDBACK_TIME, players, _respawn)
+	_replay_snapshot()
+	if not _expect(saved not in viewer.briefing(HOST, players[HOST].position)
+			and saved_teammate not in viewer.briefing(GUEST, players[GUEST].position),
+			"the rescue confirmations expired after the feedback window"):
+		return false
+	_begin_bite(HOST)
+	kitchen.enemy_health = 1
+	kitchen.swings.erase(GUEST)
+	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+	kitchen.tick(1.6, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.enemy != null and viewer.enemy.kind == Shift.BREAKOUT_MUTANTS[1]
+			and saved in viewer.briefing(HOST, players[HOST].position)
+			and saved_teammate in viewer.briefing(GUEST, players[GUEST].position),
+			"a lethal rescue earned both confirmations even after the next mutant spawned"):
 		return false
 	kitchen.reset()
 	return true
