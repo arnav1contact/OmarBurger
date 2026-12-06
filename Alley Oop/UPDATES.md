@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Spot a blocked crew meal before the breakout
+
+- **Changed:** During gear-up, the HUD names any ordinary item on the Pass Tray and tells the crew they can swap in a Brine King for a crew heal.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the host saw the Mystery Burger from the Order Window and the serialized guest HUD showed how to swap at the tray. The swap preserved the Mystery Burger and its pickles, cleared the cue, and let the crew carry the Brine King into combat. Rehearsal used one offline cook.
+- **Next:** On two separate machines, leave an ordinary burger on the tray while the host gears up. Have the guest swap in the Brine King and confirm both HUDs show it ready before starting.
+
 ### 2026-12-06 — Check your loadout before the breakout
 
 - **Changed:** The gear-up HUD keeps each cook's equipped weapon next to the shared till. At the Weapon Rack, the selected item shows whether it's already equipped or how much the crew is short.

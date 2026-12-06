@@ -1277,6 +1277,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			var delivery_hint := _breakout_load_hint(id)
 			if not delivery_hint.is_empty():
 				tray_hint = delivery_hint.strip_edges()
+		elif tray_item.x != Item.EMPTY and not has_breakout_meal:
+			tray_hint = "Pass Tray holds %s. Swap in a Brine King for a crew heal." % _item_name(tray_item.x, tray_item.y)
 		var prep_station := nearby_station(point)
 		var prep_hint := "Gear up at the Weapon Rack in the Break Room"
 		if mutation_loot.can_take(point):

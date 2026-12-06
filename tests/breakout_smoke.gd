@@ -98,6 +98,27 @@ func _escape(room) -> bool:
 			and extra_topping in viewer.briefing(GUEST, players[GUEST].position),
 			"the guest loaded one burger and both cooks saw it while gear-up stayed open"):
 		return false
+	_use(GUEST, Shift.Station.HANDOFF)
+	kitchen.hands[HOST] = Shift.Item.MYSTERY_BURGER
+	kitchen.toppings[HOST] = Ingredients.flag(Ingredients.Kind.PICKLES)
+	var spare := kitchen.held_item(HOST)
+	_use(HOST, Shift.Station.HANDOFF)
+	players[HOST].position = Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	_replay_snapshot()
+	var obstruction := "Pass Tray holds Mystery Burger. Swap in a Brine King for a crew heal."
+	if not _expect(obstruction in kitchen.briefing(HOST, players[HOST].position)
+			and obstruction in viewer.briefing(GUEST, players[GUEST].position)
+			and "E swap for Mystery Burger" in viewer.briefing(GUEST, players[GUEST].position),
+			"both cooks could see the tray obstruction during gear-up and the carrier saw how to swap"):
+		return false
+	_use(GUEST, Shift.Station.HANDOFF)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == meal and viewer.held_item(GUEST) == spare
+			and "Brine King ready on the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position)
+			and obstruction not in kitchen.briefing(HOST, players[HOST].position),
+			"swapping in the meal kept the spare burger and cleared the obstruction for both cooks"):
+		return false
+	_act(GUEST, Shift.Action.NEXT_SLOT)
 	if not _gear_up(room):
 		return false
 	_use(GUEST, Shift.Station.HANDOFF)
