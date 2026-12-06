@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Save the crew meal during the countdown
+
+- **Changed:** A cook holding a Brine King can swap it for an ordinary item on the Pass Tray during the breakout countdown. The cook keeps the displaced item, and a fresh press during combat shares the meal.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, competing countdown swaps reserved one Brine King and preserved the other burger and the displaced item. Combat sharing healed the guest, and retry restored the reserved meal. Rehearsal used one offline cook.
+- **Next:** On two separate machines, start the countdown with an ordinary burger on the tray. Have the guest swap in the Brine King and verify that the swap and later heal agree on both screens.
+
 ### 2026-12-06 — Spot a blocked crew meal before the breakout
 
 - **Changed:** During gear-up, the HUD names any ordinary item on the Pass Tray and tells the crew they can swap in a Brine King for a crew heal.
