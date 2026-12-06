@@ -1241,7 +1241,7 @@ func held_model(item: int, mask: int, weapon := Weapons.Kind.SPATULA) -> Node3D:
 		item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER], false, mask)
 
 
-func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> String:
+func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bite_cook_name := "") -> String:
 	var restart := "R  Reset rehearsal" if rehearsal else "R  Open a new shift"
 	if can_repeat_exit_drill():
 		return "%s\nEsc  Repeat exit route  ·  %s" % [message, restart]
@@ -1292,7 +1292,12 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := message
 		if bite_target != 0 and bite_windup > 0.0:
-			feedback = "Bite incoming! Back away or slide clear." if bite_target == id else "Hit the mutant to interrupt its bite."
+			if bite_target == id:
+				feedback = "Bite incoming! Back away or slide clear."
+			else:
+				feedback = "Hit the mutant to interrupt its bite."
+				if not bite_cook_name.is_empty():
+					feedback = "Cover %s! %s" % [bite_cook_name, feedback]
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
 		feedback += _cook_feedback_for(id, station)

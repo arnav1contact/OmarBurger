@@ -206,7 +206,7 @@ func _escape(room) -> bool:
 			and "E  Share Brine King" not in host_meal_hint,
 			"a healthy crew saw that the meal was saved for later"):
 		return false
-	if not await _dodge_bite():
+	if not await _dodge_bite(room):
 		return false
 	players[HOST].position = tray_point
 	room.mode = room.Mode.HOST
@@ -442,17 +442,20 @@ func _gear_up(room) -> bool:
 			"only the first request could spend the final shared dollars after the shift win")
 
 
-func _dodge_bite() -> bool:
+func _dodge_bite(room) -> bool:
 	_begin_bite(GUEST)
 	kitchen.tick(0.2, players, _respawn)
 	# Skip the opening snapshots and receive the first warning mid-windup.
 	_replay_snapshot()
 	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
 	var host_briefing := viewer.briefing(HOST, players[HOST].position)
+	var rescue_hint := "Cover %s! Hit the mutant to interrupt its bite." % players[GUEST].profile.name
+	_update_room_view(room)
 	if not _expect(viewer.bite_target == GUEST and viewer.health[GUEST] == Shift.MAX_HEALTH
 			and viewer.enemy.bite_warning != null and viewer.enemy.bite_warning.visible
 			and viewer.enemy.jaw.position.y < 0.0 and "Bite incoming" in guest_briefing
-			and "Bite incoming" not in host_briefing, "a later snapshot showed the shared marker and the targeted HUD warning"):
+			and "Bite incoming" not in host_briefing and rescue_hint in room.hud.text,
+			"the targeted cook got the dodge cue and the live teammate HUD named who needed help"):
 		return false
 	viewer.update_visuals(0.3, true)
 	if not _expect(viewer.enemy.bite_warning.visible, "the marker stayed visible for the remaining windup between snapshots"):
@@ -469,7 +472,9 @@ func _dodge_bite() -> bool:
 	players[HOST].position = kitchen.enemy.position + Vector3(0, 0.02, 0.65)
 	kitchen.tick(0.3, players, _respawn)
 	_replay_snapshot()
+	_update_room_view(room)
 	return _expect(viewer.bite_target == 0 and viewer.enemy.bite_pose > 0.0 and "empty air" in viewer.message
+			and rescue_hint not in room.hud.text
 			and viewer.health[HOST] == Shift.MAX_HEALTH and viewer.health[GUEST] == Shift.MAX_HEALTH,
 			"backing out of reach dodged the bite without redirecting damage to a teammate")
 

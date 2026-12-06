@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Call out who needs cover during a mutant bite
+
+- **Changed:** When a mutant winds up a bite in the breakout, teammates see the targeted cook's crew name in their interrupt prompt. The targeted cook still sees the dodge cue.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in an offline process, the breakout check saw the guest's name in the room HUD and the dodge cue in the serialized guest view. The room's named cue cleared after the dodge. The reticle check used two offline cooks, and rehearsal used one.
+- **Next:** On separate machines, have one cook bait a bite and a teammate interrupt it. Compare who each HUD names and how quickly the cue clears.
+
 ### 2026-12-06 — Keep retry presses from loading a held meal
 
 - **Changed:** Presses made to retry a timed-out breakout only request a retry. If the host is holding a Brine King and starts with an empty tray, loading it takes a fresh press during the new countdown.

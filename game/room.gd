@@ -271,7 +271,10 @@ func _physics_process(delta: float) -> void:
 			for first in range(0, guests.size(), 2):
 				header += "\n" + "   /   ".join(guests.slice(first, first + 2))
 		var waiting := _rally_waiting() if rally_open else ""
-		hud.text = "%s\n%s%s" % [header, shift.briefing(local_id, local.position, rack_choice, pantry_choice), waiting]
+		var bite_cook: Player = players.get(shift.bite_target)
+		var bite_cook_name: String = bite_cook.profile.name if bite_cook != null else ""
+		hud.text = "%s\n%s%s" % [
+			header, shift.briefing(local_id, local.position, rack_choice, pantry_choice, bite_cook_name), waiting]
 
 
 func _rally_waiting() -> String:
