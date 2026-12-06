@@ -317,7 +317,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 				Shift.Station.HANDOFF:
 					if shift.breakout_meal_waiting_for_injury():
 						return
-					var sharing := shift.phase == Shift.Phase.BREAKOUT and not shift.tray_holds_ordinary_item()
+					var sharing := (shift.phase == Shift.Phase.BREAKOUT
+						and not shift.tray_holds_ordinary_item() and not shift.can_load_first_breakout_meal(id))
 					action = Shift.Action.SHARE_BREAKOUT_MEAL if sharing else Shift.Action.USE_TRAY
 					choice = shift.tray_revision
 					expected_item = shift.held_item(id)

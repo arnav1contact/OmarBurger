@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Load the first Brine King at the empty tray
+
+- **Changed:** During the countdown or fight, a cook can load the first Brine King directly onto an empty Pass Tray. Cooks in reach see how to select a stowed Brine King and load it there.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, competing tray requests loaded one Brine King and the next combat press healed the guest. The other cook kept their burger when trying to refill the tray after sharing. Retry restored the first meal. Rehearsal used one offline cook.
+- **Next:** On two separate machines, have the guest load a Brine King onto an empty tray during combat. Compare the load and heal prompts on both HUDs, then try a spare after sharing.
+
 ### 2026-12-06 — Save the crew meal after combat starts
 
 - **Changed:** Cooks can swap a held Brine King for an ordinary item on the Pass Tray after the first mutant spawns. A separate press shares the meal once it's on the tray.

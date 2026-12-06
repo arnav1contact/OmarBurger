@@ -40,9 +40,13 @@ func _run() -> void:
 	if passed:
 		passed = _interrupt_teammates_bite()
 	if passed:
-		passed = _swap_meal_at_breakout(room, false)
+		passed = _load_meal_at_breakout_tray(room, false)
 	if passed:
-		passed = _swap_meal_at_breakout(room, true)
+		passed = _load_meal_at_breakout_tray(room, true)
+	if passed:
+		passed = _load_meal_at_breakout_tray(room, false, false)
+	if passed:
+		passed = _load_meal_at_breakout_tray(room, true, false)
 	if passed:
 		passed = _large_rally(room)
 	if passed:
@@ -129,7 +133,7 @@ func _escape(room) -> bool:
 	_act(GUEST, Shift.Action.NEXT_SLOT)
 	var prepared_cash := kitchen.cash
 	_use(HOST, Shift.Station.WINDOW)
-	if not _expect("Tab to select your stowed Brine King" in kitchen.briefing(GUEST, players[GUEST].position),
+	if not _expect("Tab to select your stowed Brine King, then E to load it onto the Pass Tray" in kitchen.briefing(GUEST, players[GUEST].position),
 			"the countdown pointed the carrier to their stowed burger"):
 		return false
 	for step in range(2):
@@ -142,7 +146,7 @@ func _escape(room) -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.enemy == null and viewer.remaining == 1.0
 			and "BREAKOUT IN 1s" in viewer.briefing(GUEST, players[GUEST].position)
-			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position)
+			and "Load Brine King onto the Pass Tray" in viewer.briefing(GUEST, players[GUEST].position)
 			and "Spiked Bat equipped" in viewer.briefing(HOST, players[HOST].position)
 			and viewer.tray_item == Vector2i.ZERO and not kitchen.swings.has(GUEST),
 			"the countdown prompted the carrier and rejected a distant load and repeated start"):
@@ -713,18 +717,19 @@ func _interrupt_teammates_bite() -> bool:
 	return true
 
 
-func _swap_meal_at_breakout(room, combat_started: bool) -> bool:
+func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
-	var spare := Vector2i(Shift.Item.MYSTERY_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES))
+	var spare := Vector2i(Shift.Item.MYSTERY_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES)) if occupied else Vector2i.ZERO
 	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE))
 	var guest_meal := Vector2i(meal.x, Shift.BRINE_KING_RECIPE)
-	kitchen._set_held(HOST, spare)
-	_use(HOST, Shift.Station.HANDOFF)
-	kitchen._set_held(HOST, meal)
+	if occupied:
+		kitchen._set_held(HOST, spare)
+		_use(HOST, Shift.Station.HANDOFF)
 	kitchen._set_held(GUEST, guest_meal)
 	kitchen.health[GUEST] = 2
 	_use(HOST, Shift.Station.WINDOW)
+	kitchen._set_held(HOST, meal)
 	if combat_started:
 		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	var phase_before := kitchen.phase
@@ -733,9 +738,10 @@ func _swap_meal_at_breakout(room, combat_started: bool) -> bool:
 	players[HOST].position = tray_point
 	players[GUEST].position = tray_point
 	_replay_snapshot()
+	var tray_prompt := "E swap for Mystery Burger" if occupied else "E  Load Brine King onto the Pass Tray"
 	if not _expect(viewer.tray_item == spare
-			and "E swap for Mystery Burger" in viewer.briefing(GUEST, tray_point),
-			"the breakout offered to swap a held Brine King for the ordinary tray item"):
+			and tray_prompt in viewer.briefing(GUEST, tray_point),
+			"the breakout offered to load the first Brine King directly at the tray"):
 		return false
 	room.mode = room.Mode.HOST
 	room.request_action(Shift.Action.USE)
@@ -747,7 +753,7 @@ func _swap_meal_at_breakout(room, combat_started: bool) -> bool:
 	if not _expect(viewer.phase == phase_before and viewer.remaining == time_before and viewer.tray_item == meal
 			and viewer.held_item(HOST) == spare and viewer.held_item(GUEST) == guest_meal
 			and viewer.health[GUEST] == 2 and viewer.breakout_start_tray == meal,
-			"competing swaps reserved one meal, preserved both other items, and did not heal yet"):
+			"competing tray requests reserved one meal and kept both cooks' inventory and health consistent"):
 		return false
 	if not combat_started:
 		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
@@ -757,7 +763,13 @@ func _swap_meal_at_breakout(room, combat_started: bool) -> bool:
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
 	if not _expect(kitchen.health[GUEST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO,
-			"a fresh combat press shared the meal reserved by the tray swap"):
+			"a fresh combat press shared the meal reserved at the tray"):
+		return false
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, guest_meal)
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == Vector2i.ZERO and viewer.held_item(GUEST) == guest_meal
+			and "Load Brine King onto the Pass Tray" not in viewer.briefing(GUEST, tray_point),
+			"an empty tray stayed spent after the first meal was shared"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_use(HOST, Shift.Station.WINDOW)
