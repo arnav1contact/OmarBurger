@@ -93,6 +93,7 @@ var enemy_health := 0
 var enemy_hit_wait := 0.0
 var enemy_stagger_left := 0.0
 var enemy_counter_open := false
+var counter_cue_left := 0.0
 var enemy_rescue_bonus_awarded := false
 var enemy_pursuit_target := 0
 var bite_target := 0
@@ -1188,6 +1189,7 @@ func snapshot() -> Dictionary:
 		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
 		"bite_windup": bite_windup, "rescue_bonus_awarded": enemy_rescue_bonus_awarded,
+		"counter_left": enemy_stagger_left if enemy_counter_open else 0.0,
 		"pursuit_target": _visible_pursuit_target(),
 		"hurt": enemy.hurt_pose if enemy != null else 0.0}
 
@@ -1231,6 +1233,7 @@ func receive(state: Dictionary) -> void:
 		enemy.bite_pose = state.bite
 		bite_target = state.bite_target
 		bite_windup = state.bite_windup
+		counter_cue_left = state.get("counter_left", 0.0)
 		enemy_pursuit_target = state.get("pursuit_target", 0)
 		enemy_rescue_bonus_awarded = state.get("rescue_bonus_awarded", true)
 		enemy.hurt_pose = state.hurt
@@ -1265,7 +1268,9 @@ func update_visuals(delta: float, remote: bool) -> void:
 		if remote:
 			enemy.position = enemy.position.lerp(enemy.snapshot_position, minf(delta * 18.0, 1.0))
 			bite_windup = maxf(0.0, bite_windup - delta)
-		enemy.animate(delta, bite_windup > 0.0)
+			counter_cue_left = maxf(0.0, counter_cue_left - delta)
+		var counter_open := counter_cue_left > 0.0 if remote else enemy_counter_open
+		enemy.animate(delta, bite_windup > 0.0, counter_open)
 	var slots: Array[String] = []
 	for index in range(grill_models.size()):
 		var label := "free"
@@ -1568,6 +1573,7 @@ func _clear_enemy() -> void:
 	enemy_drops_heart = false
 	enemy_stagger_left = 0.0
 	enemy_counter_open = false
+	counter_cue_left = 0.0
 	enemy_rescue_bonus_awarded = false
 	enemy_pursuit_target = 0
 	bite_target = 0

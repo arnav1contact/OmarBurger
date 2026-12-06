@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Mark the counter opening above the mutant
+
+- **Changed:** A COUNTER marker appears above a breakout mutant while cooks can still claim the bonus hit after a missed bite.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `hit_marker_smoke.gd`, and `lab_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check saw the marker in the host and serialized guest views, cleared it after the bonus hit, and let a later marker expire locally without another snapshot. The reticle check used two offline cooks, and Mutation Lab used one.
+- **Next:** On two separate machines, alternate baiting and countering the Jawbreaker. Check whether the marker gives both cooks time to recognize and use the opening.
+
 ### 2026-12-06 — Reward a swing after a missed bite
 
 - **Changed:** The first swing that lands on a breakout mutant during missed-bite recovery deals one extra damage. The attacker gets a counter-hit confirmation.
