@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Keep retry presses from loading a held meal
+
+- **Changed:** Presses made to retry a timed-out breakout only request a retry. If the host is holding a Brine King and starts with an empty tray, loading it takes a fresh press during the new countdown.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. With two simulated cooks in one offline process, the breakout check queued two retry presses at the window and confirmed the held burger stayed in inventory. A fresh countdown press loaded it. The check also rejected a guest retry and a distant host retry. Rehearsal used one offline cook.
+- **Next:** On two separate machines, have the host double-press **E** to retry with a Brine King in hand and an empty tray. Compare both views before and after the fresh load press.
+
 ### 2026-12-06 — Show what the crew meal restored in the breakout recap
 
 - **Changed:** The breakout recap shows how much health the crew recovered from the Brine King after an escape or timeout. Each retry starts its own total.

@@ -38,6 +38,8 @@ func _run() -> void:
 	if passed:
 		passed = _recover_breakout_meal(room)
 	if passed:
+		passed = _retry_keeps_held_meal(room)
+	if passed:
 		passed = _interrupt_teammates_bite()
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, false)
@@ -565,7 +567,7 @@ func _time_out(room) -> bool:
 			"timeout reported the fight progress, knockout, and shared heal before offering a retry"):
 		return false
 	_use(GUEST, Shift.Station.WINDOW)
-	_act(HOST, Shift.Action.USE)
+	_act(HOST, Shift.Action.RETRY_BREAKOUT)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT_LOST, "the guest and the distant host could not retry"):
 		return false
 	_use(HOST, Shift.Station.WINDOW)
@@ -620,6 +622,36 @@ func _time_out(room) -> bool:
 	_act(HOST, Shift.Action.START)
 	return _expect(kitchen.phase == Shift.Phase.OPEN and kitchen.breakout_left == 0
 			and kitchen.exit_ready.is_empty() and kitchen.tray_item == Vector2i.ZERO, "a new shift started with no breakout state")
+
+
+func _retry_keeps_held_meal(room) -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	kitchen._set_held(HOST, meal)
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.remaining == Shift.BREAKOUT_COUNTDOWN
+			and viewer.tray_item == Vector2i.ZERO and viewer.held_item(HOST) == meal,
+			"two queued retry presses restarted once and left the held Brine King with the host"):
+		return false
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	if not _expect(viewer.tray_item == meal and viewer.held_item(HOST) == Vector2i.ZERO,
+			"a fresh window press during the countdown loaded the meal"):
+		return false
+	kitchen.reset()
+	return true
 
 
 func _recover_breakout_meal(room) -> bool:
@@ -850,6 +882,8 @@ func _use(id: int, station: int, choice := 0) -> void:
 	if station == Shift.Station.HANDOFF:
 		var action := Shift.Action.SHARE_BREAKOUT_MEAL if kitchen.phase == Shift.Phase.BREAKOUT else Shift.Action.USE_TRAY
 		kitchen.act(id, action, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
+	elif station == Shift.Station.WINDOW and kitchen.phase == Shift.Phase.BREAKOUT_LOST:
+		_act(id, Shift.Action.RETRY_BREAKOUT)
 	else:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players, choice)
 
