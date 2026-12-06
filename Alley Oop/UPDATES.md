@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-06 — Show when the crew can share the Brine King
+
+- **Changed:** The breakout countdown shows each cook's health. When the crew has a Brine King on the Pass Tray and someone is injured, cooks within reach see when they can press **E** to share it.
+- **Verified:** Godot 4.5.1 startup and `breakout_smoke.gd`, `brine_king_smoke.gd`, and `breakout_rehearsal_smoke.gd` passed headlessly. The breakout check compared the host HUD with a serialized guest HUD for two simulated cooks in one offline process. A press queued in the last tenth of a second preserved the injured cook's health and the meal at combat start. A fresh press shared the burger. The rehearsal used one offline cook.
+- **Next:** On two separate machines, compare both HUDs when an injured guest presses at the Pass Tray just before combat. Have the guest press again once the share prompt appears and confirm the heal on both screens.
+
 ### 2026-12-05 — Share the crew meal only on a combat press
 
 - **Changed:** A Pass Tray press made before combat can't turn into a Brine King share when the countdown ends. Sharing takes a fresh press during combat.

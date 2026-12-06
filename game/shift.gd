@@ -1211,11 +1211,15 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0) -> 
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var meal_hint := _breakout_load_hint(id)
+		var station := nearby_station(point)
 		if _is_brine_king(tray_item.x, tray_item.y):
 			meal_hint = "\nBrine King ready on the Pass Tray." + _brine_king_tray_extras()
-		if nearby_station(point) == Station.WINDOW:
+			if station == Station.HANDOFF and _injured_cook_count() > 0:
+				meal_hint += "\nPress E to share once combat starts."
+		if station == Station.WINDOW:
 			meal_hint += _cook_feedback_for(id, Station.WINDOW)
-		return "BREAKOUT IN %ds\n%s equipped\n%s%s" % [ceili(remaining), weapon, _incoming_mutant_hint(), meal_hint]
+		return "BREAKOUT IN %ds  ·  Health %d/%d\n%s equipped\n%s%s" % [
+			ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, weapon, _incoming_mutant_hint(), meal_hint]
 	if phase == Phase.BREAKOUT:
 		var goal := "Flatten the mutants (%d left)" % breakout_left
 		var route := ""

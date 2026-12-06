@@ -500,16 +500,31 @@ func _time_out(room) -> bool:
 		return false
 	room.mode = room.Mode.HOST
 	players[HOST].position = tray_point
+	players[GUEST].position = tray_point
+	var wait_hint := "Press E to share once combat starts."
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN - 0.1, players, _respawn)
+	_replay_snapshot()
+	var host_countdown := kitchen.briefing(HOST, tray_point)
+	var guest_countdown := viewer.briefing(GUEST, tray_point)
+	if not _expect("BREAKOUT IN 1s" in guest_countdown and "Health 2/3" in guest_countdown
+			and "Health 3/3" in host_countdown
+			and wait_hint in host_countdown and wait_hint in guest_countdown
+			and wait_hint not in viewer.briefing(GUEST, Shift.EXIT_POINT)
+			and "E  Share Brine King" not in guest_countdown,
+			"the countdown showed personal health and told both cooks at the tray when they could share"):
+		return false
 	room.request_action(Shift.Action.USE)
-	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(0.11, players, _respawn)
 	if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[0]
 			and kitchen.remaining == Shift.BREAKOUT_TIME, "the retry restarted from the first mutant and full clock"):
 		return false
 	room.network_tick = 0
 	room._physics_process(0.0)
 	_replay_snapshot()
-	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2,
-			"a tray press queued during the countdown left the meal and injury in place when combat began"):
+	var guest_combat := viewer.briefing(GUEST, tray_point)
+	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
+			and "E  Share Brine King" in guest_combat and wait_hint not in guest_combat,
+			"a countdown press kept the meal and health intact and combat offered a fresh share"):
 		return false
 	room.request_action(Shift.Action.USE)
 	room.network_tick = 0
