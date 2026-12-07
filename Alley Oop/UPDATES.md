@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Call out a blocked rescue swing
+
+- **Changed:** During a breakout bite windup, a teammate within weapon reach sees a clear-path prompt if a wall blocks their swing. Cooks beyond reach still see the move-closer cue.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/hit_marker_smoke.gd` passed. With two simulated cooks in one offline process, the breakout check confirmed the guest cue behind a Break Room wall, rejected the blocked flamethrower hit, then landed the rescue from an open lane. Rehearsal used one offline cook.
+- **Next:** On two machines, bait a bite in Dining near the Break Room. Have the other cook approach through the doorway and check that the clear-path cue clears before the rescue hit.
+
 ### 2026-12-07 — Show when a rescue swing is out of reach
 
 - **Changed:** During a breakout bite windup, a teammate outside their equipped tool's reach sees a prompt to move closer. The cook targeted by the bite still sees the dodge cue.

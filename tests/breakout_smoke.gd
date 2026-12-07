@@ -786,7 +786,9 @@ func _interrupt_teammates_bite() -> bool:
 	_replay_snapshot()
 	var rescue_point := kitchen.enemy.position + Vector3(0, 0.02, 3.0)
 	var beyond_reach := kitchen.enemy.position + Vector3(0, 0.02, 4.3)
+	var behind_wall := Vector3(-2.7, 0.02, 6.4)
 	var step_closer := "Move closer to reach it."
+	var clear_path := "Get a clear path to the mutant."
 	if not _expect(viewer.bite_target == HOST and viewer.enemy_health == initial_health - 1
 			and viewer.remaining == time_before_rescue
 			and viewer.weapon_for(GUEST) == Weapons.Kind.FLAMETHROWER
@@ -796,6 +798,18 @@ func _interrupt_teammates_bite() -> bool:
 			and step_closer not in viewer.briefing(HOST, players[HOST].position),
 			"only the out-of-range rescuer was told to move closer while the targeted cook still had to dodge"):
 		return false
+	var blocked_hint := viewer.briefing(GUEST, behind_wall)
+	if not _expect(clear_path in blocked_hint and step_closer not in blocked_hint
+			and clear_path not in viewer.briefing(GUEST, beyond_reach)
+			and clear_path not in viewer.briefing(GUEST, rescue_point),
+			"the guest view distinguished a wall within reach from a clear approach and an out-of-range position"):
+		return false
+	players[GUEST].position = behind_wall
+	_act(GUEST, Shift.Action.SWING, (kitchen.enemy.position - behind_wall).normalized())
+	if not _expect(kitchen.bite_target == HOST and kitchen.enemy_health == initial_health - 1,
+			"the wall blocked the rescue and the bite windup stayed on the targeted cook"):
+		return false
+	kitchen.swings.erase(GUEST)
 	players[GUEST].position = rescue_point
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()

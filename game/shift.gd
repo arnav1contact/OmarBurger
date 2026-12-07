@@ -1401,6 +1401,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 					feedback = "Cover %s! %s" % [bite_cook_name, feedback]
 				if point.distance_to(enemy.position) > weapon.reach:
 					feedback += "\nMove closer to reach it."
+				elif not _clear_path(point, enemy.position):
+					feedback += "\nGet a clear path to the mutant."
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:
