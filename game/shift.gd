@@ -254,6 +254,15 @@ func remove_player(id: int) -> void:
 		exit_crew.remove_at(rally_index)
 
 
+func refund_departing_weapon(id: int) -> void:
+	if phase != Phase.WON or sandbox:
+		return
+	var weapon: Dictionary = Weapons.CATALOG[weapon_for(id)]
+	if weapon.price > 0:
+		cash += weapon.price
+		message = "A departing cook's %s returned $%d to the till." % [weapon.name, weapon.price]
+
+
 func recover_departing_burgers(id: int) -> void:
 	var rescue_meal := phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and _breakout_meal_slot_open()
 	if not hands.has(id) or (phase not in [Phase.OPEN, Phase.WON] and not rescue_meal):

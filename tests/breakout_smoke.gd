@@ -38,6 +38,8 @@ func _run() -> void:
 	if passed:
 		passed = _recover_breakout_meal(room)
 	if passed:
+		passed = _refund_departing_tool(room)
+	if passed:
 		passed = _retry_keeps_held_meal(room)
 	if passed:
 		passed = await _interrupt_teammates_bite()
@@ -741,8 +743,45 @@ func _retry_keeps_held_meal(room) -> bool:
 	return true
 
 
+func _refund_departing_tool(room) -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	var bat := Weapons.Kind.SPIKED_BAT
+	var choice := Weapons.STOCK.find(bat)
+	var price: int = Weapons.CATALOG[bat].price
+	kitchen.cash = price
+	_use(GUEST, Shift.Station.RACK, choice)
+	_use(HOST, Shift.Station.RACK, choice)
+	if not _expect(kitchen.weapon_for(GUEST) == bat and kitchen.cash == 0
+			and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA,
+			"the guest bought the only bat the till could cover"):
+		return false
+	room.mode = room.Mode.HOST
+	room._peer_left(GUEST)
+	room._peer_left(GUEST)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.WON and viewer.cash == price
+			and not viewer.arms.has(GUEST) and "returned $%d" % price in viewer.message,
+			"gear-up departure returned the price of the equipped bat exactly once"):
+		return false
+	_use(HOST, Shift.Station.RACK, choice)
+	_replay_snapshot()
+	if not _expect(viewer.weapon_for(HOST) == bat and viewer.cash == 0,
+			"the remaining cook could spend the refund at the rack"):
+		return false
+	room._spawn(GUEST, Vector3(0, 0.02, 3))
+	kitchen.reset()
+	return true
+
+
 func _recover_breakout_meal(room) -> bool:
 	_win_shift()
+	_use(GUEST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT))
+	if not _expect(kitchen.weapon_for(GUEST) == Weapons.Kind.SPIKED_BAT,
+			"the guest carried a paid weapon into the breakout"):
+		return false
+	var cash_before_departure := kitchen.cash
 	var topped := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE))
 	kitchen.hands[GUEST] = topped.x
 	kitchen.toppings[GUEST] = topped.y
@@ -760,9 +799,10 @@ func _recover_breakout_meal(room) -> bool:
 	room._peer_left(GUEST)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_departure
+			and viewer.cash == cash_before_departure and not viewer.arms.has(GUEST)
 			and not viewer.hands.has(GUEST) and viewer.tray_item == topped and viewer.breakout_start_tray == topped
 			and "departing cook's Brine King" in viewer.message and kitchen.recovered_burgers.is_empty(),
-			"a guest's departure saved one stowed Brine King with its toppings and kept the clock running"):
+			"a combat departure saved one stowed Brine King and kept the till and clock unchanged"):
 		return false
 	if not _expect(viewer.bite_target == 0 and viewer.bite_windup == 0.0,
 			"the departure snapshot cleared the disconnected cook's pending bite"):

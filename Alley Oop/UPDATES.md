@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Return a departing cook's gear budget
+
+- **Changed:** During gear-up, a departing cook's equipped tool returns its price to the shared till. The remaining crew can spend that money at the rack before starting the breakout.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. In one offline process with two simulated cooks, the breakout test replayed the host snapshot after a duplicate departure callback, checked that the till received exactly one refund, and spent it at the rack. A departure during combat kept the till steady and preserved the crew meal. The rehearsal used one offline cook.
+- **Next:** On two machines, spend the last gear-up cash on the guest's tool, have the guest leave, and check that the host can use the refund to equip a tool before starting the breakout.
+
 ### 2026-12-07 — Show the odds before adding a risky topping
 
 - **Changed:** When a cook can add a stocked risky topping, the bench or Loot Pantry HUD names the mutant it can summon and shows the odds. During a fight, it instead says mutation is blocked while a mutant is loose.
