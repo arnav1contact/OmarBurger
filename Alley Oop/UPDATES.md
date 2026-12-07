@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Warn cooks before closing on a live Pickleback
+
+- **Changed:** A shift-clearing offer at the Order Window warns the cook if serving now would forfeit the Brine Heart from a live Pickleback. Once the heart drops, it remains collectible during gear-up.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. Two simulated cooks in one offline process saw the warning on the host and serialized guest view only for a closing offer while Pickleback was alive. The warning cleared after the fight. Mutation Lab used one offline cook.
+- **Next:** On two machines, have one cook hold the closing order while the other fights Pickleback. Compare the Order Window prompt before and after the drop, then finish the Brine King in gear-up.
+
 ### 2026-12-07 — Count down the incoming mutant at its spawn point
 
 - **Changed:** The in-world spawn marker shows the seconds until the first mutant and the time remaining between mutants. Guest markers count down between snapshots during the breather, and the mutant appears when the host spawns it.

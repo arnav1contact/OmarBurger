@@ -101,6 +101,18 @@ func _play_recipe(client_view: Shift) -> bool:
 			and "Pickleback is loose!" in client_view.message,
 			"a blocked press saved the recipe and left the shared mutant warning visible"):
 		return false
+	var window := _station_point(Shift.Station.WINDOW)
+	var heart_warning := "Closing now forfeits Pickleback's Brine Heart."
+	if not _expect(heart_warning not in client_view.briefing(GUEST, window),
+			"an order below the target did not warn about forfeiting the heart"):
+		return false
+	kitchen.cash = kitchen.target_cash - kitchen.order_offer(GUEST)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(heart_warning in kitchen.briefing(GUEST, window)
+			and heart_warning in client_view.briefing(GUEST, window),
+			"the host and guest both warned that a shift-clearing sale would forfeit the living Pickleback's heart"):
+		return false
+	kitchen.cash = cash_before
 
 	# Leave an unrelated find on the floor while defeating Pickleback.
 	kitchen.scavenging.sample(Pest.NAMES.size())
@@ -116,6 +128,14 @@ func _play_recipe(client_view: Shift) -> bool:
 			and "Collect the Brine Heart in the Kitchen" in client_view.briefing(GUEST, pickles_point),
 			"the loose heart showed where to go before another summon"):
 		return false
+	var cash_after_defeat := kitchen.cash
+	kitchen.cash = kitchen.target_cash - kitchen.order_offer(GUEST)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var clear_offer := client_view.briefing(GUEST, window)
+	if not _expect("Clears the shift" in clear_offer and heart_warning not in clear_offer,
+			"the warning cleared once the heart had dropped and could be collected during gear-up"):
+		return false
+	kitchen.cash = cash_after_defeat
 	cash_before = kitchen.cash
 	_use(GUEST, Shift.Station.PICKLES)
 	if not _expect(kitchen.cash == cash_before and kitchen.enemy == null, "an unclaimed heart blocked a second summon without a charge"):
@@ -152,7 +172,6 @@ func _play_recipe(client_view: Shift) -> bool:
 		return false
 	_use(HOST, Shift.Station.HANDOFF)
 	cash_before = kitchen.cash
-	var window := _station_point(Shift.Station.WINDOW)
 	var order_hint := kitchen.briefing(HOST, window)
 	if not _expect("Serve Brine King (+$55)" in order_hint and "Clears the shift" not in order_hint,
 			"the tooltip offered the recipe, topping, and special payout without promising a shift clear"):

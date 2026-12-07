@@ -1225,7 +1225,7 @@ func snapshot() -> Dictionary:
 		"tray_recovery_count": recovered_burgers.size(),
 		"loot": scavenging.pack(), "heart_loot": mutation_loot.pack(), "pantry": pantry, "arms": loadout,
 		"enemy": enemy.position if enemy != null else null, "facing": enemy.rotation.y if enemy != null else 0.0,
-		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0,
+		"enemy_health": enemy_health, "kind": enemy.kind if enemy != null else 0, "enemy_drops_heart": enemy_drops_heart,
 		"bite": enemy.bite_pose if enemy != null else 0.0, "bite_target": bite_target,
 		"bite_windup": bite_windup, "rescue_bonus_awarded": enemy_rescue_bonus_awarded,
 		"counter_left": enemy_stagger_left if enemy_counter_open else 0.0,
@@ -1273,6 +1273,7 @@ func receive(state: Dictionary) -> void:
 		if enemy == null or enemy.kind != state.kind:
 			_clear_enemy()
 			_spawn_enemy(state.enemy, state.kind)
+		enemy_drops_heart = state.get("enemy_drops_heart", false)
 		enemy.snapshot_position = state.enemy
 		enemy.rotation.y = state.facing
 		enemy.bite_pose = state.bite
@@ -1507,6 +1508,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		prompt = "E  Serve %s (+$%d)" % [_item_name(item, mask), payout]
 		if not sandbox and cash + payout >= target_cash:
 			prompt += "  ·  Clears the shift"
+			if enemy_drops_heart:
+				prompt += "\nClosing now forfeits Pickleback's Brine Heart."
 	elif item == Item.CLASSIC_BURGER and station in [Station.PICKLES, Station.LETTUCE]:
 		var kind: int = Ingredients.TOPPINGS[station - Station.CHEESE]
 		if (mask & Ingredients.flag(kind)) == 0 and _is_pickleback_recipe(mask | Ingredients.flag(kind)):
