@@ -816,8 +816,6 @@ func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
 
 func _keep_risky_topping_on_selected_burger(room, client_view: Shift, station: int) -> bool:
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
-	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_COOKED, 0))
-	_use(GUEST, Shift.Station.BUNS)
 	room.mode = room.Mode.HOST
 	room._set_menu(false)
 	var point := _station_point(station)
@@ -827,6 +825,18 @@ func _keep_risky_topping_on_selected_burger(room, client_view: Shift, station: i
 	players[HOST].position = point
 	kitchen._set_held(HOST, burger)
 	kitchen.pockets[HOST][1] = burger
+	var ingredient: Dictionary = Ingredients.CATALOG[kind]
+	var risk_hint := "%d%% chance to summon %s" % [roundi(ingredient.risk * 100.0), Mutant.NAMES[ingredient.mutant]]
+	var pantry_point := _station_point(Shift.Station.PANTRY)
+	var pantry_choice := Ingredients.FINDS.find(kind)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(risk_hint in client_view.briefing(HOST, point)
+			and risk_hint in client_view.briefing(HOST, pantry_point, 0, pantry_choice)
+			and risk_hint not in client_view.briefing(GUEST, point),
+			"the stocked topping showed its odds and mutant only to the cook holding a burger"):
+		return false
+	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_COOKED, 0))
+	_use(GUEST, Shift.Station.BUNS)
 	_press_room_key(room, KEY_TAB)
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
@@ -835,6 +845,8 @@ func _keep_risky_topping_on_selected_burger(room, client_view: Shift, station: i
 	var retry := "Selected burger changed."
 	if not _expect(client_view.pantry[kind] == 1 and client_view.held_item(HOST) == burger
 			and kitchen.pockets[HOST][0] == burger and kitchen.active_slots[HOST] == 1
+			and "Mutation blocked while a mutant is loose" in client_view.briefing(HOST, point)
+			and risk_hint not in client_view.briefing(HOST, point)
 			and retry in client_view.briefing(HOST, point) and retry not in client_view.briefing(GUEST, point),
 			"a slot switch preserved both burgers and the shared topping at %s" % Ingredients.CATALOG[kind].name):
 		return false
@@ -845,6 +857,7 @@ func _keep_risky_topping_on_selected_burger(room, client_view: Shift, station: i
 	var topped := _expect(client_view.pantry[kind] == 0
 			and client_view.held_item(HOST) == Vector2i(burger.x, Ingredients.flag(kind))
 			and kitchen.pockets[HOST][0] == burger and kitchen.mutants == 1
+			and "Mutation blocked while a mutant is loose" not in client_view.briefing(HOST, point)
 			and retry not in client_view.briefing(HOST, point),
 			"a fresh press applied one topping during the fight and cleared the cook's retry prompt")
 	room._set_menu(true)

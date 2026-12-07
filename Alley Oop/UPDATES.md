@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show the odds before adding a risky topping
+
+- **Changed:** When a cook can add a stocked risky topping, the bench or Loot Pantry HUD names the mutant it can summon and shows the odds. During a fight, it instead says mutation is blocked while a mutant is loose.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the guest view showed the Moldy Cheese and Arch's Vodka odds at both the benches and pantry, then updated when McSkitter appeared. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest browse a stocked risky topping while the host summons and defeats a mutant. Compare the prompt before, during, and after the fight.
+
 ### 2026-12-07 — Keep risky toppings on the selected burger
 
 - **Changed:** The Moldy Cheese and Arch's Vodka stations now check the slot and burger from the cook's press. A slot switch preserves the burgers and the stocked topping until a fresh press.

@@ -521,7 +521,7 @@ func browse_pantry(choice: int, step: int) -> int:
 	return next
 
 
-func station_name(station: int) -> String:
+func station_name(station: int, show_risk := true) -> String:
 	if station == Station.PANTRY:
 		return "Loot Pantry"
 	if station == Station.RACK:
@@ -532,7 +532,7 @@ func station_name(station: int) -> String:
 		return STATION_NAMES[station]
 	var ingredient: Dictionary = Ingredients.CATALOG[Ingredients.TOPPINGS[station - Station.CHEESE]]
 	var source := "$%d" % ingredient.cost if ingredient.tier == Ingredients.Tier.COMMON else "Loot stock: %d" % pantry[Ingredients.TOPPINGS[station - Station.CHEESE]]
-	return "%s  %s%s" % [ingredient.name, source, "  ·  RISKY" if ingredient.risk > 0.0 else ""]
+	return "%s  %s%s" % [ingredient.name, source, "  ·  RISKY" if show_risk and ingredient.risk > 0.0 else ""]
 
 
 func _interact(id: int, station: int, choice: int) -> void:
@@ -719,6 +719,17 @@ func _needs_brine_topping(id: int, topping: int) -> bool:
 
 func _is_pickleback_recipe(mask: int) -> bool:
 	return (mask & PICKLEBACK_RECIPE) == PICKLEBACK_RECIPE and (mask & BRINE_HEART) == 0
+
+
+func _topping_risk_hint(kind: int, held: int, mask: int) -> String:
+	var ingredient: Dictionary = Ingredients.CATALOG[kind]
+	if ingredient.risk <= 0.0 or held not in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER] or mask & Ingredients.flag(kind):
+		return ""
+	if not sandbox and pantry[kind] == 0 and (ingredient.tier != Ingredients.Tier.COMMON or cash < ingredient.cost):
+		return ""
+	if enemy != null:
+		return "\nMutation blocked while a mutant is loose"
+	return "\n%d%% chance to summon %s" % [roundi(ingredient.risk * 100.0), Mutant.NAMES[ingredient.mutant]]
 
 
 func _pickleback_blocker() -> String:
@@ -1580,7 +1591,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	var station := nearby_station(point)
 	var item: int = hands.get(id, Item.EMPTY)
 	var mask: int = toppings.get(id, 0)
-	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
+	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station, false)
 	if station == Station.GRILL:
 		prompt = _grill_prompt(item)
 	elif station == Station.BUNS and item == Item.MYSTERY_COOKED:
@@ -1596,12 +1607,15 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		var find: int = Ingredients.FINDS[pantry_choice]
 		var data: Dictionary = Ingredients.CATALOG[find]
 		prompt = "← / → browse   ·   E add %s [%s, %s]" % [data.name, Ingredients.TIERS[data.tier], "free practice" if sandbox else "%d stocked" % pantry[find]]
+		prompt += _topping_risk_hint(find, item, mask)
 		if find == Ingredients.Kind.BRINE_HEART:
 			prompt = "← / → browse   ·   E add Brine Heart [%d stocked]\nBrine King: Classic + Dill Pickles + Brine Heart" % pantry[find]
 	elif station == Station.RACK:
 		prompt = _rack_prompt(id, rack_choice)
 	elif station == Station.HANDOFF:
 		prompt = _tray_prompt(item) + _tray_recovery_hint()
+	elif station in [Station.CHEESE, Station.VODKA]:
+		prompt += _topping_risk_hint(Ingredients.TOPPINGS[station - Station.CHEESE], item, mask)
 	elif station == Station.WINDOW and item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
 		var payout := order_offer(id)
 		prompt = "E  Serve %s (+$%d)" % [_item_name(item, mask), payout]
