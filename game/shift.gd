@@ -141,7 +141,6 @@ func _ready() -> void:
 		add_child(exit_marker)
 		spawn_warning = Label3D.new()
 		spawn_warning.name = "BreakoutSpawnWarning"
-		spawn_warning.text = "MUTANT INCOMING"
 		spawn_warning.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		spawn_warning.font_size = 48
 		spawn_warning.pixel_size = 0.004
@@ -1219,7 +1218,7 @@ func snapshot() -> Dictionary:
 			swing_recovery[id] = left
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"breakout_left": breakout_left, "exit_ready": exit_ready, "exit_crew": exit_crew,
-		"breakout_start_tray": breakout_start_tray,
+		"breakout_start_tray": breakout_start_tray, "next_mutant_wait": next_mutant_wait,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec, "swing_recovery": swing_recovery,
 		"grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "tray_revision": tray_revision, "cook_feedback": cook_feedback,
@@ -1241,6 +1240,7 @@ func receive(state: Dictionary) -> void:
 	target_cash = state.target
 	served = state.served
 	breakout_left = state.breakout_left
+	next_mutant_wait = state.get("next_mutant_wait", 0.0)
 	exit_ready = state.exit_ready
 	exit_crew = state.exit_crew
 	breakout_start_tray = state.breakout_start_tray
@@ -1291,6 +1291,10 @@ func update_visuals(delta: float, remote: bool) -> void:
 				and breakout_left > 0 and enemy == null)
 		if spawn_warning.visible:
 			spawn_warning.position = BREAKOUT_SPAWNS[_breakout_spawn_index()] + Vector3.UP * 1.55
+			if remote and phase == Phase.BREAKOUT:
+				next_mutant_wait = maxf(0.0, next_mutant_wait - delta)
+			var seconds := ceili(remaining if phase == Phase.BREAKOUT_COUNTDOWN else next_mutant_wait)
+			spawn_warning.text = "MUTANT INCOMING\n" + ("%ds" % seconds if seconds > 0 else "NOW")
 	if exit_sign != null:
 		exit_sign.visible = phase == Phase.BREAKOUT
 		var rally_open := breakout_left == 0

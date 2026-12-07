@@ -169,6 +169,7 @@ func _escape(room) -> bool:
 	var first_callout := "Incoming: McSkitter near the Break Room"
 	if not _expect(host_warning != null and guest_warning != null and host_warning.visible and guest_warning.visible
 			and host_warning.position == guest_warning.position and guest_warning.position.x == Shift.BREAKOUT_SPAWNS[0].x
+			and "1s" in host_warning.text and guest_warning.text == host_warning.text
 			and first_callout in kitchen.briefing(HOST, players[HOST].position)
 			and first_callout in viewer.briefing(GUEST, players[GUEST].position),
 			"the host and guest saw the same first mutant and landmark during the countdown"):
@@ -310,6 +311,19 @@ func _escape(room) -> bool:
 				"equipped weapons could defeat the mutant and cancel any pending bite"):
 			return false
 		if kitchen.breakout_left > 0:
+			_replay_snapshot()
+			kitchen.update_visuals(0.0, false)
+			if not _expect("2s" in guest_warning.text and guest_warning.text == host_warning.text,
+					"both views showed the full warning when the next mutant was queued"):
+				return false
+			viewer.update_visuals(0.7, true)
+			if not _expect("1s" in guest_warning.text and "2s" in host_warning.text and viewer.enemy == null,
+					"the guest warning counted down locally while waiting for the host to spawn the mutant"):
+				return false
+			viewer.update_visuals(0.9, true)
+			if not _expect("NOW" in guest_warning.text and viewer.enemy == null,
+					"an expired guest warning did not spawn the mutant"):
+				return false
 			kitchen.tick(0.7, players, _respawn)
 			_replay_snapshot()
 			var next_spawn: Vector3 = Shift.BREAKOUT_SPAWNS[index + 1]

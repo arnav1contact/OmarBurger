@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Count down the incoming mutant at its spawn point
+
+- **Changed:** The in-world spawn marker shows the seconds until the first mutant and the time remaining between mutants. Guest markers count down between snapshots during the breather, and the mutant appears when the host spawns it.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/hit_marker_smoke.gd` passed. Two simulated cooks in one offline process saw the first countdown and both inter-wave warnings. The guest timer reached its deadline without spawning anything and cleared on the host's spawn snapshot. Rehearsal used one offline cook.
+- **Next:** On two machines, finish a mutant while one cook is near the Pass Tray. Use the next marker to time a meal share and clear the spawn before the next mutant appears.
+
 ### 2026-12-07 — Make the breakout countdown hold attacks
 
 - **Changed:** Attack clicks during the breakout countdown leave the tool idle. A fresh click when the first mutant arrives animates the swing and sends the attack request.
