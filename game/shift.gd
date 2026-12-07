@@ -627,13 +627,15 @@ func _buy_weapon(id: int, choice: int) -> void:
 		return
 	var kind: int = Weapons.STOCK[choice]
 	var weapon: Dictionary = Weapons.CATALOG[kind]
+	if cook_feedback.get(id, {}).get("station") == Station.RACK:
+		cook_feedback.erase(id)
 	if weapon_for(id) == kind:
 		message = "%s is already equipped." % weapon.name
 	elif rack_shortfall(choice) > 0:
 		if phase == Phase.OPEN:
 			message = "Keep $%d in the till for a patty. %s costs $%d." % [MYSTERY_COST, weapon.name, weapon.price]
 		else:
-			message = "The till can't cover %s ($%d)." % [weapon.name, weapon.price]
+			_note_cook_action(id, "The till can't cover %s ($%d)." % [weapon.name, weapon.price], Station.RACK)
 	else:
 		arms[id] = kind
 		if not sandbox:

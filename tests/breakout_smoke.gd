@@ -464,16 +464,19 @@ func _gear_up(room) -> bool:
 			"a delayed rack press left gear-up open and the till intact at the Order Window"):
 		return false
 	players[HOST].position = rack_point
+	players[GUEST].position = rack_point
 	room.mode = room.Mode.HOST
 	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	room._queue_action(GUEST, Shift.Action.USE_RACK, Vector3.ZERO, choice)
 	var heart := Ingredients.Kind.BRINE_HEART
 	kitchen.mutation_loot.drop_loot(heart, rack_point)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	_replay_snapshot()
 	if not _expect(viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.cash == 0
-			and viewer.mutation_loot.drop_kind == heart and viewer.pantry[heart] == 0,
-			"the queued rack press equipped the bat and left the late Brine Heart on the floor"):
+			and viewer.mutation_loot.drop_kind == heart and viewer.pantry[heart] == 0
+			and "Spiked Bat equipped" in viewer.message,
+			"the competing rack press kept the winning equip confirmation and left the heart on the floor"):
 		return false
 	room.request_action(Shift.Action.USE)
 	room.network_tick = 0
@@ -485,22 +488,23 @@ func _gear_up(room) -> bool:
 	_use(HOST, Shift.Station.RACK, choice)
 	if not _expect("already equipped" in kitchen.message, "a repeated equip did not charge the cook again"):
 		return false
-	_use(GUEST, Shift.Station.RACK, choice)
 	_replay_snapshot()
-	var host_rack := kitchen.briefing(HOST, rack_point, choice)
+	var host_rack := viewer.briefing(HOST, rack_point, choice)
 	var guest_rack := viewer.briefing(GUEST, players[GUEST].position, choice)
 	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
 	if not _expect("Spiked Bat already equipped" in host_rack and "E equip" not in host_rack
 			and "$%d short" % price in guest_rack and "E equip" not in guest_rack
+			and "can't cover Spiked Bat" in guest_rack and "can't cover" not in host_rack
 			and "3 damage" in host_rack and "3 damage" in guest_rack
 			and "Equipped: Spiked Bat" in viewer.briefing(HOST, window_point)
 			and "cooldown" not in viewer.briefing(HOST, window_point)
-			and "Equipped: Spatula" in viewer.briefing(GUEST, window_point),
-			"both cooks could check their loadout after leaving the rack and got the correct rack action"):
+			and "Equipped: Spatula" in viewer.briefing(GUEST, window_point)
+			and "can't cover" not in viewer.briefing(GUEST, window_point),
+			"only the cook who missed out saw the denial, and only by the rack"):
 		return false
 	return _expect(viewer.phase == Shift.Phase.WON and viewer.cash == 0
 			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT
-			and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA and "can't cover" in viewer.message,
+			and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA,
 			"only the first request could spend the final shared dollars after the shift win")
 
 
@@ -777,8 +781,9 @@ func _refund_departing_tool(room) -> bool:
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
 	_replay_snapshot()
-	if not _expect(viewer.weapon_for(HOST) == bat and viewer.cash == 0,
-			"the remaining cook could spend the refund at the rack"):
+	if not _expect(viewer.weapon_for(HOST) == bat and viewer.cash == 0
+			and "can't cover" not in viewer.briefing(HOST, players[HOST].position, choice),
+			"spending the refund at the rack cleared the earlier denial"):
 		return false
 	_use(HOST, Shift.Station.WINDOW)
 	_replay_snapshot()

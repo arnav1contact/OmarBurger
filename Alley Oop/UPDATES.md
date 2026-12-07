@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep competing rack purchases clear
+
+- **Changed:** When two cooks try to spend the last gear-up cash, the equipped tool confirmation stays visible to the crew. The cook whose purchase was declined sees the shortfall notice at the rack, and a successful purchase clears it.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. The breakout fixture queued both cooks' purchases for one host update in a single offline process and checked the two HUDs after snapshot replay. The rehearsal used one offline cook.
+- **Next:** On two machines, have both cooks try to buy a bat when the till covers one. Compare the confirmation and denial, then check that the denied cook stops seeing the notice after stepping away from the rack.
+
 ### 2026-12-07 — Take a fresh rack press after a refund
 
 - **Changed:** During gear-up, pressing E while the rack shows a cash shortfall leaves the till alone. If a refund makes the tool affordable, the rack shows the equip prompt and waits for a fresh press.
