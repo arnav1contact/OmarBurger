@@ -32,7 +32,9 @@ func _run() -> void:
 	root.add_child(viewer)
 	await physics_frame
 	await physics_frame
-	var passed := await _escape(room)
+	var passed := _rack_reserves_patty_cash(room)
+	if passed:
+		passed = await _escape(room)
 	if passed:
 		passed = _time_out(room)
 	if passed:
@@ -66,6 +68,41 @@ func _run() -> void:
 	if passed:
 		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
 	quit(0 if passed else 1)
+
+
+func _rack_reserves_patty_cash(room) -> bool:
+	_act(HOST, Shift.Action.START)
+	var bat := Weapons.Kind.SPIKED_BAT
+	var choice := Weapons.STOCK.find(bat)
+	var price: int = Weapons.CATALOG[bat].price
+	var rack_point: Vector3 = Shift.STATIONS[Shift.Station.RACK] + Vector3(0.74, 0.02, 0)
+	players[HOST].position = rack_point
+	kitchen.cash = price
+	_replay_snapshot()
+	var rack_hint := viewer.briefing(HOST, rack_point, choice)
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	# Model an order payout arriving before the host handles the rack press.
+	kitchen.cash += Shift.MYSTERY_COST
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.cash == price + Shift.MYSTERY_COST
+			and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA
+			and "$%d short" % Shift.MYSTERY_COST in rack_hint
+			and "patty reserve" in rack_hint and "E equip" not in rack_hint,
+			"a cooking-shift rack press during a shortfall did not spend the pending payout"):
+		return false
+	_replay_snapshot()
+	if not _expect("E equip Spiked Bat" in viewer.briefing(HOST, rack_point, choice),
+			"the payout made the bat available at the rack"):
+		return false
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	var equipped := kitchen.weapon_for(HOST) == bat and kitchen.cash == Shift.MYSTERY_COST
+	kitchen.reset()
+	return _expect(equipped, "a fresh press equipped the bat and kept enough cash for a patty")
 
 
 func _escape(room) -> bool:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show the patty reserve at the Weapon Rack
+
+- **Changed:** During cooking, the rack shows the shortfall after setting aside cash for a patty. If another cook's sale makes the tool affordable, equipping it takes a fresh press.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. In the breakout fixture with two simulated cooks in one offline process, a rack press during a shortfall left a simulated incoming payout untouched. A fresh press equipped the bat and left exactly the patty reserve. Mutation Lab used one offline cook.
+- **Next:** On two machines, have one cook watch the rack shortfall while the other serves a burger. Check that the prompt switches to Equip and that a fresh purchase leaves the reserve in the till.
+
 ### 2026-12-07 — Keep competing rack purchases clear
 
 - **Changed:** When two cooks try to spend the last gear-up cash, the equipped tool confirmation stays visible to the crew. The cook whose purchase was declined sees the shortfall notice at the rack, and a successful purchase clears it.
