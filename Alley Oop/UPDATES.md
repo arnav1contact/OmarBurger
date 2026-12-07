@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Take a fresh rack press after a refund
+
+- **Changed:** During gear-up, pressing E while the rack shows a cash shortfall leaves the till alone. If a refund makes the tool affordable, the rack shows the equip prompt and waits for a fresh press.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/lab_smoke.gd` passed. The breakout fixture used two simulated cooks in one offline process and verified that a press before the refund kept the money available, then a fresh press equipped the bat and the crew took it and the rescued Brine King into the countdown. Rehearsal and Lab each used one offline cook.
+- **Next:** On two machines, have the host press E while the rack shows a shortfall and the guest leaves with a paid tool and a Brine King. Confirm that the refund stays in the till until the host sees the equip prompt and presses again.
+
 ### 2026-12-07 — Announce both recoveries when a cook leaves
 
 - **Changed:** Gear-up reports the tool refund and the saved Brine King together when a departing cook leaves both behind.

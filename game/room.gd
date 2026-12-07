@@ -340,6 +340,10 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 					expected_item = shift.held_item(id)
 					expected_slot = shift.active_slots.get(id, 0)
 				Shift.Station.RACK:
+					if choice < 0 or choice >= Shift.Weapons.STOCK.size():
+						return
+					if shift.phase == Shift.Phase.WON and shift.rack_shortfall(choice) > 0:
+						return
 					action = Shift.Action.USE_RACK
 				Shift.Station.GRILL:
 					if shift.phase == Shift.Phase.OPEN:

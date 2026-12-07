@@ -759,18 +759,23 @@ func _refund_departing_tool(room) -> bool:
 	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
 	kitchen._set_held(GUEST, meal)
 	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
 	room._peer_left(GUEST)
 	room._peer_left(GUEST)
-	room.mode = room.Mode.MENU
+	room._physics_process(0.0)
 	_replay_snapshot()
 	var rack_hint := viewer.briefing(HOST, players[HOST].position, choice)
 	if not _expect(viewer.phase == Shift.Phase.WON and viewer.cash == price
 			and not viewer.arms.has(GUEST) and viewer.tray_item == meal
+			and viewer.weapon_for(HOST) == Weapons.Kind.SPATULA
 			and "returned $%d" % price in rack_hint
-			and "departing cook's Brine King is ready" in rack_hint,
-			"gear-up departure reported both the one-time refund and the recovered meal"):
+			and "departing cook's Brine King is ready" in rack_hint
+			and "E equip Spiked Bat" in rack_hint,
+			"a press before the refund left the recovered cash, tool offer, and meal available"):
 		return false
-	_use(HOST, Shift.Station.RACK, choice)
+	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
 	_replay_snapshot()
 	if not _expect(viewer.weapon_for(HOST) == bat and viewer.cash == 0,
 			"the remaining cook could spend the refund at the rack"):

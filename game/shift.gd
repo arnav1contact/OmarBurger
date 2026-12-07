@@ -614,17 +614,24 @@ func weapon_for(id: int) -> int:
 	return arms.get(id, Weapons.Kind.SPATULA)
 
 
+func rack_shortfall(choice: int) -> int:
+	if sandbox:
+		return 0
+	var price: int = Weapons.CATALOG[Weapons.STOCK[choice]].price
+	var reserve := MYSTERY_COST if phase == Phase.OPEN else 0
+	return maxi(0, price + reserve - cash)
+
+
 func _buy_weapon(id: int, choice: int) -> void:
 	if choice < 0 or choice >= Weapons.STOCK.size():
 		return
 	var kind: int = Weapons.STOCK[choice]
 	var weapon: Dictionary = Weapons.CATALOG[kind]
-	var reserve := MYSTERY_COST if phase == Phase.OPEN else 0
 	if weapon_for(id) == kind:
 		message = "%s is already equipped." % weapon.name
-	elif not sandbox and cash < weapon.price + reserve:
-		if reserve > 0:
-			message = "Keep $%d in the till for a patty. %s costs $%d." % [reserve, weapon.name, weapon.price]
+	elif rack_shortfall(choice) > 0:
+		if phase == Phase.OPEN:
+			message = "Keep $%d in the till for a patty. %s costs $%d." % [MYSTERY_COST, weapon.name, weapon.price]
 		else:
 			message = "The till can't cover %s ($%d)." % [weapon.name, weapon.price]
 	else:
@@ -1730,8 +1737,10 @@ func _rack_prompt(id: int, choice: int) -> String:
 	var offer := "E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
 	if phase == Phase.WON and weapon_for(id) == kind:
 		offer = "%s already equipped" % weapon.name
-	elif phase == Phase.WON and not sandbox and cash < weapon.price:
-		offer = "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, weapon.price - cash]
+	elif phase == Phase.WON:
+		var shortfall := rack_shortfall(choice)
+		if shortfall > 0:
+			offer = "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, shortfall]
 	var stats := "%d damage  ·  %.2f m reach  ·  %d ms cooldown" % [weapon.damage, weapon.reach, weapon.cooldown]
 	return browse + offer + "\n" + stats
 
