@@ -1562,12 +1562,13 @@ func _rack_prompt(id: int, choice: int) -> String:
 	var kind: int = Weapons.STOCK[choice]
 	var weapon: Dictionary = Weapons.CATALOG[kind]
 	var browse := "← / → browse   ·   "
-	if phase == Phase.WON:
-		if weapon_for(id) == kind:
-			return browse + "%s already equipped" % weapon.name
-		if not sandbox and cash < weapon.price:
-			return browse + "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, weapon.price - cash]
-	return browse + "E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
+	var offer := "E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
+	if phase == Phase.WON and weapon_for(id) == kind:
+		offer = "%s already equipped" % weapon.name
+	elif phase == Phase.WON and not sandbox and cash < weapon.price:
+		offer = "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, weapon.price - cash]
+	var stats := "%d damage  ·  %.2f m reach  ·  %d ms cooldown" % [weapon.damage, weapon.reach, weapon.cooldown]
+	return browse + offer + "\n" + stats
 
 
 func inventory_text(id: int) -> String:

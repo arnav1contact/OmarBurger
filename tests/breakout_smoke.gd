@@ -426,9 +426,14 @@ func _gear_up(room) -> bool:
 		return false
 	_replay_snapshot()
 	var briefing := viewer.briefing(HOST, players[HOST].position, choice)
+	var flame_choice := Weapons.STOCK.find(Weapons.Kind.FLAMETHROWER)
+	var flame_briefing := viewer.briefing(HOST, players[HOST].position, flame_choice)
 	if not _expect("Till $%d" % price in briefing and "E equip Spiked Bat ($%d)" % price in briefing
-			and "Equipped: Spatula" in briefing,
-			"gear-up showed the current weapon alongside the shared balance and rack price"):
+			and "Equipped: Spatula" in briefing and "3 damage" in briefing
+			and "2.35 m reach" in briefing and "820 ms cooldown" in briefing
+			and "1 damage" in flame_briefing and "4.20 m reach" in flame_briefing
+			and "285 ms cooldown" in flame_briefing and "3 damage" not in flame_briefing,
+			"the rack compared the bat and flamethrower while showing the equipped spatula and shared till"):
 		return false
 	var rack_point: Vector3 = players[HOST].position
 	room.mode = room.Mode.HOST
@@ -458,7 +463,9 @@ func _gear_up(room) -> bool:
 	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
 	if not _expect("Spiked Bat already equipped" in host_rack and "E equip" not in host_rack
 			and "$%d short" % price in guest_rack and "E equip" not in guest_rack
+			and "3 damage" in host_rack and "3 damage" in guest_rack
 			and "Equipped: Spiked Bat" in viewer.briefing(HOST, window_point)
+			and "cooldown" not in viewer.briefing(HOST, window_point)
 			and "Equipped: Spatula" in viewer.briefing(GUEST, window_point),
 			"both cooks could check their loadout after leaving the rack and got the correct rack action"):
 		return false

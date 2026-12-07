@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show how the tools fight before buying
+
+- **Changed:** Browsing the Weapon Rack shows the selected tool's damage, reach, and cooldown alongside its price, so cooks can compare how the tools play before spending the shared till.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the breakout check compared the bat and flamethrower in the serialized guest view and retained the equipped and short-on-cash notices. Rehearsal and Mutation Lab used one offline cook each.
+- **Next:** On two machines, compare a bat and a longer-range tool at the rack, then see whether one cook can cover the other during a breakout bite.
+
 ### 2026-12-07 — Keep Pass Tray handoffs on the selected slot
 
 - **Changed:** If a cook switches between identical burgers before the host handles a Pass Tray handoff, the burgers stay put and only that cook gets a retry prompt.
