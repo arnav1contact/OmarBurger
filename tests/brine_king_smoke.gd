@@ -54,7 +54,9 @@ func _run() -> void:
 	if passed:
 		passed = _keep_topping_on_selected_burger(room, client_view)
 	if passed:
-		passed = _keep_heart_on_selected_burger(room, client_view)
+		passed = _keep_heart_on_selected_burger(room, client_view, true)
+	if passed:
+		passed = _keep_heart_on_selected_burger(room, client_view, false)
 	if passed:
 		print("PASS: two offline cooks crafted, swapped, and served burgers and checked recovery after departure and knockout.")
 	quit(0 if passed else 1)
@@ -209,7 +211,7 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
 	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	_press_room_key(room, KEY_E)
-	room._queue_action(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, heart_choice, kitchen.held_item(GUEST))
+	room._queue_action(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, heart_choice, kitchen.held_item(GUEST), 0)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
@@ -282,7 +284,7 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			"the two pickup attempts stocked one heart and cleared both location cues"):
 		return false
 	players[GUEST].position = _station_point(Shift.Station.PANTRY)
-	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST))
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST), 0)
 	if not _expect(kitchen.pantry[HEART] == 1 and not kitchen.toppings.has(GUEST),
 			"the gear-up pantry saved the heart for a Classic already carrying Dill Pickles"):
 		return false
@@ -291,8 +293,8 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	if not _expect("E  Finish Brine King" in client_view.briefing(GUEST, players[GUEST].position, 0, heart_choice),
 			"the guest HUD offered to finish the pickled Classic during gear-up"):
 		return false
-	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice, kitchen.held_item(GUEST))
-	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST))
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice, kitchen.held_item(GUEST), 0)
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST), 0)
 	if not _expect(kitchen.toppings[GUEST] == Shift.BRINE_KING_RECIPE and kitchen.pantry[HEART] == 0
 			and kitchen.pantry[Ingredients.Kind.BASEMENT_EGG] == 1 and kitchen.cash == kitchen.target_cash
 			and kitchen.phase == Shift.Phase.WON and kitchen.enemy == null,
@@ -818,16 +820,16 @@ func _keep_topping_on_selected_burger(room, client_view: Shift) -> bool:
 			"a fresh Pickles press summoned Pickleback using the current burger and charged once")
 
 
-func _keep_heart_on_selected_burger(room, client_view: Shift) -> bool:
+func _keep_heart_on_selected_burger(room, client_view: Shift, matching_toppings: bool) -> bool:
 	kitchen.reset()
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, players, room._respawn)
 	kitchen.pantry[HEART] = 1
 	var pickled := Vector2i(Shift.Item.CLASSIC_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES))
-	var topped := Vector2i(pickled.x, pickled.y | Ingredients.flag(Ingredients.Kind.LETTUCE))
+	var next_burger := pickled if matching_toppings else Vector2i(pickled.x, pickled.y | Ingredients.flag(Ingredients.Kind.LETTUCE))
 	kitchen._set_held(HOST, pickled)
-	kitchen.pockets[HOST][1] = topped
+	kitchen.pockets[HOST][1] = next_burger
 	var pantry_point := _station_point(Shift.Station.PANTRY)
 	var heart_choice := Ingredients.FINDS.find(HEART)
 	players[HOST].position = pantry_point
@@ -839,10 +841,11 @@ func _keep_heart_on_selected_burger(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var retry_hint := "Selected burger changed. Check your hands and press E again."
 	if not _expect(client_view.phase == Shift.Phase.WON and client_view.pantry[HEART] == 1
-			and client_view.held_item(HOST) == topped and kitchen.pockets[HOST][0] == pickled
+			and kitchen.active_slots[HOST] == 1
+			and client_view.held_item(HOST) == next_burger and kitchen.pockets[HOST][0] == pickled
 			and retry_hint in client_view.briefing(HOST, pantry_point, 0, heart_choice)
 			and retry_hint not in client_view.briefing(GUEST, pantry_point, 0, heart_choice),
-			"a queued slot switch kept both burgers and the shared heart in gear-up"):
+			"a queued slot switch kept both burgers and the shared heart in gear-up (matching toppings: %s)" % matching_toppings):
 		return false
 	room.request_action(Shift.Action.USE, Vector3.ZERO, heart_choice)
 	room.network_tick = 0
@@ -850,7 +853,7 @@ func _keep_heart_on_selected_burger(room, client_view: Shift) -> bool:
 	room.mode = room.Mode.MENU
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	return _expect(client_view.pantry[HEART] == 0
-			and client_view.held_item(HOST) == Vector2i(topped.x, topped.y | Ingredients.flag(HEART))
+			and client_view.held_item(HOST) == Vector2i(next_burger.x, next_burger.y | Ingredients.flag(HEART))
 			and kitchen.pockets[HOST][0] == pickled
 			and retry_hint not in client_view.briefing(HOST, pantry_point, 0, heart_choice),
 			"a fresh pantry press finished the selected Brine King and cleared the retry prompt")

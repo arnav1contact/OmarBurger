@@ -219,7 +219,7 @@ func _physics_process(delta: float) -> void:
 					var direction: Vector3 = request[1]
 					players[id].slide_on_host(Vector2(direction.x, direction.z))
 				else:
-					shift.act(id, request[0], request[1], players, request[2], request[3])
+					shift.act(id, request[0], request[1], players, request[2], request[3], request[4])
 					if request[0] == Shift.Action.NEXT_SLOT:
 						_send_inventory(id)
 					elif request[0] == Shift.Action.START:
@@ -310,6 +310,7 @@ func _send_intent(intent: Vector2) -> void:
 
 func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 	var expected_item := Vector2i.ZERO
+	var expected_slot := -1
 	if action == Shift.Action.USE:
 		var id := multiplayer.get_unique_id()
 		var cook: Player = players.get(id)
@@ -329,6 +330,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 				Shift.Station.PANTRY:
 					action = Shift.Action.USE_PANTRY
 					expected_item = shift.held_item(id)
+					expected_slot = shift.active_slots.get(id, 0)
 				Shift.Station.RACK:
 					action = Shift.Action.USE_RACK
 				Shift.Station.PICKLES, Shift.Station.LETTUCE:
@@ -349,23 +351,23 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 					elif shift.phase == Shift.Phase.BREAKOUT_LOST and id == 1:
 						action = Shift.Action.RETRY_BREAKOUT
 	if mode == Mode.HOST:
-		_queue_action(1, action, aim, choice, expected_item)
+		_queue_action(1, action, aim, choice, expected_item, expected_slot)
 	elif mode == Mode.CLIENT:
-		_send_action.rpc_id(1, action, aim, choice, expected_item)
+		_send_action.rpc_id(1, action, aim, choice, expected_item, expected_slot)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i) -> void:
+func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i, expected_slot: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_RECIPE_TOPPING
 			and action not in [Shift.Action.START, Shift.Action.RETRY_BREAKOUT]):
-		_queue_action(id, action, aim, choice, expected_item)
+		_queue_action(id, action, aim, choice, expected_item, expected_slot)
 
 
-func _queue_action(id: int, action: int, aim: Vector3, choice: int, expected_item := Vector2i.ZERO) -> void:
+func _queue_action(id: int, action: int, aim: Vector3, choice: int, expected_item := Vector2i.ZERO, expected_slot := -1) -> void:
 	var queue: Array = pending_actions.get(id, [])
 	if queue.size() < 4:
-		queue.append([action, aim, choice, expected_item])
+		queue.append([action, aim, choice, expected_item, expected_slot])
 		pending_actions[id] = queue
 
 

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep the Brine Heart when cooks switch between identical burgers
+
+- **Changed:** The Loot Pantry checks the slot the cook was holding when they pressed E. Switching slots before the host handles the press keeps the shared ingredient in stock, even when both burgers have the same toppings. Only the cook who pressed E gets the retry prompt.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd`. With two simulated cooks in one offline process, the recipe check queued Tab and E together during gear-up with two identical pickled Classics. It confirmed both burgers and the stocked heart were preserved, then finished the newly selected Brine King with a fresh press. Before the fix, the same regression spent the heart. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, have the guest switch between two pickled Classics at the Loot Pantry. Check the stock and both slots, then use a fresh press and carry the finished meal into the breakout.
+
 ### 2026-12-06 — Keep the Brine Heart for the selected burger
 
 - **Changed:** Loot Pantry presses carry the burger in hand, including its toppings. If the cook changes their selection before the host handles the press, the ingredient stays in the pantry and that cook gets a retry prompt.

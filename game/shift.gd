@@ -309,7 +309,7 @@ func can_repeat_exit_drill() -> bool:
 	return rehearsal and exit_drill and phase in [Phase.ESCAPED, Phase.BREAKOUT_LOST]
 
 
-func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, expected_item := Vector2i.ZERO) -> void:
+func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, expected_item := Vector2i.ZERO, expected_slot := -1) -> void:
 	if not players.has(id):
 		return
 	if action == Action.START and id == 1 and (sandbox or phase not in [Phase.OPEN, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]):
@@ -350,7 +350,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.USE_PANTRY:
 		if phase not in [Phase.OPEN, Phase.WON] or nearby_station(player.position) != Station.PANTRY:
 			return
-		if expected_item != held_item(id):
+		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PANTRY)
 			return
 	if action == Action.USE_RACK and nearby_station(player.position) != Station.RACK:
