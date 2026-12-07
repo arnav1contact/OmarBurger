@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep late drops from taking over a topping press
+
+- **Changed:** Pickles, Lettuce, and Loot Pantry recipe presses stay with the selected topping if a Brine Heart or scavenged ingredient drops nearby after the cook presses E.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. Two simulated cooks in one offline process checked competing pantry requests, a Pickleback summon, and a gear-up recipe finish with late drops. The pantry regression picked up the egg instead of crafting before the fix. Mutation Lab used one offline cook.
+- **Next:** On two machines, have one cook finish a burger at the Loot Pantry as a find drops nearby. Check that the selected topping is applied and the other cook can collect the find separately.
+
 ### 2026-12-07 — Keep food drops from interrupting Pass Tray swaps
 
 - **Changed:** A queued Pass Tray handoff still resolves at the tray if a Brine Heart or scavenged ingredient drops nearby. Picking up the drop takes a separate press.

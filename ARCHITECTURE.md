@@ -8,7 +8,7 @@ Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main
 
 An Order Window press that shows the Brine Heart warning carries that choice to the host. If an ordinary serve request would now clear the shift and remove a live Pickleback eligible to drop the heart, the host keeps the burger in hand and asks the cook to check the updated offer.
 
-During cooking, a press aimed at a scavenged find carries the ingredient kind. The host checks the drop and pickup range. If the find is gone, the press ends without using the nearby station.
+During cooking, a press aimed at a scavenged find carries the ingredient kind. The host checks the drop and pickup range. If the find is gone, the press ends without using the nearby station. Explicit recipe topping and Loot Pantry presses resolve at their station if a drop appears after the press.
 
 Clients send movement intent and reliable action requests. The host checks station range and held items, owns grill slots and cash, and runs mutations, damage, and shift outcomes. An Order Window serve request requires an open cooking shift and a cook still in range. The request carries the selected slot, item ID, and topping mask plus the displayed payout. If the selection or offer changes, the host leaves the inventory intact and prompts the requesting cook. The sale that reaches the cash target closes cooking before the host processes the next request. Starting the breakout during gear-up takes a fresh press and checks the same selection as serving. The host broadcasts player positions and the small shift state at 20 Hz. Clients interpolate positions. The host removes player state on disconnect. Each shift starts with fresh hands, health, and finances.
 

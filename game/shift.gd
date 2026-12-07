@@ -351,7 +351,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", choice)
 			return
-		action = Action.USE
+		_interact(id, choice, 0)
+		return
 	if action in [Action.USE_TRAY, Action.SHARE_BREAKOUT_MEAL] and nearby_station(player.position) != Station.HANDOFF:
 		return
 	if action == Action.USE_TRAY:
@@ -370,25 +371,25 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PANTRY)
 			return
+		if (phase == Phase.OPEN or (choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART)
+				and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART))):
+			_interact(id, Station.PANTRY, choice)
+		return
+	if action == Action.FINISH_WITH_PICKLES:
+		if (phase == Phase.WON and nearby_station(player.position) == Station.PICKLES
+				and _needs_brine_topping(id, Ingredients.Kind.PICKLES)):
+			if expected_slot == active_slots[id] and expected_item == held_item(id):
+				_interact(id, Station.PICKLES, 0)
+			else:
+				_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
+		return
 	if action == Action.USE_RACK and nearby_station(player.position) != Station.RACK:
 		return
-	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
-		return
-	if (action in [Action.USE, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES, Action.USE_RACK]
-			and _take_brine_heart(player.position)):
+	if action in [Action.USE, Action.USE_RACK] and _take_brine_heart(player.position):
 		return
 	if phase == Phase.WON:
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
-		elif action == Action.USE_PANTRY:
-			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
-				_interact(id, Station.PANTRY, choice)
-		elif action == Action.FINISH_WITH_PICKLES:
-			if _needs_brine_topping(id, Ingredients.Kind.PICKLES):
-				if expected_slot == active_slots[id] and expected_item == held_item(id):
-					_interact(id, Station.PICKLES, 0)
-				else:
-					_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
 		elif action in [Action.USE, Action.USE_RACK]:
 			match nearby_station(player.position):
 				Station.RACK:
@@ -412,12 +413,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase != Phase.OPEN:
 		return
 	match action:
-		Action.USE, Action.USE_PANTRY, Action.USE_RACK:
-			if _take_scavenged_find(player.position):
-				return
-			if action == Action.USE_PANTRY:
-				_interact(id, Station.PANTRY, choice)
-			else:
+		Action.USE, Action.USE_RACK:
+			if not _take_scavenged_find(player.position):
 				_interact(id, nearby_station(player.position), choice)
 		Action.DISCARD:
 			if hands[id] != Item.EMPTY:

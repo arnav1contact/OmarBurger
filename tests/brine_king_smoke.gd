@@ -237,6 +237,7 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	_press_room_key(room, KEY_E)
 	room._queue_action(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, heart_choice, kitchen.held_item(GUEST), 0)
+	kitchen.scavenging.drop_loot(egg, players[GUEST].position)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
@@ -245,10 +246,11 @@ func _browse_stocked_pantry(room, client_view: Shift) -> bool:
 	if not _expect(client_view.toppings[HOST] == Shift.BRINE_KING_RECIPE
 			and client_view.toppings[GUEST] == Ingredients.flag(Ingredients.Kind.PICKLES)
 			and client_view.pantry[HEART] == 0 and client_view.pantry[egg] == 1
+			and client_view.scavenging.drop_kind == egg
 			and room.pantry_choice == heart_choice and "Legendary Brine King crafted" in client_view.message
 			and out_of_stock in client_view.briefing(GUEST, pantry_point, 0, heart_choice)
 			and out_of_stock not in client_view.briefing(HOST, pantry_point, 0, heart_choice),
-			"the last heart made one burger and only the other cook got the out-of-stock notice"):
+			"the last heart made one burger and the late egg stayed on the floor"):
 		return false
 	_use(HOST, Shift.Station.STOCK)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
@@ -381,6 +383,7 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 		return false
 	_press_room_key(room, KEY_E)
 	_press_room_key(room, KEY_E)
+	kitchen.mutation_loot.drop_loot(HEART, pickles_point)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room._set_menu(true)
@@ -388,7 +391,8 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.cash == kitchen.target_cash - pickle_cost
 			and kitchen.pockets[HOST][0] == heart_classic and retry_hint not in client_view.briefing(HOST, pickles_point)
-			and kitchen.enemy == null, "gear-up charged once for the pickles and completed the second burger"):
+			and client_view.mutation_loot.drop_kind == HEART and client_view.pantry[HEART] == 0
+			and kitchen.enemy == null, "gear-up finished the burger once and left the late heart on the floor"):
 		return false
 	kitchen.health[HOST] = 1
 	_use(HOST, Shift.Station.WINDOW)
@@ -940,15 +944,18 @@ func _keep_topping_on_selected_burger(room, client_view: Shift, first_mask: int)
 			"a queued slot change kept both burgers and prompted only the cook to try again (matching toppings: %s)" % (first_burger == lettuce)):
 		return false
 	room.request_action(Shift.Action.USE)
+	var late_find := Ingredients.Kind.BASEMENT_EGG
+	kitchen.scavenging.drop_loot(late_find, pickles_point)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	return _expect(client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.PICKLEBACK
 			and client_view.held_item(HOST) == Vector2i.ZERO and kitchen.pockets[HOST][0] == first_burger
+			and client_view.scavenging.drop_kind == late_find and client_view.pantry[late_find] == 0
 			and client_view.cash == cash_before - Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 			and retry_hint not in client_view.briefing(HOST, pickles_point),
-			"a fresh Pickles press summoned Pickleback using the current burger and charged once")
+			"a fresh Pickles press summoned Pickleback once and left the late ingredient on the floor")
 
 
 func _keep_heart_on_selected_burger(room, client_view: Shift, matching_toppings: bool) -> bool:
