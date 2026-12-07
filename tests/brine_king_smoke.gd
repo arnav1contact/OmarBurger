@@ -702,15 +702,22 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	kitchen.tick(Shift.BURN_TIME, players, room._respawn)
 	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_RAW, 0))
 	_use(GUEST, Shift.Station.GRILL)
-	kitchen.tick(Shift.COOK_TIME, players, room._respawn)
 	var grill_point := _station_point(Shift.Station.GRILL)
-	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect("E  Collect ready patty" in kitchen.briefing(HOST, grill_point)
-			and "E  Collect ready patty" in client_view.briefing(GUEST, grill_point),
-			"both cooks saw the collect prompt when the grill held one ready patty and one burnt patty"):
-		return false
 	room.mode = room.Mode.HOST
 	room._set_menu(false)
+	_press_room_key(room, KEY_E)
+	kitchen.tick(Shift.COOK_TIME, players, room._respawn)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Grill changed. Check it and press E again."
+	var host_hint := client_view.briefing(HOST, grill_point)
+	var guest_hint := client_view.briefing(GUEST, grill_point)
+	if not _expect(client_view.held_item(HOST) == Vector2i.ZERO and client_view.grill.size() == 2
+			and "E  Collect ready patty" in host_hint and "E  Collect ready patty" in guest_hint
+			and retry in host_hint and retry not in guest_hint,
+			"the queued scrape left both patties in place when the next patty became ready"):
+		return false
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
@@ -718,10 +725,11 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	if not _expect(client_view.held_item(HOST) == Vector2i(Shift.Item.MYSTERY_COOKED, 0)
 			and client_view.grill.size() == 1 and client_view.grill[0].item == Shift.Item.CLASSIC_RAW
 			and client_view.grill[0].time >= Shift.BURN_TIME
+			and retry not in client_view.briefing(HOST, grill_point)
 			and "E  Scrape burnt patty" in client_view.briefing(GUEST, grill_point),
 			"the first collect press took the ready Mystery Meat and left the burnt beef"):
 		return false
-	room._queue_action(GUEST, Shift.Action.USE_GRILL, Vector3.ZERO, 0, Vector2i.ZERO, 0)
+	room._queue_action(GUEST, Shift.Action.USE_GRILL, Vector3.ZERO, client_view.grill_offer(), Vector2i.ZERO, 0)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))

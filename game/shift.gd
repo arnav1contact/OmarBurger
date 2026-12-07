@@ -46,6 +46,7 @@ enum Action {
 	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND, USE_GRILL,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
+enum GrillOffer { NOTHING, COLLECT, SCRAPE }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
 const NAMES := ["empty hands", "Raw Ground Beef", "Raw Omar's Mystery Meat", "Grilled Ground Beef", "Grilled Omar's Mystery Meat", "Classic Burger", "Mystery Burger"]
@@ -350,6 +351,9 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			return
 		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			_note_cook_action(id, "Selected item changed. Check your hands and press E again.", Station.GRILL)
+			return
+		if expected_item.x == Item.EMPTY and choice != grill_offer():
+			_note_cook_action(id, "Grill changed. Check it and press E again.", Station.GRILL)
 			return
 		if cook_feedback.get(id, {}).get("station") == Station.GRILL:
 			cook_feedback.erase(id)
@@ -790,15 +794,24 @@ func _grill_pickup_index() -> int:
 	return burnt_index
 
 
+func grill_offer() -> int:
+	var index := _grill_pickup_index()
+	if index < 0:
+		return GrillOffer.NOTHING
+	return GrillOffer.SCRAPE if grill[index].time >= BURN_TIME else GrillOffer.COLLECT
+
+
 func _grill_prompt(held: int) -> String:
 	if held in [Item.CLASSIC_RAW, Item.MYSTERY_RAW]:
 		return "E  Place patty on the grill" if grill.size() < 2 else "Grill is full."
 	if held != Item.EMPTY:
 		return "Select an empty slot to collect a patty."
-	var index := _grill_pickup_index()
-	if index < 0:
-		return "Grill is empty." if grill.is_empty() else "Wait for a patty to finish."
-	return "E  Scrape burnt patty" if grill[index].time >= BURN_TIME else "E  Collect ready patty"
+	match grill_offer():
+		GrillOffer.COLLECT:
+			return "E  Collect ready patty"
+		GrillOffer.SCRAPE:
+			return "E  Scrape burnt patty"
+	return "Grill is empty." if grill.is_empty() else "Wait for a patty to finish."
 
 
 func _assemble_mystery(id: int) -> void:
