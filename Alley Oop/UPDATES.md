@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Put the final five seconds on the exit sign
+
+- **Changed:** During the last five seconds of a Stockroom rally, the sign above the ring shows the time left beneath the crew count.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. The eight-cook fixture in one offline process checked that the warning stayed off above five seconds and that the host and serialized guest views agreed when it appeared. It then checked the final second and the timeout. The regular breakout used two offline cooks, and rehearsal used one.
+- **Next:** On two machines, hold one cook at the Stockroom doorway until the warning comes on, compare the sign on both screens, then enter the ring together.
+
 ### 2026-12-07 — Show the crew count over the exit ring
 
 - **Changed:** When the Stockroom rally opens, the sign above the exit ring shows how many required cooks are inside. It updates as cooks step out or disconnect.

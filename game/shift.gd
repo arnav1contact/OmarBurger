@@ -27,6 +27,7 @@ const MUTANT_CHASE_MAX_Z := 10.29
 const BREAKOUT_PURSUIT_MARGIN := 0.35
 const BREAKOUT_TIME := 60.0
 const BREAKOUT_MIN_RALLY_TIME := 12.0
+const RALLY_WARNING_TIME := 5.0
 const BREAKOUT_COUNTDOWN := 3.0
 const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
@@ -1276,6 +1277,8 @@ func update_visuals(delta: float, remote: bool) -> void:
 		var status := "RALLY HERE" if rally_open else "LOCKED"
 		if rally_open and not exit_crew.is_empty():
 			status = "%d / %d IN RING" % [exit_ready.size(), exit_crew.size()]
+			if exit_sign.visible and remaining <= RALLY_WARNING_TIME:
+				status += "\n%ds LEFT" % ceili(remaining)
 		exit_sign.text = "STOCKROOM EXIT\n" + status
 		exit_sign.modulate = Color("b6ef54") if rally_open else Color("ff9d7c")
 		exit_marker.visible = exit_sign.visible and rally_open

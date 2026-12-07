@@ -1117,6 +1117,21 @@ func _large_rally(room) -> bool:
 			and "1 / 7 crew" in viewer.briefing(HOST, players[HOST].position)
 			and "1 / 7 IN RING" in viewer.exit_sign.text, "departure reduced the required headcount on the HUD and exit sign"):
 		return false
+	kitchen.tick(24.9, players, _respawn)
+	_replay_snapshot()
+	if not _expect("LEFT" not in viewer.exit_sign.text, "the exit sign kept its normal count above five seconds"):
+		return false
+	kitchen.tick(0.2, players, _respawn)
+	_replay_snapshot()
+	kitchen.update_visuals(0.0, false)
+	if not _expect("1 / 7 IN RING" in viewer.exit_sign.text and "5s LEFT" in viewer.exit_sign.text
+			and viewer.exit_sign.text == kitchen.exit_sign.text,
+			"both views showed the five-second warning alongside the crew count"):
+		return false
+	kitchen.tick(4.0, players, _respawn)
+	_replay_snapshot()
+	if not _expect("1s LEFT" in viewer.exit_sign.text, "the warning followed the clock down to the final second"):
+		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()
 	return _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Time ran out during the rally" in viewer.message
