@@ -254,37 +254,48 @@ func remove_player(id: int) -> void:
 		exit_crew.remove_at(rally_index)
 
 
-func refund_departing_weapon(id: int) -> void:
+func recover_departing_supplies(id: int) -> void:
+	var refund_note := _refund_departing_weapon(id)
+	var meal_note := _recover_departing_burgers(id)
+	var notes := PackedStringArray()
+	for note in [refund_note, meal_note]:
+		if not note.is_empty():
+			notes.append(note)
+	if not notes.is_empty():
+		message = " ".join(notes)
+
+
+func _refund_departing_weapon(id: int) -> String:
 	if phase != Phase.WON or sandbox:
-		return
+		return ""
 	var weapon: Dictionary = Weapons.CATALOG[weapon_for(id)]
 	if weapon.price > 0:
 		cash += weapon.price
-		message = "A departing cook's %s returned $%d to the till." % [weapon.name, weapon.price]
+		return "A departing cook's %s returned $%d to the till." % [weapon.name, weapon.price]
+	return ""
 
 
-func recover_departing_burgers(id: int) -> void:
+func _recover_departing_burgers(id: int) -> String:
 	var rescue_meal := phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and _breakout_meal_slot_open()
 	if not hands.has(id) or (phase not in [Phase.OPEN, Phase.WON] and not rescue_meal):
-		return
+		return ""
 	var items: Array = pockets[id].duplicate()
 	items.push_front(Vector2i(hands[id], toppings.get(id, 0)))
 	var queued := recovered_burgers.size()
+	var tray_note := "A departing cook's Brine King is ready on the Pass Tray."
 	for item: Vector2i in items:
 		if not _is_brine_king(item.x, item.y):
 			continue
 		if rescue_meal:
 			_set_tray(item)
 			breakout_start_tray = item
-			message = "A departing cook's Brine King is ready on the Pass Tray."
-			return
+			return tray_note
 		recovered_burgers.append(item)
 	if recovered_burgers.size() == queued:
-		return
+		return ""
 	if _refill_recovered_tray():
-		message = "A departing cook's Brine King is ready on the Pass Tray."
-	else:
-		message = "A departing cook's Brine King is saved. Clear the Pass Tray to collect it."
+		return tray_note
+	return "A departing cook's Brine King is saved. Clear the Pass Tray to collect it."
 
 
 func _start(players: Dictionary) -> void:

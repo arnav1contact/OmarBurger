@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Announce both recoveries when a cook leaves
+
+- **Changed:** Gear-up reports the tool refund and the saved Brine King together when a departing cook leaves both behind.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, the breakout test checked both notices after snapshot replay and started the countdown with the recovered meal and the bat bought with the refund. The rehearsal used one offline cook.
+- **Next:** On two machines, have the guest leave gear-up while holding a Brine King and carrying the last tool the till could afford. Check both notices on the host's screen, then take the meal and the replacement tool into the breakout.
+
 ### 2026-12-07 — Return a departing cook's gear budget
 
 - **Changed:** During gear-up, a departing cook's equipped tool returns its price to the shared till. The remaining crew can spend that money at the rack before starting the breakout.
