@@ -776,6 +776,7 @@ func _win_shift() -> void:
 func _interrupt_teammates_bite() -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
+	_use(GUEST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.FLAMETHROWER))
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	_begin_bite(HOST)
@@ -783,12 +784,19 @@ func _interrupt_teammates_bite() -> bool:
 	var time_before_rescue := kitchen.remaining
 	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
+	var rescue_point := kitchen.enemy.position + Vector3(0, 0.02, 3.0)
+	var beyond_reach := kitchen.enemy.position + Vector3(0, 0.02, 4.3)
+	var step_closer := "Move closer to reach it."
 	if not _expect(viewer.bite_target == HOST and viewer.enemy_health == initial_health - 1
 			and viewer.remaining == time_before_rescue
-			and "interrupt its bite and earn +2s" in viewer.briefing(GUEST, players[GUEST].position),
-			"the targeted cook's hit left the windup active and the serialized teammate view offered the bonus"):
+			and viewer.weapon_for(GUEST) == Weapons.Kind.FLAMETHROWER
+			and "interrupt its bite and earn +2s" in viewer.briefing(GUEST, rescue_point)
+			and step_closer not in viewer.briefing(GUEST, rescue_point)
+			and step_closer in viewer.briefing(GUEST, beyond_reach)
+			and step_closer not in viewer.briefing(HOST, players[HOST].position),
+			"only the out-of-range rescuer was told to move closer while the targeted cook still had to dodge"):
 		return false
-	players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+	players[GUEST].position = rescue_point
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
 	var saved := "A teammate stopped the bite aimed at you."
@@ -802,7 +810,7 @@ func _interrupt_teammates_bite() -> bool:
 			and saved_teammate in guest_hint and saved_teammate not in host_hint
 			and "+2s for the crew" in host_hint and "+2s for the crew" in guest_hint
 			and is_equal_approx(viewer.remaining, time_before_rescue + 2.0),
-			"the first rescue against a mutant gave both cooks their confirmation and added two seconds"):
+			"the flamethrower rescued a teammate from three metres and added two seconds"):
 		return false
 	var interrupted_at := kitchen.enemy.position
 	players[HOST].position = interrupted_at + Vector3(0, 0.02, 1.65)

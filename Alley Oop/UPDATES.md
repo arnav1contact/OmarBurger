@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show when a rescue swing is out of reach
+
+- **Changed:** During a breakout bite windup, a teammate outside their equipped tool's reach sees a prompt to move closer. The cook targeted by the bite still sees the dodge cue.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/hit_marker_smoke.gd` passed. With two simulated cooks in one offline process, the guest view showed the range prompt beyond the flamethrower's reach. A hit from three metres interrupted the bite and added two seconds to the crew clock. Rehearsal used one offline cook.
+- **Next:** On two machines, have one cook bait a bite while the other approaches from outside reach. Compare when the move-closer cue clears with the Spiked Bat and Flamethrower.
+
 ### 2026-12-07 — Show how the tools fight before buying
 
 - **Changed:** Browsing the Weapon Rack shows the selected tool's damage, reach, and cooldown alongside its price, so cooks can compare how the tools play before spending the shared till.

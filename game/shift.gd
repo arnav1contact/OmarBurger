@@ -1387,7 +1387,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			meal += _brine_king_tray_extras()
 		elif tray_item == Vector2i.ZERO and _is_brine_king(breakout_start_tray.x, breakout_start_tray.y):
 			meal = "\nBrine King already shared this attempt."
-		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
+		var weapon: Dictionary = Weapons.CATALOG[weapon_for(id)]
 		var feedback := message
 		if bite_target != 0 and bite_windup > 0.0:
 			if bite_target == id:
@@ -1399,12 +1399,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 				feedback += "."
 				if not bite_cook_name.is_empty():
 					feedback = "Cover %s! %s" % [bite_cook_name, feedback]
+				if point.distance_to(enemy.position) > weapon.reach:
+					feedback += "\nMove closer to reach it."
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:
 			return "EXIT DRILL  ·  %ds\n%s%s\n%s" % [ceili(remaining), goal, route, feedback]
 		feedback += _cook_feedback_for(id, station)
-		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon, route, meal, feedback]
+		return "BREAKOUT  ·  %ds  ·  Health %d/%d\n%s  ·  LMB %s%s%s\n%s" % [ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, goal, weapon.name, route, meal, feedback]
 	if phase == Phase.WON:
 		var start_hint := "Host: E at the Order Window to start the breakout" if id == 1 else "The host can start the breakout at the Order Window."
 		var has_breakout_meal := _is_brine_king(tray_item.x, tray_item.y)
