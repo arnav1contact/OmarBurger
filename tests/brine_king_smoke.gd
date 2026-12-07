@@ -292,8 +292,12 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 		return false
 	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect("E  Finish Brine King" in client_view.briefing(GUEST, players[GUEST].position, 0, heart_choice),
-			"the guest HUD offered to finish the pickled Classic during gear-up"):
+	var window_point := _station_point(Shift.Station.WINDOW)
+	var heart_route := "Brine Heart at the Loot Pantry in Cold Storage"
+	if not _expect("E  Finish Brine King [1 stocked]" in client_view.briefing(GUEST, players[GUEST].position, 0, heart_choice)
+			and heart_route in client_view.briefing(GUEST, window_point)
+			and heart_route not in client_view.briefing(HOST, window_point),
+			"the guest with a pickled Classic saw where to use the stocked heart"):
 		return false
 	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice, kitchen.held_item(GUEST), 0)
 	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST), 0)
@@ -302,10 +306,18 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			and kitchen.phase == Shift.Phase.WON and kitchen.enemy == null,
 			"gear-up spent exactly one heart to finish the meal without using the other find"):
 		return false
+	kitchen._set_held(HOST, Vector2i(Shift.Item.CLASSIC_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES)))
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var empty_pantry := client_view.briefing(HOST, players[GUEST].position, 0, heart_choice)
+	if not _expect("No Brine Heart in stock." in empty_pantry and "E  Finish Brine King" not in empty_pantry
+			and heart_route not in client_view.briefing(HOST, window_point)
+			and heart_route not in client_view.briefing(GUEST, window_point),
+			"an empty pantry stopped advertising a topping and a finished meal stopped giving ingredient directions"):
+		return false
 	room._set_menu(false)
 	var pickles_point := _station_point(Shift.Station.PICKLES)
 	players[HOST].position = pickles_point
-	kitchen.hands[HOST] = Shift.Item.CLASSIC_BURGER
+	kitchen._set_held(HOST, Vector2i(Shift.Item.CLASSIC_BURGER, 0))
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
@@ -314,8 +326,13 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 		return false
 	kitchen.toppings[HOST] = Shift.BRINE_HEART
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect("E  Finish Brine King" in client_view.briefing(HOST, pickles_point),
-			"the gear-up HUD offered to finish the Brine Heart Classic at Dill Pickles"):
+	var pickle_route := "Dill Pickles at the kitchen topping bench"
+	var rack_hint := client_view.briefing(HOST, _station_point(Shift.Station.RACK))
+	if not _expect("E  Finish Brine King with Dill Pickles" in client_view.briefing(HOST, pickles_point)
+			and pickle_route in client_view.briefing(HOST, window_point)
+			and pickle_route not in client_view.briefing(GUEST, window_point)
+			and "browse" in rack_hint and pickle_route not in rack_hint,
+			"the cook with a Brine Heart Classic saw where to get pickles and still saw the rack prompt in range"):
 		return false
 	_press_room_key(room, KEY_E)
 	players[HOST].position = _station_point(Shift.Station.WINDOW)

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Point cooks to the last Brine King ingredient
+
+- **Changed:** During gear-up, a cook holding a pickled Classic gets directions to the Loot Pantry when a Brine Heart is in stock. Holding a Brine Heart Classic points them to Dill Pickles at the kitchen topping bench. An empty pantry says it is out of hearts.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. With two simulated cooks in one offline process, the recipe check compared both cooks' HUDs from a serialized snapshot, checked the empty pantry and nearby rack prompts, then finished and shared the meal.
+- **Next:** On two machines, have each cook hold a Classic missing a different ingredient and follow the gear-up directions. Save one finished Brine King and share it after a breakout bite.
+
 ### 2026-12-07 — Keep Pickleback summons on the selected burger
 
 - **Changed:** During cooking, the Pickles and Lettuce stations check the slot the cook had selected when they pressed E. If the cook switches between identical Classics before the host handles the press, the topping is held back and only that cook sees a retry prompt.

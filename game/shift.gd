@@ -1409,19 +1409,29 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		elif tray_holds_ordinary_item():
 			tray_hint = _breakout_tray_swap_hint()
 		var prep_station := nearby_station(point)
+		var needs_heart := _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART)
+		var needs_pickles := _needs_brine_topping(id, Ingredients.Kind.PICKLES)
+		var heart_stock: int = pantry[Ingredients.Kind.BRINE_HEART]
 		var prep_hint := "Gear up at the Weapon Rack in the Break Room"
 		if mutation_loot.can_take(point):
 			prep_hint = mutation_loot.hint(point)
 		elif prep_station == Station.RACK:
 			prep_hint = _rack_prompt(id, rack_choice)
+		elif prep_station == Station.PANTRY and needs_heart:
+			if heart_stock == 0:
+				prep_hint = "No Brine Heart in stock."
+			elif pantry_choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART):
+				prep_hint = "E  Finish Brine King [%d stocked]" % heart_stock
+			else:
+				prep_hint = "← / → Select Brine Heart to finish your Brine King."
+		elif prep_station == Station.PICKLES and needs_pickles:
+			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+		elif needs_pickles:
+			prep_hint = "Finish your Brine King with Dill Pickles at the kitchen topping bench."
+		elif needs_heart and heart_stock > 0:
+			prep_hint = "Finish your Brine King with a Brine Heart at the Loot Pantry in Cold Storage."
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
-			if _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
-				prep_hint = "← / → Select Brine Heart to finish your Brine King."
-				if pantry_choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART):
-					prep_hint = "E  Finish Brine King [%d stocked]" % pantry[Ingredients.Kind.BRINE_HEART]
-		elif prep_station == Station.PICKLES and _needs_brine_topping(id, Ingredients.Kind.PICKLES):
-			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
 			start_hint += "\nBrine Heart still on the floor in %s." % _brine_heart_location()
 		if prep_station == Station.HANDOFF:
