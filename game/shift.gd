@@ -1203,10 +1203,16 @@ func snapshot() -> Dictionary:
 	for id in arms:
 		loadout.append(id)
 		loadout.append(arms[id])
+	var swing_recovery := {}
+	var now := Time.get_ticks_msec()
+	for id in swings:
+		var left := int(swings[id]) - now
+		if left > 0:
+			swing_recovery[id] = left
 	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
 		"breakout_left": breakout_left, "exit_ready": exit_ready, "exit_crew": exit_crew,
 		"breakout_start_tray": breakout_start_tray,
-		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec,
+		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec, "swing_recovery": swing_recovery,
 		"grill": grill, "toppings": toppings, "special": special_index,
 		"tray": tray_item, "tray_revision": tray_revision, "cook_feedback": cook_feedback,
 		"tray_recovery_count": recovered_burgers.size(),
@@ -1247,6 +1253,11 @@ func receive(state: Dictionary) -> void:
 	special_index = state.special
 	health = state.health
 	last_hit_msec = state.last_hits
+	var swing_recovery: Dictionary = state.get("swing_recovery", {})
+	var now := Time.get_ticks_msec()
+	swings.clear()
+	for id in swing_recovery:
+		swings[id] = now + int(swing_recovery[id])
 	grill.assign(state.grill)
 	if state.enemy == null:
 		_clear_enemy()
@@ -1403,6 +1414,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 					feedback += "\nMove closer to reach it."
 				elif not _clear_path(point, enemy.position):
 					feedback += "\nGet a clear path to the mutant."
+				elif Time.get_ticks_msec() < int(swings.get(id, 0)):
+					feedback += "\nYour tool is recovering."
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:

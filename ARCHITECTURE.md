@@ -34,7 +34,7 @@ During the breakout, the host locks a mutant's bite to one cook for a 0.6-second
 
 A missed breakout bite holds the mutant in place through its 0.28-second snap animation, giving cooks time to reposition before pursuit resumes. The host adds one damage to the first swing that lands on the mutant during that recovery and confirms it to the attacker. The snapshot carries the remaining unclaimed counter time. Clients show a COUNTER marker above the mutant and let it expire locally. A claimed hit clears the marker on the next snapshot.
 
-The host stamps each cook's most recent confirmed hit on a mutant or pest in the snapshot. The local reticle flashes only when that cook's stamp advances. Clients use the stamp to recognize a new hit and time the flash locally.
+The host stamps each cook's most recent confirmed hit on a mutant or pest in the snapshot. The local reticle flashes only when that cook's stamp advances. Clients use the stamp to recognize a new hit and time the flash locally. Snapshots also carry the remaining swing cooldown in milliseconds. Clients time the rescue recovery cue from receipt, and the host still decides when the next swing can land.
 
 Outside a bite windup, breakout mutants pursue the nearest cook they can see. In a chase, a visible target keeps the mutant's attention as long as they are within 0.35 metres of the nearest visible cook's distance. A cook within bite range takes priority. When every cook is out of sight, the mutant pursues the closest cook using the existing doorway waypoints. The host includes the visible pursuit target in snapshots outside bite windups and staggers so the pursued cook can see when they have drawn the mutant's attention.
 

@@ -40,7 +40,7 @@ func _run() -> void:
 	if passed:
 		passed = _retry_keeps_held_meal(room)
 	if passed:
-		passed = _interrupt_teammates_bite()
+		passed = await _interrupt_teammates_bite()
 	if passed:
 		passed = _counter_missed_bite()
 	if passed:
@@ -809,8 +809,19 @@ func _interrupt_teammates_bite() -> bool:
 	if not _expect(kitchen.bite_target == HOST and kitchen.enemy_health == initial_health - 1,
 			"the wall blocked the rescue and the bite windup stayed on the targeted cook"):
 		return false
-	kitchen.swings.erase(GUEST)
 	players[GUEST].position = rescue_point
+	_replay_snapshot()
+	var recovering := "Your tool is recovering."
+	if not _expect(recovering in viewer.briefing(GUEST, rescue_point)
+			and recovering not in viewer.briefing(HOST, players[HOST].position),
+			"the guest saw the missed swing's cooldown while the targeted cook still saw the dodge cue"):
+		return false
+	var recovery_deadline := Time.get_ticks_msec() + int(Weapons.CATALOG[Weapons.Kind.FLAMETHROWER].cooldown)
+	while Time.get_ticks_msec() < recovery_deadline:
+		await physics_frame
+	if not _expect(recovering not in viewer.briefing(GUEST, rescue_point) and viewer.bite_target == HOST,
+			"the cooldown cue cleared locally before another snapshot"):
+		return false
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
 	var saved := "A teammate stopped the bite aimed at you."

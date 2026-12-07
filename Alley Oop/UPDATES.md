@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show when a rescue swing is still recovering
+
+- **Changed:** During a breakout bite windup, a cook who reaches an open lane while their tool is on cooldown sees a recovery cue. The guest view clears the cue locally when the time reported by the host runs out.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/hit_marker_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, the breakout check missed a flamethrower swing behind a wall, saw the recovery cue in the serialized guest view, waited for it to expire without a new snapshot, and landed the rescue. Rehearsal used one offline cook.
+- **Next:** On two machines, miss a rescue swing and move into an open lane. Check the recovery cue with a fast tool and the Spiked Bat, then compare when the next hit lands.
+
 ### 2026-12-07 — Call out a blocked rescue swing
 
 - **Changed:** During a breakout bite windup, a teammate within weapon reach sees a clear-path prompt if a wall blocks their swing. Cooks beyond reach still see the move-closer cue.
