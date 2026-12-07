@@ -1272,9 +1272,13 @@ func update_visuals(delta: float, remote: bool) -> void:
 			spawn_warning.position = BREAKOUT_SPAWNS[_breakout_spawn_index()] + Vector3.UP * 1.55
 	if exit_sign != null:
 		exit_sign.visible = phase == Phase.BREAKOUT
-		exit_sign.text = "STOCKROOM EXIT\n%s" % ("RALLY HERE" if breakout_left == 0 else "LOCKED")
-		exit_sign.modulate = Color("b6ef54") if breakout_left == 0 else Color("ff9d7c")
-		exit_marker.visible = exit_sign.visible and breakout_left == 0
+		var rally_open := breakout_left == 0
+		var status := "RALLY HERE" if rally_open else "LOCKED"
+		if rally_open and not exit_crew.is_empty():
+			status = "%d / %d IN RING" % [exit_ready.size(), exit_crew.size()]
+		exit_sign.text = "STOCKROOM EXIT\n" + status
+		exit_sign.modulate = Color("b6ef54") if rally_open else Color("ff9d7c")
+		exit_marker.visible = exit_sign.visible and rally_open
 	scavenging.update_visuals(delta, remote)
 	mutation_loot.update_visuals(delta, remote)
 	if shown_tray != tray_item:

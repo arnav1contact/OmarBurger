@@ -347,18 +347,21 @@ func _escape(room) -> bool:
 			return false
 	var host_briefing := viewer.briefing(HOST, players[HOST].position)
 	var guest_briefing := viewer.briefing(GUEST, players[GUEST].position)
+	kitchen.update_visuals(0.0, false)
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_ready == PackedInt32Array([HOST])
 			and viewer.exit_marker.visible
+			and "1 / 2 IN RING" in viewer.exit_sign.text and viewer.exit_sign.text == kitchen.exit_sign.text
 			and "You're at the Stockroom exit (1 / 2 crew)" in host_briefing
 			and "Rally at the Stockroom exit (1 / 2 crew)" in guest_briefing
 			and room._rally_waiting() == "\nStill outside the exit\n" + players[GUEST].profile.name,
-			"the snapshot identified the cook inside and the roster named only the cook still outside"):
+			"the exit sign and both HUDs agreed one cook was inside, and the waiting roster named the other"):
 		return false
 	room._spawn(LATE_COOK, Shift.EXIT_POINT + Vector3(0.5, 0.02, 0))
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.exit_crew == PackedInt32Array([HOST, GUEST])
 			and viewer.exit_ready == PackedInt32Array([HOST])
+			and "1 / 2 IN RING" in viewer.exit_sign.text
 			and "Joined after the exit opened" in viewer.briefing(LATE_COOK, players[LATE_COOK].position),
 			"a late arrival inside the zone neither replaced the missing cook nor joined the required roster"):
 		return false
@@ -368,6 +371,7 @@ func _escape(room) -> bool:
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.exit_ready.is_empty() and players[HOST].profile.name in room._rally_waiting()
+			and "0 / 2 IN RING" in viewer.exit_sign.text
 			and "Go through Dining to reach the Stockroom." in viewer.briefing(LATE_COOK, players[LATE_COOK].position)
 			and "Go through Dining" not in viewer.briefing(HOST, players[HOST].position),
 			"the rally snapshot kept the waiting roster and directed only the side-room cook through Dining"):
@@ -389,6 +393,7 @@ func _escape(room) -> bool:
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
 			and "Stockroom rally 2 / 2 crew  ·  0.0s left" in viewer.message
 			and "Brine King restored 3 health across the crew." in viewer.message
+			and not viewer.exit_sign.visible
 			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
 			"the escape recap included the shared heal and the final rally for both required cooks")
 	room._remove_player(LATE_COOK)
@@ -1109,7 +1114,8 @@ func _large_rally(room) -> bool:
 	kitchen.tick(0.0, players, _respawn)
 	_replay_snapshot()
 	if not _expect(viewer.exit_crew.size() == 7 and not viewer.exit_crew.has(GUEST)
-			and "1 / 7 crew" in viewer.briefing(HOST, players[HOST].position), "departure reduced the required headcount"):
+			and "1 / 7 crew" in viewer.briefing(HOST, players[HOST].position)
+			and "1 / 7 IN RING" in viewer.exit_sign.text, "departure reduced the required headcount on the HUD and exit sign"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
 	_replay_snapshot()

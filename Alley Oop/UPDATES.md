@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show the crew count over the exit ring
+
+- **Changed:** When the Stockroom rally opens, the sign above the exit ring shows how many required cooks are inside. It updates as cooks step out or disconnect.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. In one offline process, the host and serialized guest views agreed on the two-cook count as a late arrival entered and a required cook stepped out. The eight-cook fixture verified that a departure reduced the count required to escape. Rehearsal used one offline cook.
+- **Next:** On two machines, have one cook step into and back out of the ring while the other watches from the Stockroom doorway. Then enter together to finish the breakout.
+
 ### 2026-12-07 — Keep the shared meal status visible during breakout
 
 - **Changed:** After the crew shares a Brine King, the breakout HUD keeps that status visible through the rest of the attempt. A retry shows the restored meal and the regular share prompt.
