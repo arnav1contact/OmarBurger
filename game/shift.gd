@@ -759,6 +759,10 @@ func _assemble_mystery(id: int) -> void:
 		message = "Mystery burger ready. It's probably fine."
 
 
+func swing_recovering(id: int) -> bool:
+	return Time.get_ticks_msec() < int(swings.get(id, 0))
+
+
 func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	var now := Time.get_ticks_msec()
 	if not aim.is_finite() or now < int(swings.get(id, 0)):
@@ -1414,7 +1418,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 					feedback += "\nMove closer to reach it."
 				elif not _clear_path(point, enemy.position):
 					feedback += "\nGet a clear path to the mutant."
-				elif Time.get_ticks_msec() < int(swings.get(id, 0)):
+				elif swing_recovering(id):
 					feedback += "\nYour tool is recovering."
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]

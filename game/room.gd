@@ -297,7 +297,9 @@ func _update_reticle(id: int, front_facing: bool, delta: float) -> void:
 		seen_hit_msec = confirmed_hit
 		hit_marker_time = HIT_MARKER_TIME if not menu.visible else 0.0
 	var hit := hit_marker_time > 0.0
-	reticle.text = "×" if hit else "+"
+	var recovering := shift.phase in [Shift.Phase.OPEN, Shift.Phase.BREAKOUT] and shift.swing_recovering(id)
+	var crosshair := "·" if recovering else "+"
+	reticle.text = "×" if hit else crosshair
 	reticle.modulate = Color("ffdb76") if hit else Color.WHITE
 	reticle.visible = not menu.visible and (hit or not front_facing)
 

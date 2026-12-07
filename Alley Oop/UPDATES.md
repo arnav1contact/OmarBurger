@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show swing recovery in the reticle
+
+- **Changed:** In first person, the reticle shrinks to a dot while the equipped tool recovers, then returns to a plus when the next swing is ready. Confirmed hits still flash over either state.
+- **Verified:** Godot 4.5.1 headless startup, `tests/hit_marker_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. Two simulated cooks in one offline process checked a missed swing, the return to ready without a new snapshot, and a confirmed hit taking priority over the recovery dot. Rehearsal used one offline cook.
+- **Next:** On two machines, compare the reticle after hits and misses with the Spiked Bat and Flamethrower, and check how closely the ready cue matches the next confirmed swing.
+
 ### 2026-12-07 — Show when a rescue swing is still recovering
 
 - **Changed:** During a breakout bite windup, a cook who reaches an open lane while their tool is on cooldown sees a recovery cue. The guest view clears the cue locally when the time reported by the host runs out.

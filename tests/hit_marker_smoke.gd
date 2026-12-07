@@ -22,7 +22,7 @@ func _run() -> void:
 	await physics_frame
 	var passed := await _check_swings(room)
 	if passed:
-		print("PASS: confirmed swings flashed only for their attacker, expired locally, and did not replay from duplicate snapshots.")
+		print("PASS: the reticle showed swing recovery, returned to ready locally, and flashed only for confirmed local hits.")
 	quit(0 if passed else 1)
 
 
@@ -45,6 +45,7 @@ func _check_swings(room) -> bool:
 	if not _expect(kitchen.enemy_health == 2 and kitchen.last_hit_msec.has(GUEST) and not kitchen.last_hit_msec.has(HOST),
 			"the guest hit landed and the host miss and cooldown produced no confirmation"):
 		return false
+	var host_miss := var_to_bytes(kitchen.snapshot())
 	await _wait_for_swing(kitchen)
 	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
 	var host_hit := var_to_bytes(kitchen.snapshot())
@@ -60,11 +61,18 @@ func _check_swings(room) -> bool:
 	_play_snapshot(room, positions, guest_hit)
 	if not _expect(room.reticle.visible and room.reticle.text == "+", "the other cook's hit did not flash the local reticle"):
 		return false
+	_play_snapshot(room, positions, host_miss)
+	if not _expect(room.reticle.visible and room.reticle.text == "·", "a local miss showed recovery without a hit flash"):
+		return false
+	await _wait_for_swing(kitchen)
+	room._update_reticle(HOST, false, 0.0)
+	if not _expect(room.reticle.text == "+", "the ready reticle returned without another snapshot"):
+		return false
 	_play_snapshot(room, positions, host_hit)
 	if not _expect(room.reticle.visible and room.reticle.text == "×", "the local hit flashed the first-person reticle"):
 		return false
 	_play_snapshot(room, positions, host_hit, 0.25)
-	if not _expect(room.reticle.text == "+", "a duplicate snapshot did not prolong the flash"):
+	if not _expect(room.reticle.text == "·", "a duplicate snapshot showed recovery after the hit flash expired"):
 		return false
 	room.players[HOST].toggle_camera()
 	_play_snapshot(room, positions, host_hit)
