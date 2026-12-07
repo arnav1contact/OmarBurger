@@ -1053,8 +1053,21 @@ func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -
 			"the breakout offered to load the first Brine King directly at the tray"):
 		return false
 	room.mode = room.Mode.HOST
+	if combat_started and occupied:
+		kitchen.pockets[HOST][1] = meal
+		var original_revision := kitchen.tray_revision
+		room.request_action(Shift.Action.NEXT_SLOT)
+		room.request_action(Shift.Action.USE)
+		room.network_tick = 0
+		room._physics_process(0.0)
+		_replay_snapshot()
+		if not _expect(viewer.tray_item == spare and viewer.tray_revision == original_revision
+				and viewer.held_item(HOST) == meal and kitchen.pockets[HOST][0] == meal
+				and "Selected item changed" in viewer.briefing(HOST, tray_point),
+				"switching between identical meals during combat kept the ordinary tray burger in place"):
+			return false
 	room.request_action(Shift.Action.USE)
-	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, viewer.tray_revision, guest_meal)
+	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, viewer.tray_revision, guest_meal, 0)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
@@ -1074,7 +1087,7 @@ func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -
 	if not _expect(kitchen.health[GUEST] == Shift.MAX_HEALTH and kitchen.tray_item == Vector2i.ZERO,
 			"a fresh combat press shared the meal reserved at the tray"):
 		return false
-	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, guest_meal)
+	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, kitchen.tray_revision, guest_meal, 0)
 	_replay_snapshot()
 	if not _expect(viewer.tray_item == Vector2i.ZERO and viewer.held_item(GUEST) == guest_meal
 			and "Load Brine King onto the Pass Tray" not in viewer.briefing(GUEST, tray_point),
@@ -1172,7 +1185,7 @@ func _use(id: int, station: int, choice := 0) -> void:
 	players[id].position = Shift.STATIONS[station] + offset
 	if station == Shift.Station.HANDOFF:
 		var action := Shift.Action.SHARE_BREAKOUT_MEAL if kitchen.phase == Shift.Phase.BREAKOUT else Shift.Action.USE_TRAY
-		kitchen.act(id, action, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id))
+		kitchen.act(id, action, Vector3.ZERO, players, kitchen.tray_revision, kitchen.held_item(id), kitchen.active_slots[id])
 	elif station == Shift.Station.WINDOW and kitchen.phase == Shift.Phase.BREAKOUT_LOST:
 		_act(id, Shift.Action.RETRY_BREAKOUT)
 	else:

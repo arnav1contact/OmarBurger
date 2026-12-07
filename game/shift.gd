@@ -366,7 +366,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
 		elif action == Action.USE_TRAY:
-			_use_tray(id, choice, expected_item)
+			_use_tray(id, choice, expected_item, expected_slot)
 		elif action == Action.USE_PANTRY:
 			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				_interact(id, Station.PANTRY, choice)
@@ -386,7 +386,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE_TRAY:
 		if (not exit_drill and (tray_holds_ordinary_item() or _breakout_meal_slot_open())
 				and _is_brine_king(expected_item.x, expected_item.y)):
-			_use_tray(id, choice, expected_item)
+			_use_tray(id, choice, expected_item, expected_slot)
 			if _is_brine_king(tray_item.x, tray_item.y):
 				breakout_start_tray = tray_item
 		return
@@ -413,7 +413,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				var ingredient: Dictionary = Ingredients.CATALOG[found]
 				message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
 			elif action == Action.USE_TRAY:
-				_use_tray(id, choice, expected_item)
+				_use_tray(id, choice, expected_item, expected_slot)
 			elif action == Action.USE_PANTRY:
 				_interact(id, Station.PANTRY, choice)
 			else:
@@ -580,11 +580,11 @@ func _set_tray(item: Vector2i) -> void:
 	tray_revision += 1
 
 
-func _use_tray(id: int, expected_revision: int, expected_item: Vector2i) -> void:
+func _use_tray(id: int, expected_revision: int, expected_item: Vector2i, expected_slot: int) -> void:
 	if not _check_tray_revision(id, expected_revision):
 		return
 	var held := held_item(id)
-	if held != expected_item:
+	if expected_slot != active_slots[id] or held != expected_item:
 		_note_cook_action(id, "Selected item changed. Check your hands and press E again.", Station.HANDOFF)
 		return
 	var incoming := tray_item

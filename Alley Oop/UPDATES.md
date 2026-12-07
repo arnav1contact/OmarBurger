@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep Pass Tray handoffs on the selected slot
+
+- **Changed:** If a cook switches between identical burgers before the host handles a Pass Tray handoff, the burgers stay put and only that cook gets a retry prompt.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. Two simulated cooks in one offline process checked queued Tab and E with identical Brine Kings during gear-up and combat. A fresh press still swapped the held burger and the tray item. The gear-up check swapped too early before the fix. Rehearsal used one offline cook.
+- **Next:** On two machines, have the guest switch between matching Brine Kings at an occupied Pass Tray, then use a fresh press to load the meal and share it after a bite.
+
 ### 2026-12-07 — Keep Order Window presses on the selected burger
 
 - **Changed:** Switching slots between identical burgers before an Order Window press resolves keeps both burgers in the inventory. The cook gets a private retry prompt before a sale, meal delivery, or breakout start can use the new selection.
