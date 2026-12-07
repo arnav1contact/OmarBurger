@@ -685,7 +685,7 @@ func _pickleback_blocker() -> String:
 	if enemy != null:
 		return "Defeat %s before the next Pickleback summon." % Mutant.NAMES[enemy.kind]
 	if mutation_loot.drop_kind != Scavenge.NO_DROP:
-		return "Collect the Brine Heart in %s before summoning another Pickleback." % _brine_heart_location()
+		return "Collect the Brine Heart in %s before summoning another Pickleback." % room_location(mutation_loot.drop_position)
 	return ""
 
 
@@ -1442,7 +1442,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
 		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
-			start_hint += "\nBrine Heart still on the floor in %s." % _brine_heart_location()
+			start_hint += "\nBrine Heart still on the floor in %s." % room_location(mutation_loot.drop_position)
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
 		if has_breakout_meal:
@@ -1506,8 +1506,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
 
 
-func _brine_heart_location() -> String:
-	var point := mutation_loot.drop_position
+static func room_location(point: Vector3) -> String:
 	if point.z > 10.4:
 		return "the basement"
 	if point.z > 6.0:

@@ -353,8 +353,15 @@ func _escape(room) -> bool:
 			and "1 / 2 IN RING" in viewer.exit_sign.text and viewer.exit_sign.text == kitchen.exit_sign.text
 			and "You're at the Stockroom exit (1 / 2 crew)" in host_briefing
 			and "Rally at the Stockroom exit (1 / 2 crew)" in guest_briefing
-			and room._rally_waiting() == "\nStill outside the exit\n" + players[GUEST].profile.name,
+			and room._rally_waiting() == "\nStill outside the exit\n%s in Dining" % players[GUEST].profile.name,
 			"the exit sign and both HUDs agreed one cook was inside, and the waiting roster named the other"):
+		return false
+	room.mode = room.Mode.CLIENT
+	players[GUEST].target = Vector3(0, 0.02, 8.15)
+	var guest_waiting: String = room._rally_waiting()
+	room.mode = room.Mode.MENU
+	if not _expect(guest_waiting == "\nStill outside the exit\n%s in Cold Storage" % players[GUEST].profile.name,
+			"the guest HUD used the last received position while the visible cook still trailed in Dining"):
 		return false
 	room._spawn(LATE_COOK, Shift.EXIT_POINT + Vector3(0.5, 0.02, 0))
 	kitchen.tick(0.0, players, _respawn)
@@ -1101,7 +1108,8 @@ func _large_rally(room) -> bool:
 	_replay_snapshot()
 	var roster: PackedStringArray = room._rally_waiting().split("\n", false)
 	if not _expect(viewer.exit_ready.size() == 1 and "1 / 8 crew" in viewer.briefing(HOST, players[HOST].position)
-			and roster.size() == 4 and ", ".join(roster.slice(1)).split(", ").size() == 7,
+			and roster.size() == 5 and ", ".join(roster.slice(1)).split(", ").size() == 7
+			and " in Dining" in roster[1],
 			"a jumping cook above the ring counted and the other seven appeared on the waiting list"):
 		return false
 	players[HOST].position.x += 0.2

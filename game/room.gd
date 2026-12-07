@@ -281,10 +281,12 @@ func _rally_waiting() -> String:
 	var missing := PackedStringArray()
 	for id in shift.exit_crew:
 		if players.has(id) and not shift.exit_ready.has(id):
-			missing.append(players[id].profile.name)
+			var cook: Player = players[id]
+			var point := cook.target if mode == Mode.CLIENT else cook.position
+			missing.append("%s in %s" % [cook.profile.name, Shift.room_location(point)])
 	var lines := PackedStringArray()
-	for first in range(0, missing.size(), 3):
-		lines.append(", ".join(missing.slice(first, first + 3)))
+	for first in range(0, missing.size(), 2):
+		lines.append(", ".join(missing.slice(first, first + 2)))
 	return "\nStill outside the exit\n" + "\n".join(lines) if not lines.is_empty() else ""
 
 

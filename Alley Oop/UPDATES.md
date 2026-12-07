@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show where the missing cooks are during the rally
+
+- **Changed:** The Stockroom rally's waiting list shows the room for each cook who still needs to reach the ring. Guests see the room from the latest host position, even while the cook's model is still moving toward it.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. The two-cook breakout check reported Dining on the host and Cold Storage when the simulated guest view had a newer position. The eight-cook fixture kept all seven missing cooks on the list. These fixtures used one offline process, and rehearsal used one cook.
+- **Next:** On two machines, have one cook reach the ring while the other heads out of Cold Storage through Dining. Check that the waiting list follows their route and clears when the crew escapes.
+
 ### 2026-12-07 — Put the final five seconds on the exit sign
 
 - **Changed:** During the last five seconds of a Stockroom rally, the sign above the ring shows the time left beneath the crew count.
