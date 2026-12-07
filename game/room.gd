@@ -347,9 +347,9 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						choice = shift.grill_offer()
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)
-				Shift.Station.PICKLES, Shift.Station.LETTUCE:
+				Shift.Station.BUNS, Shift.Station.PICKLES, Shift.Station.LETTUCE:
 					if shift.phase == Shift.Phase.OPEN:
-						action = Shift.Action.USE_RECIPE_TOPPING
+						action = Shift.Action.USE_RECIPE_STATION
 						choice = station
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)

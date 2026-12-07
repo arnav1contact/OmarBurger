@@ -38,6 +38,8 @@ func _run() -> void:
 	if passed:
 		passed = _collect_ready_patty_before_burnt(room, client_view)
 	if passed:
+		passed = _keep_buns_on_selected_patty(room, client_view)
+	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
@@ -740,6 +742,40 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	room._set_menu(true)
 	kitchen.reset()
 	return cleared
+
+
+func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	var buns_point := _station_point(Shift.Station.BUNS)
+	var classic := Vector2i(Shift.Item.CLASSIC_COOKED, 0)
+	var mystery := Vector2i(Shift.Item.MYSTERY_COOKED, 0)
+	players[HOST].position = buns_point
+	kitchen._set_held(HOST, classic)
+	kitchen.pockets[HOST][1] = mystery
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Selected patty changed."
+	if not _expect(client_view.enemy == null and client_view.held_item(HOST) == mystery
+			and kitchen.pockets[HOST][0] == classic and kitchen.mutants == 0
+			and retry in client_view.briefing(HOST, buns_point) and retry not in client_view.briefing(GUEST, buns_point),
+			"switching to Mystery Meat before assembly kept both patties and prompted only the cook"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var summoned := _expect(client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.SKITTER
+			and client_view.held_item(HOST) == Vector2i.ZERO and kitchen.pockets[HOST][0] == classic
+			and kitchen.mutants == 1 and retry not in client_view.briefing(HOST, buns_point),
+			"a fresh Buns press used the Mystery Meat and summoned one McSkitter")
+	room._set_menu(true)
+	kitchen.reset()
+	return summoned
 
 
 func _cook_classic(id: int) -> void:

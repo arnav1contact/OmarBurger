@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep the Buns press on the selected patty
+
+- **Changed:** Switching slots before a queued Buns press resolves keeps both patties in inventory and gives only the cook who pressed E a retry prompt.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, a queued press switched from beef to Mystery Meat and summoned McSkitter before the fix. Afterward the stale press kept both patties, and a fresh press used the newly selected Mystery Meat. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest switch from cooked beef to cooked Mystery Meat at Buns. Check the private retry prompt before making a fresh press to summon McSkitter.
+
 ### 2026-12-07 — Keep Grill presses on the action the cook saw
 
 - **Changed:** If a cook presses to scrape the Grill just before another patty becomes ready, both patties stay where they are and only that cook sees a retry prompt. A fresh press can collect the ready patty.
