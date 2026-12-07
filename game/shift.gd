@@ -383,14 +383,16 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			else:
 				_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
 		return
-	if action == Action.USE_RACK and nearby_station(player.position) != Station.RACK:
+	if action == Action.USE_RACK:
+		if phase in [Phase.OPEN, Phase.WON] and nearby_station(player.position) == Station.RACK:
+			_buy_weapon(id, choice)
 		return
-	if action in [Action.USE, Action.USE_RACK] and _take_brine_heart(player.position):
+	if action == Action.USE and _take_brine_heart(player.position):
 		return
 	if phase == Phase.WON:
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
-		elif action in [Action.USE, Action.USE_RACK]:
+		elif action == Action.USE:
 			match nearby_station(player.position):
 				Station.RACK:
 					_buy_weapon(id, choice)
@@ -413,7 +415,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase != Phase.OPEN:
 		return
 	match action:
-		Action.USE, Action.USE_RACK:
+		Action.USE:
 			if not _take_scavenged_find(player.position):
 				_interact(id, nearby_station(player.position), choice)
 		Action.DISCARD:

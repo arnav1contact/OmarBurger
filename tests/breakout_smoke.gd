@@ -464,9 +464,22 @@ func _gear_up(room) -> bool:
 	players[HOST].position = rack_point
 	room.mode = room.Mode.HOST
 	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	var heart := Ingredients.Kind.BRINE_HEART
+	kitchen.mutation_loot.drop_loot(heart, rack_point)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	_replay_snapshot()
+	if not _expect(viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.cash == 0
+			and viewer.mutation_loot.drop_kind == heart and viewer.pantry[heart] == 0,
+			"the queued rack press equipped the bat and left the late Brine Heart on the floor"):
+		return false
+	room.request_action(Shift.Action.USE)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
+	if not _expect(kitchen.pantry[heart] == 1 and kitchen.cash == 0 and kitchen.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT,
+			"a fresh pickup banked the heart without changing the equipped weapon or cash"):
+		return false
 	_use(HOST, Shift.Station.RACK, choice)
 	if not _expect("already equipped" in kitchen.message, "a repeated equip did not charge the cook again"):
 		return false

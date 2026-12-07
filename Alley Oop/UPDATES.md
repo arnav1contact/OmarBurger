@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep a queued Weapon Rack purchase on the selected tool
+
+- **Changed:** A Weapon Rack press still equips the selected tool if a drop appears nearby before the host handles the request. A fresh press can collect the ingredient.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, a late Brine Heart stayed on the floor while the bat purchase spent the last of the till. The next press banked the heart, and only one cook equipped the bat. Mutation Lab used one offline cook.
+- **Next:** On two machines, have a guest equip a tool near a dropped ingredient and check that the gear purchase and pickup each take their own press before the breakout.
+
 ### 2026-12-07 — Keep late drops from taking over a topping press
 
 - **Changed:** Pickles, Lettuce, and Loot Pantry recipe presses stay with the selected topping if a Brine Heart or scavenged ingredient drops nearby after the cook presses E.
