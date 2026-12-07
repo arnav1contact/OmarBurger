@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show what the next Grill press will do
+
+- **Changed:** The Grill prompt tells cooks when they can place or collect a patty, scrape burnt food, or wait for a slot. The prompt and host action use the same order when choosing a patty.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. In one offline process, the host and serialized guest view offered collection with a ready patty beside burnt beef. The prompt switched to scraping after collection, then to empty after the second cook removed the scrap. Mutation Lab used one offline cook.
+- **Next:** On two machines, have both cooks watch the Grill as one patty becomes ready beside a burnt one. Alternate presses and compare the prompts after each action.
+
 ### 2026-12-07 — Collect ready patties before burnt scraps
 
 - **Changed:** An empty-handed press at the Grill takes a ready patty first. If no patty is ready, the press can still scrape off a burnt one to make room.

@@ -763,23 +763,42 @@ func _use_grill(id: int, held: int) -> void:
 		_empty_hands(id)
 		message = "Patty on the grill. Come back when it says READY."
 	elif held == Item.EMPTY:
-		var burnt_index := -1
-		for index in range(grill.size()):
-			var slot := grill[index]
-			if slot.time >= BURN_TIME and burnt_index == -1:
-				burnt_index = index
-			elif slot.time >= COOK_TIME and slot.time < BURN_TIME:
-				grill.remove_at(index)
-				hands[id] = Item.CLASSIC_COOKED if slot.item == Item.CLASSIC_RAW else Item.MYSTERY_COOKED
-				message = "Cooked patty picked up. Find the bun station."
-				return
-		if burnt_index >= 0:
-			grill.remove_at(burnt_index)
+		var index := _grill_pickup_index()
+		if index < 0:
+			message = "Nothing ready yet."
+			return
+		var slot := grill[index]
+		grill.remove_at(index)
+		if slot.time >= BURN_TIME:
 			message = "Scraped off a burnt patty."
 		else:
-			message = "Nothing ready yet."
+			hands[id] = Item.CLASSIC_COOKED if slot.item == Item.CLASSIC_RAW else Item.MYSTERY_COOKED
+			message = "Cooked patty picked up. Find the bun station."
 	else:
 		message = "The grill needs a free slot, or empty hands to collect a patty."
+
+
+func _grill_pickup_index() -> int:
+	var burnt_index := -1
+	for index in range(grill.size()):
+		var cook_time: float = grill[index].time
+		if cook_time >= BURN_TIME:
+			if burnt_index < 0:
+				burnt_index = index
+		elif cook_time >= COOK_TIME:
+			return index
+	return burnt_index
+
+
+func _grill_prompt(held: int) -> String:
+	if held in [Item.CLASSIC_RAW, Item.MYSTERY_RAW]:
+		return "E  Place patty on the grill" if grill.size() < 2 else "Grill is full."
+	if held != Item.EMPTY:
+		return "Select an empty slot to collect a patty."
+	var index := _grill_pickup_index()
+	if index < 0:
+		return "Grill is empty." if grill.is_empty() else "Wait for a patty to finish."
+	return "E  Scrape burnt patty" if grill[index].time >= BURN_TIME else "E  Collect ready patty"
 
 
 func _assemble_mystery(id: int) -> void:
@@ -1530,7 +1549,9 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	var item: int = hands.get(id, Item.EMPTY)
 	var mask: int = toppings.get(id, 0)
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
-	if station == Station.PANTRY:
+	if station == Station.GRILL:
+		prompt = _grill_prompt(item)
+	elif station == Station.PANTRY:
 		var find: int = Ingredients.FINDS[pantry_choice]
 		var data: Dictionary = Ingredients.CATALOG[find]
 		prompt = "← / → browse   ·   E add %s [%s, %s]" % [data.name, Ingredients.TIERS[data.tier], "free practice" if sandbox else "%d stocked" % pantry[find]]

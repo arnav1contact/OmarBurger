@@ -703,6 +703,12 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_RAW, 0))
 	_use(GUEST, Shift.Station.GRILL)
 	kitchen.tick(Shift.COOK_TIME, players, room._respawn)
+	var grill_point := _station_point(Shift.Station.GRILL)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect("E  Collect ready patty" in kitchen.briefing(HOST, grill_point)
+			and "E  Collect ready patty" in client_view.briefing(GUEST, grill_point),
+			"both cooks saw the collect prompt when the grill held one ready patty and one burnt patty"):
+		return false
 	room.mode = room.Mode.HOST
 	room._set_menu(false)
 	_press_room_key(room, KEY_E)
@@ -711,7 +717,8 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.held_item(HOST) == Vector2i(Shift.Item.MYSTERY_COOKED, 0)
 			and client_view.grill.size() == 1 and client_view.grill[0].item == Shift.Item.CLASSIC_RAW
-			and client_view.grill[0].time >= Shift.BURN_TIME,
+			and client_view.grill[0].time >= Shift.BURN_TIME
+			and "E  Scrape burnt patty" in client_view.briefing(GUEST, grill_point),
 			"the first collect press took the ready Mystery Meat and left the burnt beef"):
 		return false
 	room._queue_action(GUEST, Shift.Action.USE_GRILL, Vector3.ZERO, 0, Vector2i.ZERO, 0)
@@ -719,6 +726,7 @@ func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
 	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var cleared := _expect(client_view.grill.is_empty() and client_view.held_item(GUEST) == Vector2i.ZERO
+			and "Grill is empty" in client_view.briefing(GUEST, grill_point)
 			and "Scraped off a burnt patty." in client_view.message,
 			"the other cook scraped the remaining burnt patty without receiving an item")
 	room._set_menu(true)
