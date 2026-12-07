@@ -34,6 +34,8 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
+		passed = _keep_grill_press_on_selected_slot(room, client_view)
+	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
@@ -640,6 +642,55 @@ func _press_room_key(room, key: Key) -> void:
 	event.physical_keycode = key
 	event.pressed = true
 	room._input(event)
+
+
+func _keep_grill_press_on_selected_slot(room, client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	var grill_point := _station_point(Shift.Station.GRILL)
+	var raw := Vector2i(Shift.Item.CLASSIC_RAW, 0)
+	kitchen._set_held(HOST, raw)
+	kitchen.pockets[HOST][1] = raw
+	players[HOST].position = grill_point
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Selected item changed. Check your hands and press E again."
+	if not _expect(client_view.grill.is_empty() and kitchen.active_slots[HOST] == 1
+			and client_view.held_item(HOST) == raw and kitchen.pockets[HOST][0] == raw
+			and retry in client_view.briefing(HOST, grill_point) and retry not in client_view.briefing(GUEST, grill_point),
+			"switching between identical raw patties kept both in inventory and prompted only the cook"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	kitchen.tick(Shift.COOK_TIME, players, room._respawn)
+	if not _expect(kitchen.grill.size() == 1 and kitchen.held_item(HOST) == Vector2i.ZERO
+			and kitchen.pockets[HOST][0] == raw and retry not in kitchen.briefing(HOST, grill_point),
+			"a fresh press grilled the selected patty"):
+		return false
+	var cash_before := kitchen.cash
+	_press_room_key(room, KEY_E)
+	players[HOST].position = _station_point(Shift.Station.STOCK)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.cash == cash_before and kitchen.grill.size() == 1
+			and kitchen.held_item(HOST) == Vector2i.ZERO,
+			"a delayed collect press did not buy beef after the cook moved away"):
+		return false
+	players[HOST].position = grill_point
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var collected := _expect(kitchen.grill.is_empty() and kitchen.held_item(HOST) == Vector2i(Shift.Item.CLASSIC_COOKED, 0)
+			and kitchen.pockets[HOST][0] == raw and kitchen.cash == cash_before,
+			"a fresh collect press picked up the cooked patty")
+	room._set_menu(true)
+	kitchen.reset()
+	return collected
 
 
 func _cook_classic(id: int) -> void:

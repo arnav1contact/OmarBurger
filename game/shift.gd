@@ -43,7 +43,7 @@ enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
 	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
-	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND,
+	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND, USE_GRILL,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -344,6 +344,16 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.RETRY_BREAKOUT:
 		if phase == Phase.BREAKOUT_LOST and not exit_drill and id == 1 and nearby_station(player.position) == Station.WINDOW:
 			_queue_breakout()
+		return
+	if action == Action.USE_GRILL:
+		if phase != Phase.OPEN or nearby_station(player.position) != Station.GRILL:
+			return
+		if expected_slot != active_slots[id] or expected_item != held_item(id):
+			_note_cook_action(id, "Selected item changed. Check your hands and press E again.", Station.GRILL)
+			return
+		if cook_feedback.get(id, {}).get("station") == Station.GRILL:
+			cook_feedback.erase(id)
+		_use_grill(id, expected_item.x)
 		return
 	if action == Action.USE_RECIPE_TOPPING:
 		if phase != Phase.OPEN or choice not in [Station.PICKLES, Station.LETTUCE] or nearby_station(player.position) != choice:

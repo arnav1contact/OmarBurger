@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep a queued Grill press on the selected slot
+
+- **Changed:** The Grill checks the cook's slot and held item before placing or collecting a patty. A slot switch takes a fresh press, and walking away leaves the request at the Grill.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, switching between identical raw patties kept both in inventory. Moving to the beef crate after a collect press left the cooked patty and till intact. Fresh presses cooked and collected the patty. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest switch between raw patties at the Grill, then move toward the beef crate while trying to collect. Check that the selected slot, grill, and till agree across both screens.
+
 ### 2026-12-07 — Keep a queued Weapon Rack purchase on the selected tool
 
 - **Changed:** A Weapon Rack press still equips the selected tool if a drop appears nearby before the host handles the request. A fresh press can collect the ingredient.
