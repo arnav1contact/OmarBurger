@@ -52,7 +52,9 @@ func _run() -> void:
 	if passed:
 		passed = _recover_after_knockout(room, client_view)
 	if passed:
-		passed = _keep_topping_on_selected_burger(room, client_view)
+		passed = _keep_topping_on_selected_burger(room, client_view, Ingredients.flag(Ingredients.Kind.LETTUCE))
+	if passed:
+		passed = _keep_topping_on_selected_burger(room, client_view, 0)
 	if passed:
 		passed = _keep_heart_on_selected_burger(room, client_view, true)
 	if passed:
@@ -793,12 +795,12 @@ func _recover_after_knockout(room, client_view: Shift) -> bool:
 			"clearing the occupied tray exposed the recovered burger with all toppings")
 
 
-func _keep_topping_on_selected_burger(room, client_view: Shift) -> bool:
+func _keep_topping_on_selected_burger(room, client_view: Shift, first_mask: int) -> bool:
 	kitchen.reset()
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
-	var plain := Vector2i(Shift.Item.CLASSIC_BURGER, 0)
-	var lettuce := Vector2i(plain.x, Ingredients.flag(Ingredients.Kind.LETTUCE))
-	kitchen._set_held(HOST, plain)
+	var first_burger := Vector2i(Shift.Item.CLASSIC_BURGER, first_mask)
+	var lettuce := Vector2i(first_burger.x, Ingredients.flag(Ingredients.Kind.LETTUCE))
+	kitchen._set_held(HOST, first_burger)
 	kitchen.pockets[HOST][1] = lettuce
 	var pickles_point := _station_point(Shift.Station.PICKLES)
 	var cash_before := kitchen.cash
@@ -808,7 +810,7 @@ func _keep_topping_on_selected_burger(room, client_view: Shift) -> bool:
 	players[HOST].position = _station_point(Shift.Station.LETTUCE)
 	room.network_tick = 0
 	room._physics_process(0.0)
-	if not _expect(kitchen.cash == cash_before and kitchen.held_item(HOST) == plain and kitchen.pockets[HOST][1] == lettuce,
+	if not _expect(kitchen.cash == cash_before and kitchen.held_item(HOST) == first_burger and kitchen.pockets[HOST][1] == lettuce,
 			"a Pickles press from outside its range did not apply Lettuce"):
 		return false
 	players[HOST].position = pickles_point
@@ -819,10 +821,11 @@ func _keep_topping_on_selected_burger(room, client_view: Shift) -> bool:
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var retry_hint := "Selected burger changed. Check your hands and press E again."
 	if not _expect(client_view.enemy == null and client_view.cash == cash_before
-			and client_view.held_item(HOST) == lettuce and kitchen.pockets[HOST][0] == plain
+			and kitchen.active_slots[HOST] == 1
+			and client_view.held_item(HOST) == lettuce and kitchen.pockets[HOST][0] == first_burger
 			and retry_hint in client_view.briefing(HOST, pickles_point)
 			and retry_hint not in client_view.briefing(GUEST, pickles_point),
-			"a queued slot change kept both burgers and prompted only the cook to try again"):
+			"a queued slot change kept both burgers and prompted only the cook to try again (matching toppings: %s)" % (first_burger == lettuce)):
 		return false
 	room.request_action(Shift.Action.USE)
 	room.network_tick = 0
@@ -830,7 +833,7 @@ func _keep_topping_on_selected_burger(room, client_view: Shift) -> bool:
 	room.mode = room.Mode.MENU
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	return _expect(client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.PICKLEBACK
-			and client_view.held_item(HOST) == Vector2i.ZERO and kitchen.pockets[HOST][0] == plain
+			and client_view.held_item(HOST) == Vector2i.ZERO and kitchen.pockets[HOST][0] == first_burger
 			and client_view.cash == cash_before - Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 			and retry_hint not in client_view.briefing(HOST, pickles_point),
 			"a fresh Pickles press summoned Pickleback using the current burger and charged once")

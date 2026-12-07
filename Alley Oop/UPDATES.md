@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep Pickleback summons on the selected burger
+
+- **Changed:** During cooking, the Pickles and Lettuce stations check the slot the cook had selected when they pressed E. If the cook switches between identical Classics before the host handles the press, the topping is held back and only that cook sees a retry prompt.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, queuing Tab and E at Pickles with identical lettuce Classics summoned Pickleback before the fix. Afterward both burgers and the till stayed intact until a fresh press summoned one Pickleback and charged once. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, have the guest switch between two lettuce Classics at Pickles, then make a fresh press and fight Pickleback. Use its heart to finish the crew meal and share it during the breakout.
+
 ### 2026-12-07 — Keep gear-up Pickles on the selected burger
 
 - **Changed:** If a cook switches between Brine Heart Classics before the Dill Pickles station handles their gear-up press, both burgers stay intact and the till stays full. The cook gets a private prompt to press again.

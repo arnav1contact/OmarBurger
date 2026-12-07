@@ -338,6 +338,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						action = Shift.Action.USE_RECIPE_TOPPING
 						choice = station
 						expected_item = shift.held_item(id)
+						expected_slot = shift.active_slots.get(id, 0)
 					elif shift.phase == Shift.Phase.WON and station == Shift.Station.PICKLES:
 						action = Shift.Action.FINISH_WITH_PICKLES
 						expected_item = shift.held_item(id)

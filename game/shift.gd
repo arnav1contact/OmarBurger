@@ -341,7 +341,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.USE_RECIPE_TOPPING:
 		if phase != Phase.OPEN or choice not in [Station.PICKLES, Station.LETTUCE] or nearby_station(player.position) != choice:
 			return
-		if expected_item != held_item(id):
+		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", choice)
 			return
 		action = Action.USE
