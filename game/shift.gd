@@ -43,7 +43,7 @@ enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
 	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
-	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING,
+	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -321,12 +321,14 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.PICK_UP_BRINE_HEART:
 		_take_brine_heart(player.position)
 		return
-	if action == Action.SERVE_ORDER:
+	if action in [Action.SERVE_ORDER, Action.SERVE_ORDER_ACCEPT_HEART_LOSS]:
 		if (phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW
 				and _check_window_item(id, expected_item, expected_slot)):
 			var payout := order_offer(id)
 			if payout > 0 and payout != choice:
 				_note_cook_action(id, "Order payout changed. Check the new offer and press E again.", Station.WINDOW)
+			elif action == Action.SERVE_ORDER and order_risks_brine_heart(payout):
+				_note_cook_action(id, "Pickleback is still carrying its Brine Heart. Check the offer and press E again.", Station.WINDOW)
 			else:
 				_interact(id, Station.WINDOW, 0)
 		return
@@ -708,6 +710,14 @@ func held_item(id: int) -> Vector2i:
 func order_offer(id: int) -> int:
 	var item := held_item(id)
 	return _order_payout(item.x, item.y) if item.x in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER] else 0
+
+
+func order_clears_shift(payout: int) -> bool:
+	return not sandbox and payout > 0 and cash + payout >= target_cash
+
+
+func order_risks_brine_heart(payout: int) -> bool:
+	return enemy_drops_heart and order_clears_shift(payout)
 
 
 func _order_payout(item: int, mask: int) -> int:
@@ -1506,7 +1516,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	elif station == Station.WINDOW and item in [Item.CLASSIC_BURGER, Item.MYSTERY_BURGER]:
 		var payout := order_offer(id)
 		prompt = "E  Serve %s (+$%d)" % [_item_name(item, mask), payout]
-		if not sandbox and cash + payout >= target_cash:
+		if order_clears_shift(payout):
 			prompt += "  ·  Clears the shift"
 			if enemy_drops_heart:
 				prompt += "\nClosing now forfeits Pickleback's Brine Heart."

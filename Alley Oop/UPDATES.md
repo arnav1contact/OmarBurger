@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep the closing order when Pickleback appears mid-press
+
+- **Changed:** If a serve becomes a shift-clearing sale that would lose a live Pickleback's Brine Heart, the Order Window holds the burger until the cook makes a fresh press with the warning visible.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the recipe check queued a closing offer before the teammate summoned Pickleback. The cook kept the burger and got a private retry prompt. A fresh press accepted the risk and closed the shift once. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest press Serve just as the host summons Pickleback. After the retry prompt, defeat Pickleback before serving and check that the loose Brine Heart stays available during gear-up.
+
 ### 2026-12-07 — Warn cooks before closing on a live Pickleback
 
 - **Changed:** A shift-clearing offer at the Order Window warns the cook if serving now would forfeit the Brine Heart from a live Pickleback. Once the heart drops, it remains collectible during gear-up.

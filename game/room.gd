@@ -350,8 +350,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						expected_slot = shift.active_slots.get(id, 0)
 				Shift.Station.WINDOW:
 					if shift.phase == Shift.Phase.OPEN and not shift.scavenging.can_take(cook.position):
-						action = Shift.Action.SERVE_ORDER
 						choice = shift.order_offer(id)
+						action = Shift.Action.SERVE_ORDER_ACCEPT_HEART_LOSS if shift.order_risks_brine_heart(choice) else Shift.Action.SERVE_ORDER
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)
 					elif shift.phase in [Shift.Phase.WON, Shift.Phase.BREAKOUT_COUNTDOWN, Shift.Phase.BREAKOUT]:
@@ -369,7 +369,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i, expected_slot: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_RECIPE_TOPPING
+	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.SERVE_ORDER_ACCEPT_HEART_LOSS
 			and action not in [Shift.Action.START, Shift.Action.RETRY_BREAKOUT]):
 		_queue_action(id, action, aim, choice, expected_item, expected_slot)
 

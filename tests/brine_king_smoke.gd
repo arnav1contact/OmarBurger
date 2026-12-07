@@ -42,6 +42,8 @@ func _run() -> void:
 	if passed:
 		passed = _keep_order_presses_in_the_shift(room, client_view)
 	if passed:
+		passed = _keep_a_closing_order_when_pickleback_appears(room, client_view)
+	if passed:
 		passed = _keep_burger_when_the_offer_changes(room, client_view)
 	if passed:
 		passed = _keep_same_price_burgers_separate(room, client_view, true)
@@ -497,6 +499,42 @@ func _keep_order_presses_in_the_shift(room, client_view: Shift) -> bool:
 	room._set_menu(true)
 	kitchen.reset()
 	return started
+
+
+func _keep_a_closing_order_when_pickleback_appears(room, client_view: Shift) -> bool:
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	var window := _station_point(Shift.Station.WINDOW)
+	players[HOST].position = window
+	var burger := Vector2i(Shift.Item.CLASSIC_BURGER, 0)
+	kitchen._set_held(HOST, burger)
+	kitchen._set_held(GUEST, Vector2i(burger.x, Ingredients.flag(Ingredients.Kind.LETTUCE)))
+	var till_before_sale := kitchen.target_cash - Shift.CLASSIC_PAY
+	kitchen.cash = till_before_sale + int(Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost)
+	_press_room_key(room, KEY_E)
+	_use(GUEST, Shift.Station.PICKLES)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Pickleback is still carrying its Brine Heart. Check the offer and press E again."
+	if not _expect(client_view.phase == Shift.Phase.OPEN and client_view.cash == till_before_sale
+			and client_view.served == 0 and client_view.held_item(HOST) == burger
+			and client_view.enemy != null and client_view.enemy.kind == Mutant.Kind.PICKLEBACK
+			and retry in client_view.briefing(HOST, window) and retry not in client_view.briefing(GUEST, window),
+			"the closing press saved the burger and only prompted the cook when Pickleback appeared"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var closed := _expect(kitchen.phase == Shift.Phase.WON and kitchen.cash == kitchen.target_cash
+			and kitchen.served == 1 and kitchen.held_item(HOST) == Vector2i.ZERO
+			and kitchen.enemy == null and kitchen.mutation_loot.drop_kind == Scavenge.NO_DROP
+			and retry not in kitchen.briefing(HOST, window),
+			"a fresh closing press accepted the visible risk and cleared the shift once")
+	room._set_menu(true)
+	kitchen.reset()
+	return closed
 
 
 func _keep_burger_when_the_offer_changes(room, client_view: Shift) -> bool:
