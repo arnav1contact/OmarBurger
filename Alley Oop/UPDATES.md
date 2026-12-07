@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Make the breakout countdown hold attacks
+
+- **Changed:** Attack clicks during the breakout countdown leave the tool idle. A fresh click when the first mutant arrives animates the swing and sends the attack request.
+- **Verified:** Godot 4.5.1 headless startup, `tests/hit_marker_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the input regression caught the premature animation and queued request before the fix, then verified that both start on a fresh combat click. Mutation Lab used one offline cook.
+- **Next:** On two machines, click through the last second of the countdown with the Flamethrower and check that its first burst takes a fresh click after combat opens.
+
 ### 2026-12-07 — Show swing recovery in the reticle
 
 - **Changed:** In first person, the reticle shrinks to a dot while the equipped tool recovers, then returns to a plus when the next swing is ready. Confirmed hits still flash over either state.

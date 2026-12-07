@@ -759,6 +759,10 @@ func _assemble_mystery(id: int) -> void:
 		message = "Mystery burger ready. It's probably fine."
 
 
+func can_swing() -> bool:
+	return phase in [Phase.OPEN, Phase.BREAKOUT]
+
+
 func swing_recovering(id: int) -> bool:
 	return Time.get_ticks_msec() < int(swings.get(id, 0))
 

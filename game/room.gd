@@ -297,7 +297,7 @@ func _update_reticle(id: int, front_facing: bool, delta: float) -> void:
 		seen_hit_msec = confirmed_hit
 		hit_marker_time = HIT_MARKER_TIME if not menu.visible else 0.0
 	var hit := hit_marker_time > 0.0
-	var recovering := shift.phase in [Shift.Phase.OPEN, Shift.Phase.BREAKOUT] and shift.swing_recovering(id)
+	var recovering := shift.can_swing() and shift.swing_recovering(id)
 	var crosshair := "·" if recovering else "+"
 	reticle.text = "×" if hit else crosshair
 	reticle.modulate = Color("ffdb76") if hit else Color.WHITE
@@ -523,6 +523,8 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("start_shift") and mode == Mode.HOST:
 			request_action(Shift.Action.START)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if not shift.can_swing():
+				return
 			var forward := -local.view.global_transform.basis.z
 			local.animate_swing()
 			if shift.weapon_for(multiplayer.get_unique_id()) == Shift.Weapons.Kind.FLAMETHROWER:

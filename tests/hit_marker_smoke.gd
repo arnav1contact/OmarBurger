@@ -2,6 +2,7 @@ extends SceneTree
 
 const Room = preload("res://game/main.tscn")
 const Profiles = preload("res://game/crew_profiles.gd")
+const Player = preload("res://game/player.gd")
 const Shift = preload("res://game/shift.gd")
 const HOST := 1
 const GUEST := 2
@@ -32,9 +33,26 @@ func _check_swings(room) -> bool:
 	kitchen.cash = kitchen.target_cash
 	kitchen.tick(0.0, room.players, room._respawn)
 	kitchen.act(HOST, Shift.Action.USE, Vector3.ZERO, room.players)
+	var host: Player = room.players[HOST]
+	host.show_held(kitchen.held_model(Shift.Item.EMPTY, 0))
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	var attack := InputEventMouseButton.new()
+	attack.button_index = MOUSE_BUTTON_LEFT
+	attack.pressed = true
+	room._input(attack)
+	if not _expect(room.pending_actions.is_empty() and host.swing_tween == null,
+			"a countdown click neither queued an attack nor animated a swing"):
+		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.enemy != null, "the host started the breakout"):
 		return false
+	room._input(attack)
+	if not _expect(room.pending_actions.get(HOST, []).size() == 1 and host.swing_tween != null,
+			"a fresh click after the countdown queued and animated the swing"):
+		return false
+	room.pending_actions.clear()
+	room.mode = room.Mode.MENU
 	var swing_point := kitchen.enemy.position + Vector3(0, 0.02, 1.35)
 	room.players[GUEST].position = swing_point
 	kitchen.act(GUEST, Shift.Action.SWING, Vector3.FORWARD, room.players)
