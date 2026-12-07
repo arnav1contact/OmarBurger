@@ -36,6 +36,8 @@ func _run() -> void:
 	if passed:
 		passed = _keep_grill_press_on_selected_slot(room, client_view)
 	if passed:
+		passed = _collect_ready_patty_before_burnt(room, client_view)
+	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
@@ -691,6 +693,37 @@ func _keep_grill_press_on_selected_slot(room, client_view: Shift) -> bool:
 	room._set_menu(true)
 	kitchen.reset()
 	return collected
+
+
+func _collect_ready_patty_before_burnt(room, client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen._set_held(HOST, Vector2i(Shift.Item.CLASSIC_RAW, 0))
+	_use(HOST, Shift.Station.GRILL)
+	kitchen.tick(Shift.BURN_TIME, players, room._respawn)
+	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_RAW, 0))
+	_use(GUEST, Shift.Station.GRILL)
+	kitchen.tick(Shift.COOK_TIME, players, room._respawn)
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.held_item(HOST) == Vector2i(Shift.Item.MYSTERY_COOKED, 0)
+			and client_view.grill.size() == 1 and client_view.grill[0].item == Shift.Item.CLASSIC_RAW
+			and client_view.grill[0].time >= Shift.BURN_TIME,
+			"the first collect press took the ready Mystery Meat and left the burnt beef"):
+		return false
+	room._queue_action(GUEST, Shift.Action.USE_GRILL, Vector3.ZERO, 0, Vector2i.ZERO, 0)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var cleared := _expect(client_view.grill.is_empty() and client_view.held_item(GUEST) == Vector2i.ZERO
+			and "Scraped off a burnt patty." in client_view.message,
+			"the other cook scraped the remaining burnt patty without receiving an item")
+	room._set_menu(true)
+	kitchen.reset()
+	return cleared
 
 
 func _cook_classic(id: int) -> void:

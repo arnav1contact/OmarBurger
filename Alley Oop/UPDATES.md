@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Collect ready patties before burnt scraps
+
+- **Changed:** An empty-handed press at the Grill takes a ready patty first. If no patty is ready, the press can still scrape off a burnt one to make room.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, one collected ready Mystery Meat from beside burnt beef and the other scraped off the beef without receiving an item. The old behavior scraped first. Mutation Lab used one offline cook.
+- **Next:** On two machines, stagger two patties so one burns while the other is ready. Have one cook collect the ready patty and the other clear the scrap.
+
 ### 2026-12-07 — Keep a queued Grill press on the selected slot
 
 - **Changed:** The Grill checks the cook's slot and held item before placing or collecting a patty. A slot switch takes a fresh press, and walking away leaves the request at the Grill.

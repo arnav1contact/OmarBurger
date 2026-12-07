@@ -763,17 +763,21 @@ func _use_grill(id: int, held: int) -> void:
 		_empty_hands(id)
 		message = "Patty on the grill. Come back when it says READY."
 	elif held == Item.EMPTY:
+		var burnt_index := -1
 		for index in range(grill.size()):
 			var slot := grill[index]
-			if slot.time >= COOK_TIME:
+			if slot.time >= BURN_TIME and burnt_index == -1:
+				burnt_index = index
+			elif slot.time >= COOK_TIME and slot.time < BURN_TIME:
 				grill.remove_at(index)
-				if slot.time >= BURN_TIME:
-					message = "Scraped off a burnt patty."
-				else:
-					hands[id] = Item.CLASSIC_COOKED if slot.item == Item.CLASSIC_RAW else Item.MYSTERY_COOKED
-					message = "Cooked patty picked up. Find the bun station."
+				hands[id] = Item.CLASSIC_COOKED if slot.item == Item.CLASSIC_RAW else Item.MYSTERY_COOKED
+				message = "Cooked patty picked up. Find the bun station."
 				return
-		message = "Nothing ready yet."
+		if burnt_index >= 0:
+			grill.remove_at(burnt_index)
+			message = "Scraped off a burnt patty."
+		else:
+			message = "Nothing ready yet."
 	else:
 		message = "The grill needs a free slot, or empty hands to collect a patty."
 
