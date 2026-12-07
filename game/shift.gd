@@ -363,7 +363,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	if action in [Action.USE_RECIPE_STATION, Action.BUN_MYSTERY]:
 		var station := Station.BUNS if action == Action.BUN_MYSTERY else choice
-		if phase != Phase.OPEN or station not in [Station.BUNS, Station.PICKLES, Station.LETTUCE] or nearby_station(player.position) != station:
+		if (phase != Phase.OPEN or station not in [Station.BUNS, Station.CHEESE, Station.VODKA, Station.PICKLES, Station.LETTUCE]
+				or nearby_station(player.position) != station):
 			return
 		if expected_slot != active_slots[id] or expected_item != held_item(id):
 			var food := "patty" if station == Station.BUNS else "burger"

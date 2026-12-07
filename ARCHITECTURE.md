@@ -16,7 +16,7 @@ Clients send movement intent and reliable action requests. The host checks stati
 
 `game/ingredients.gd` lists ingredient names, prices, topping payouts, and mutation odds. Finished burgers carry a compact topping mask per player. The host rejects duplicate toppings, charges the till, decides any mutation, and advances the special after a matching burger is served. `game/props.gd` caches procedural food textures and builds the same ingredient models for the stations, grill, and player hands.
 
-During cooking, Buns, Pickles, and Lettuce requests carry the station, selected slot, item ID, and topping mask. The host checks that the shift is open and that the cook is still at that station with the same selection before assembling or topping the burger. During cooking and gear-up, Loot Pantry requests also carry the selected slot, item ID, and topping mask. Switching slots between matching items requires a fresh press at these stations.
+During cooking, requests from Buns and the four topping stations carry the station, selected slot, item ID, and topping mask. The host checks that the shift is open and that the cook is still at that station with the same selection before assembling or topping the burger. During cooking and gear-up, Loot Pantry requests also carry the selected slot, item ID, and topping mask. Switching slots between matching items requires a fresh press at these stations.
 
 A Mystery Meat press at Buns carries the displayed mutation risk. If the risk changes before the host handles the request, the patty stays in hand and the cook gets a retry prompt.
 

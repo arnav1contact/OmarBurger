@@ -40,6 +40,10 @@ func _run() -> void:
 	if passed:
 		passed = _keep_buns_on_selected_patty(room, client_view)
 	if passed:
+		passed = _keep_risky_topping_on_selected_burger(room, client_view, Shift.Station.CHEESE)
+	if passed:
+		passed = _keep_risky_topping_on_selected_burger(room, client_view, Shift.Station.VODKA)
+	if passed:
 		passed = _browse_stocked_pantry(room, client_view)
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
@@ -810,6 +814,44 @@ func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
 	return summoned
 
 
+func _keep_risky_topping_on_selected_burger(room, client_view: Shift, station: int) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen._set_held(GUEST, Vector2i(Shift.Item.MYSTERY_COOKED, 0))
+	_use(GUEST, Shift.Station.BUNS)
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	var point := _station_point(station)
+	var kind: int = Ingredients.TOPPINGS[station - Shift.Station.CHEESE]
+	var burger := Vector2i(Shift.Item.CLASSIC_BURGER, 0)
+	kitchen.pantry[kind] = 1
+	players[HOST].position = point
+	kitchen._set_held(HOST, burger)
+	kitchen.pockets[HOST][1] = burger
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Selected burger changed."
+	if not _expect(client_view.pantry[kind] == 1 and client_view.held_item(HOST) == burger
+			and kitchen.pockets[HOST][0] == burger and kitchen.active_slots[HOST] == 1
+			and retry in client_view.briefing(HOST, point) and retry not in client_view.briefing(GUEST, point),
+			"a slot switch preserved both burgers and the shared topping at %s" % Ingredients.CATALOG[kind].name):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var topped := _expect(client_view.pantry[kind] == 0
+			and client_view.held_item(HOST) == Vector2i(burger.x, Ingredients.flag(kind))
+			and kitchen.pockets[HOST][0] == burger and kitchen.mutants == 1
+			and retry not in client_view.briefing(HOST, point),
+			"a fresh press applied one topping during the fight and cleared the cook's retry prompt")
+	room._set_menu(true)
+	kitchen.reset()
+	return topped
+
+
 func _cook_classic(id: int) -> void:
 	_use(id, Shift.Station.STOCK)
 	_use(id, Shift.Station.GRILL)
@@ -1169,7 +1211,7 @@ func _station_point(station: int) -> Vector3:
 	var offset := Vector3(0, 0.02, 0.91)
 	if station in [Shift.Station.STOCK, Shift.Station.PANTRY, Shift.Station.RACK]:
 		offset = Vector3(0.74, 0.02, 0)
-	elif station in [Shift.Station.PICKLES, Shift.Station.LETTUCE]:
+	elif station in [Shift.Station.CHEESE, Shift.Station.VODKA, Shift.Station.PICKLES, Shift.Station.LETTUCE]:
 		offset = Vector3(-0.88, 0.02, 0)
 	return Shift.STATIONS[station] + offset
 

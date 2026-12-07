@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep risky toppings on the selected burger
+
+- **Changed:** The Moldy Cheese and Arch's Vodka stations now check the slot and burger from the cook's press. A slot switch preserves the burgers and the stocked topping until a fresh press.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the tests switched between identical Classics at both stations and saw only the requesting cook get a retry prompt. A fresh press used one topping on the selected burger. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest switch between identical Classics at the Moldy Cheese station while another cook keeps the mutant busy. Confirm the stock and both burgers stay intact until the guest presses again.
+
 ### 2026-12-07 — Keep Mystery Meat when the mutation risk changes
 
 - **Changed:** If a cook presses E at Buns while a mutant is loose and the fight ends before the press resolves, the Mystery Meat stays in hand. The cook sees the new risk and can choose whether to press again.
