@@ -817,9 +817,16 @@ func _grill_prompt(held: int) -> String:
 	return "Grill is empty." if grill.is_empty() else "Wait for a patty to finish."
 
 
+func _mystery_mutation_chance() -> float:
+	if enemy != null:
+		return 0.0
+	return 1.0 if mutants == 0 else 1.0 / 3.0
+
+
 func _assemble_mystery(id: int) -> void:
 	# Make the first experiment show the hook. Later experiments risk a 1-in-3 mutation.
-	if enemy == null and (mutants == 0 or mutation_rng.randf() < 1.0 / 3.0):
+	var chance := _mystery_mutation_chance()
+	if chance == 1.0 or (chance > 0.0 and mutation_rng.randf() < chance):
 		_empty_hands(id)
 		var kind := Mutant.Kind.SKITTER if mutants == 0 else mutation_rng.randi_range(0, Mutant.NAMES.size() - 1)
 		mutants += 1
@@ -1288,7 +1295,7 @@ func snapshot() -> Dictionary:
 		var left := int(swings[id]) - now
 		if left > 0:
 			swing_recovery[id] = left
-	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served,
+	return {"phase": phase, "remaining": remaining, "cash": cash, "target": target_cash, "served": served, "mutants": mutants,
 		"breakout_left": breakout_left, "exit_ready": exit_ready, "exit_crew": exit_crew,
 		"breakout_start_tray": breakout_start_tray, "next_mutant_wait": next_mutant_wait,
 		"message": message, "hands": hands, "health": health, "last_hits": last_hit_msec, "swing_recovery": swing_recovery,
@@ -1311,6 +1318,7 @@ func receive(state: Dictionary) -> void:
 	cash = state.cash
 	target_cash = state.target
 	served = state.served
+	mutants = state.get("mutants", 0)
 	breakout_left = state.breakout_left
 	next_mutant_wait = state.get("next_mutant_wait", 0.0)
 	exit_ready = state.exit_ready
@@ -1567,6 +1575,15 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	var prompt := "E interact" if station == Station.NONE else "E  %s" % station_name(station)
 	if station == Station.GRILL:
 		prompt = _grill_prompt(item)
+	elif station == Station.BUNS and item == Item.MYSTERY_COOKED:
+		var chance := _mystery_mutation_chance()
+		prompt = "E  Bun Mystery Meat"
+		if chance == 1.0:
+			prompt += "  ·  Summons %s" % Mutant.NAMES[Mutant.Kind.SKITTER]
+		elif chance > 0.0:
+			prompt += "  ·  %d%% mutation chance" % roundi(chance * 100.0)
+		else:
+			prompt += "  ·  Mutation blocked while a mutant is loose"
 	elif station == Station.PANTRY:
 		var find: int = Ingredients.FINDS[pantry_choice]
 		var data: Dictionary = Ingredients.CATALOG[find]

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Show the Mystery Meat risk at Buns
+
+- **Changed:** Cooks holding cooked Mystery Meat can see whether adding a bun will summon McSkitter, has a one-in-three mutation chance, or will skip mutation because a mutant is already loose.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. Two simulated cooks in one offline process checked all three Buns prompts through a serialized guest view and verified that the guaranteed summon still happens. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest hold cooked Mystery Meat at Buns while the host summons and defeats McSkitter. Compare the guest's prompt before, during, and after the fight.
+
 ### 2026-12-07 — Keep the Buns press on the selected patty
 
 - **Changed:** Switching slots before a queued Buns press resolves keeps both patties in inventory and gives only the cook who pressed E a retry prompt.

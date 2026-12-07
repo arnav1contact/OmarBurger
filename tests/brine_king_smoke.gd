@@ -754,6 +754,13 @@ func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
 	players[HOST].position = buns_point
 	kitchen._set_held(HOST, classic)
 	kitchen.pockets[HOST][1] = mystery
+	kitchen._set_held(GUEST, mystery)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var first_warning := "Summons McSkitter"
+	if not _expect(first_warning in client_view.briefing(GUEST, buns_point)
+			and first_warning not in client_view.briefing(HOST, buns_point),
+			"the guest saw the guaranteed first Mystery Meat summon while the beef offer stayed ordinary"):
+		return false
 	_press_room_key(room, KEY_TAB)
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
@@ -773,6 +780,17 @@ func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
 			and client_view.held_item(HOST) == Vector2i.ZERO and kitchen.pockets[HOST][0] == classic
 			and kitchen.mutants == 1 and retry not in client_view.briefing(HOST, buns_point),
 			"a fresh Buns press used the Mystery Meat and summoned one McSkitter")
+	if summoned:
+		var active_hint := client_view.briefing(GUEST, buns_point)
+		summoned = _expect("Mutation blocked while a mutant is loose" in active_hint and first_warning not in active_hint,
+				"the guest saw why the next Mystery Meat would not mutate during the fight")
+	if summoned:
+		kitchen.enemy_health = 1
+		players[HOST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+		kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, players)
+		client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+		summoned = _expect(client_view.enemy == null and "33% mutation chance" in client_view.briefing(GUEST, buns_point),
+				"the guest saw the normal risk after the first mutant fell")
 	room._set_menu(true)
 	kitchen.reset()
 	return summoned
