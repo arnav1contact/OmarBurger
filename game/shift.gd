@@ -370,7 +370,10 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 				_interact(id, Station.PANTRY, choice)
 		elif action == Action.FINISH_WITH_PICKLES:
 			if _needs_brine_topping(id, Ingredients.Kind.PICKLES):
-				_interact(id, Station.PICKLES, 0)
+				if expected_slot == active_slots[id] and expected_item == held_item(id):
+					_interact(id, Station.PICKLES, 0)
+				else:
+					_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
 		elif action in [Action.USE, Action.USE_RACK]:
 			match nearby_station(player.position):
 				Station.RACK:

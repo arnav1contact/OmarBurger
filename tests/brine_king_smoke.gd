@@ -323,13 +323,29 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			"a delayed pickles press could not start the breakout at the window"):
 		return false
 	players[HOST].position = pickles_point
+	var heart_classic := kitchen.held_item(HOST)
+	kitchen.pockets[HOST][1] = heart_classic
+	room.request_action(Shift.Action.NEXT_SLOT)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry_hint := "Selected burger changed. Check your hands and press E again."
+	if not _expect(client_view.cash == kitchen.target_cash and kitchen.active_slots[HOST] == 1
+			and client_view.held_item(HOST) == heart_classic and kitchen.pockets[HOST][0] == heart_classic
+			and retry_hint in client_view.briefing(HOST, pickles_point)
+			and retry_hint not in client_view.briefing(GUEST, pickles_point),
+			"a gear-up slot switch kept both Brine Heart Classics and the till intact"):
+		return false
 	_press_room_key(room, KEY_E)
 	_press_room_key(room, KEY_E)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room._set_menu(true)
 	var pickle_cost: int = Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.cash == kitchen.target_cash - pickle_cost
+			and kitchen.pockets[HOST][0] == heart_classic and retry_hint not in client_view.briefing(HOST, pickles_point)
 			and kitchen.enemy == null, "gear-up charged once for the pickles and completed the second burger"):
 		return false
 	kitchen.health[HOST] = 1

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep gear-up Pickles on the selected burger
+
+- **Changed:** If a cook switches between Brine Heart Classics before the Dill Pickles station handles their gear-up press, both burgers stay intact and the till stays full. The cook gets a private prompt to press again.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, queuing Tab and E with identical Brine Heart Classics spent the cash before the fix and preserved it afterward. Fresh presses charged once, and the finished Brine King healed the crew in the breakout. Mutation Lab used one offline cook.
+- **Next:** On two separate machines, check the guest's slot switch at the Loot Pantry, then repeat at Dill Pickles with two Brine Heart Classics and share the finished meal during the breakout.
+
 ### 2026-12-07 — Keep the Brine Heart when cooks switch between identical burgers
 
 - **Changed:** The Loot Pantry checks the slot the cook was holding when they pressed E. Switching slots before the host handles the press keeps the shared ingredient in stock, even when both burgers have the same toppings. Only the cook who pressed E gets the retry prompt.
