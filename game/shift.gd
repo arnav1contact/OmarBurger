@@ -323,7 +323,8 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		_take_brine_heart(player.position)
 		return
 	if action == Action.SERVE_ORDER:
-		if phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item):
+		if (phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW
+				and _check_window_item(id, expected_item, expected_slot)):
 			var payout := order_offer(id)
 			if payout > 0 and payout != choice:
 				_note_cook_action(id, "Order payout changed. Check the new offer and press E again.", Station.WINDOW)
@@ -332,7 +333,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	if action == Action.USE_BREAKOUT_WINDOW:
 		if (phase in [Phase.WON, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]
-				and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item)):
+				and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item, expected_slot)):
 			_use_breakout_window(id)
 		return
 	if action == Action.RETRY_BREAKOUT:
@@ -866,8 +867,8 @@ func tick(delta: float, players: Dictionary, respawn: Callable) -> void:
 		_finish(Phase.LOST, "SHIFT FAILED. The till is too low to buy a patty.")
 
 
-func _check_window_item(id: int, expected_item: Vector2i) -> bool:
-	if expected_item != held_item(id):
+func _check_window_item(id: int, expected_item: Vector2i, expected_slot: int) -> bool:
+	if expected_slot != active_slots[id] or expected_item != held_item(id):
 		_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.WINDOW)
 		return false
 	if cook_feedback.get(id, {}).get("station") == Station.WINDOW:

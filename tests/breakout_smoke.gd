@@ -175,14 +175,15 @@ func _escape(room) -> bool:
 		return false
 	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
 	players[GUEST].position = window_point
-	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, Vector2i.ZERO)
+	var carrier_slot: int = kitchen.active_slots[GUEST]
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, Vector2i.ZERO, carrier_slot)
 	_replay_snapshot()
 	if not _expect(viewer.tray_item == Vector2i.ZERO
 			and "Selected burger changed" in viewer.briefing(GUEST, window_point)
 			and "Selected burger changed" not in viewer.briefing(HOST, window_point),
 			"a stale delivery during the countdown prompted only the carrier to retry"):
 		return false
-	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST))
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST), carrier_slot)
 	_use(GUEST, Shift.Station.WINDOW)
 	_replay_snapshot()
 	if not _expect(viewer.remaining == 1.0 and viewer.tray_item == meal and kitchen.breakout_start_tray == meal
@@ -556,7 +557,7 @@ func _time_out(room) -> bool:
 	var empty_tray_revision := viewer.tray_revision
 	var time_before_load := kitchen.remaining
 	players[GUEST].position = Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
-	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST))
+	kitchen.act(GUEST, Shift.Action.USE_BREAKOUT_WINDOW, Vector3.ZERO, players, 0, viewer.held_item(GUEST), 0)
 	_replay_snapshot()
 	if not _expect(viewer.phase == Shift.Phase.BREAKOUT and viewer.remaining == time_before_load
 			and viewer.tray_item == saved_burger and viewer.hands[GUEST] == Shift.Item.EMPTY

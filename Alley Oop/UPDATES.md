@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep Order Window presses on the selected burger
+
+- **Changed:** Switching slots between identical burgers before an Order Window press resolves keeps both burgers in the inventory. The cook gets a private retry prompt before a sale, meal delivery, or breakout start can use the new selection.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. Two simulated cooks in one offline process verified that queued Tab and E with identical Brine Kings left the sale and breakout start pending until a fresh press. The gear-up case started prematurely before the fix. Rehearsal used one offline cook.
+- **Next:** On two machines, have the guest switch between identical burgers at the Order Window during cooking. Then have the host do the same with matching Brine Kings during gear-up and use a fresh press to start the breakout.
+
 ### 2026-12-07 — Show where the missing cooks are during the rally
 
 - **Changed:** The Stockroom rally's waiting list shows the room for each cook who still needs to reach the ring. Guests see the room from the latest host position, even while the cook's model is still moving toward it.
