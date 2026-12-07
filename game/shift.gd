@@ -43,7 +43,7 @@ enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
 	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
-	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS,
+	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_TOPPING, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
@@ -321,6 +321,10 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.PICK_UP_BRINE_HEART:
 		_take_brine_heart(player.position)
 		return
+	if action == Action.PICK_UP_FIND:
+		if phase == Phase.OPEN and choice == scavenging.drop_kind:
+			_take_scavenged_find(player.position)
+		return
 	if action in [Action.SERVE_ORDER, Action.SERVE_ORDER_ACCEPT_HEART_LOSS]:
 		if (phase == Phase.OPEN and nearby_station(player.position) == Station.WINDOW
 				and _check_window_item(id, expected_item, expected_slot)):
@@ -408,12 +412,9 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	match action:
 		Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.USE_RACK:
-			var found := scavenging.take(player.position)
-			if found != Scavenge.NO_DROP:
-				pantry[found] = mini(255, int(pantry[found]) + 1)
-				var ingredient: Dictionary = Ingredients.CATALOG[found]
-				message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
-			elif action == Action.USE_TRAY:
+			if _take_scavenged_find(player.position):
+				return
+			if action == Action.USE_TRAY:
 				_use_tray(id, choice, expected_item, expected_slot)
 			elif action == Action.USE_PANTRY:
 				_interact(id, Station.PANTRY, choice)
@@ -431,6 +432,20 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 
 func can_pick_up_brine_heart(point: Vector3) -> bool:
 	return phase in [Phase.OPEN, Phase.WON] and mutation_loot.can_take(point)
+
+
+func can_pick_up_find(point: Vector3) -> bool:
+	return phase == Phase.OPEN and scavenging.can_take(point)
+
+
+func _take_scavenged_find(point: Vector3) -> bool:
+	var found := scavenging.take(point)
+	if found == Scavenge.NO_DROP:
+		return false
+	pantry[found] = mini(255, int(pantry[found]) + 1)
+	var ingredient: Dictionary = Ingredients.CATALOG[found]
+	message = "%s (%s) sent to the crew pantry." % [ingredient.name, Ingredients.TIERS[ingredient.tier]]
+	return true
 
 
 func _take_brine_heart(point: Vector3) -> bool:

@@ -38,7 +38,7 @@ func _run() -> void:
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
 	if passed:
-		passed = _contest_heart_at_window(room, client_view)
+		passed = _contest_pickups_at_window(room, client_view)
 	if passed:
 		passed = _keep_order_presses_in_the_shift(room, client_view)
 	if passed:
@@ -401,13 +401,35 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	return healed
 
 
-func _contest_heart_at_window(room, client_view: Shift) -> bool:
+func _contest_pickups_at_window(room, client_view: Shift) -> bool:
 	room.mode = room.Mode.HOST
 	room._set_menu(false)
 	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
-	kitchen.cash = kitchen.target_cash
-	kitchen.tick(0.0, players, func(_id): pass)
 	var window := _station_point(Shift.Station.WINDOW)
+	var egg := Ingredients.Kind.BASEMENT_EGG
+	var closing_burger := Vector2i(Shift.Item.CLASSIC_BURGER, 0)
+	var till_before := kitchen.target_cash - Shift.CLASSIC_PAY
+	kitchen.cash = till_before
+	kitchen._set_held(HOST, closing_burger)
+	kitchen.scavenging.drop_loot(egg, window)
+	players[HOST].position = window
+	players[GUEST].position = window
+	room._queue_action(GUEST, Shift.Action.PICK_UP_FIND, Vector3.ZERO, egg)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	if not _expect(client_view.phase == Shift.Phase.OPEN and client_view.cash == till_before
+			and client_view.pantry[egg] == 1 and client_view.scavenging.drop_kind == Scavenge.NO_DROP
+			and client_view.held_item(HOST) == closing_burger and client_view.served == 0,
+			"when a teammate picked up the egg first, the pending pickup did not sell the closing burger"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.served == 1 and kitchen.cash == kitchen.target_cash,
+			"a fresh window press served the order and cleared the shift"):
+		return false
 	var distant_drop := Vector3(-3, 0.02, 3)
 	kitchen.mutation_loot.drop_loot(HEART, distant_drop)
 	players[HOST].position = distant_drop

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep a claimed pickup from serving an order
+
+- **Changed:** A press to pick up a scavenged ingredient stays a pickup if another cook gets there first. The cook must press again to use the nearby station.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, both reached for a Basement Egg next to the Order Window. The egg stocked once and the cook holding the closing order kept their burger until a fresh press. The regression sold the burger before the fix. Mutation Lab used one offline cook.
+- **Next:** On two machines, compete for a dropped ingredient beside a busy station and check that the losing cook keeps the item they were holding.
+
 ### 2026-12-07 — Keep the closing order when Pickleback appears mid-press
 
 - **Changed:** If a serve becomes a shift-clearing sale that would lose a live Pickleback's Brine Heart, the Order Window holds the burger until the cook makes a fresh press with the warning visible.
