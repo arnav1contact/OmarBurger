@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep food drops from interrupting Pass Tray swaps
+
+- **Changed:** A queued Pass Tray handoff still resolves at the tray if a Brine Heart or scavenged ingredient drops nearby. Picking up the drop takes a separate press.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, both requested the same swap before a Brine Heart and Basement Egg appeared. One handoff won, the other cook saw the tray retry prompt, and separate presses stocked both finds. Rehearsal used one offline cook.
+- **Next:** On two machines, have one cook finish Pickleback beside the Pass Tray while the other passes a burger. Check that both the handoff and the heart can be collected in their own presses.
+
 ### 2026-12-07 — Keep a claimed pickup from serving an order
 
 - **Changed:** A press to pick up a scavenged ingredient stays a pickup if another cook gets there first. The cook must press again to use the nearby station.

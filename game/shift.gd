@@ -354,6 +354,16 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		action = Action.USE
 	if action in [Action.USE_TRAY, Action.SHARE_BREAKOUT_MEAL] and nearby_station(player.position) != Station.HANDOFF:
 		return
+	if action == Action.USE_TRAY:
+		if phase in [Phase.OPEN, Phase.WON]:
+			_use_tray(id, choice, expected_item, expected_slot)
+		elif (phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and not exit_drill
+				and (tray_holds_ordinary_item() or _breakout_meal_slot_open())
+				and _is_brine_king(expected_item.x, expected_item.y)):
+			_use_tray(id, choice, expected_item, expected_slot)
+			if _is_brine_king(tray_item.x, tray_item.y):
+				breakout_start_tray = tray_item
+		return
 	if action == Action.USE_PANTRY:
 		if phase not in [Phase.OPEN, Phase.WON] or nearby_station(player.position) != Station.PANTRY:
 			return
@@ -364,14 +374,12 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	if action == Action.FINISH_WITH_PICKLES and nearby_station(player.position) != Station.PICKLES:
 		return
-	if (action in [Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES, Action.USE_RACK]
+	if (action in [Action.USE, Action.USE_PANTRY, Action.FINISH_WITH_PICKLES, Action.USE_RACK]
 			and _take_brine_heart(player.position)):
 		return
 	if phase == Phase.WON:
 		if action == Action.NEXT_SLOT:
 			_cycle_inventory(id)
-		elif action == Action.USE_TRAY:
-			_use_tray(id, choice, expected_item, expected_slot)
 		elif action == Action.USE_PANTRY:
 			if choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART) and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART):
 				_interact(id, Station.PANTRY, choice)
@@ -387,13 +395,6 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 					_buy_weapon(id, choice)
 				Station.WINDOW:
 					_use_breakout_window(id)
-		return
-	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE_TRAY:
-		if (not exit_drill and (tray_holds_ordinary_item() or _breakout_meal_slot_open())
-				and _is_brine_king(expected_item.x, expected_item.y)):
-			_use_tray(id, choice, expected_item, expected_slot)
-			if _is_brine_king(tray_item.x, tray_item.y):
-				breakout_start_tray = tray_item
 		return
 	if phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and action == Action.USE:
 		if nearby_station(player.position) == Station.WINDOW:
@@ -411,12 +412,10 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if phase != Phase.OPEN:
 		return
 	match action:
-		Action.USE, Action.USE_TRAY, Action.USE_PANTRY, Action.USE_RACK:
+		Action.USE, Action.USE_PANTRY, Action.USE_RACK:
 			if _take_scavenged_find(player.position):
 				return
-			if action == Action.USE_TRAY:
-				_use_tray(id, choice, expected_item, expected_slot)
-			elif action == Action.USE_PANTRY:
+			if action == Action.USE_PANTRY:
 				_interact(id, Station.PANTRY, choice)
 			else:
 				_interact(id, nearby_station(player.position), choice)

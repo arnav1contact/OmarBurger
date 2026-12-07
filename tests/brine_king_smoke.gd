@@ -673,26 +673,38 @@ func _swap_at_tray(room, client_view: Shift) -> bool:
 			"a distant request could not swap the burgers"):
 		return false
 	var observed_revision := client_view.tray_revision
-	players[GUEST].position = _station_point(Shift.Station.HANDOFF)
+	var tray_point := _station_point(Shift.Station.HANDOFF)
+	players[GUEST].position = tray_point
 	room.request_action(Shift.Action.USE)
 	# Deliver the guest's action against the same snapshot before either cook sees an update.
 	room._queue_action(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, observed_revision, client_view.held_item(GUEST), 0)
+	var egg := Ingredients.Kind.BASEMENT_EGG
+	kitchen.scavenging.drop_loot(egg, tray_point)
+	kitchen.mutation_loot.drop_loot(HEART, tray_point)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	# Another station can update shared feedback before the receiver sees the swaps.
 	_use(GUEST, Shift.Station.STOCK)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	var tray_point := _station_point(Shift.Station.HANDOFF)
 	var winner := client_view.briefing(HOST, tray_point)
 	var other_cook := client_view.briefing(GUEST, tray_point)
 	if not _expect(client_view.toppings[HOST] == pickles and client_view.toppings[GUEST] == lettuce
 			and client_view.tray_item.y == Shift.BRINE_KING_RECIPE and "Swapped Brine King" in winner
+			and client_view.mutation_loot.drop_kind == HEART and client_view.scavenging.drop_kind == egg
+			and client_view.pantry[HEART] == 0 and client_view.pantry[egg] == 0
 			and "Pass Tray changed" not in winner and "Pass Tray changed" in other_cook
 			and "Swapped Brine King" not in other_cook and "hands are full" in client_view.message
 			and "Swapped Brine King" in client_view.briefing(HOST, players[GUEST].position)
 			and "Pass Tray changed" not in client_view.briefing(GUEST, players[GUEST].position),
-			"the later station message preserved the winner's receipt and the other cook's local tray prompt"):
+			"late drops stayed on the floor while one handoff won and the other cook saw the tray retry prompt"):
 		return false
+	for kind in [HEART, egg]:
+		room.request_action(Shift.Action.USE)
+		room.network_tick = 0
+		room._physics_process(0.0)
+		if not _expect(kitchen.pantry[kind] == 1 and kitchen.tray_item.y == Shift.BRINE_KING_RECIPE,
+				"a fresh pickup stocked the ingredient without changing the tray"):
+			return false
 	players[GUEST].position = tray_point
 	_use(HOST, Shift.Station.HANDOFF)
 	kitchen.act(GUEST, Shift.Action.USE_TRAY, Vector3.ZERO, players, observed_revision, client_view.held_item(GUEST), 0)
