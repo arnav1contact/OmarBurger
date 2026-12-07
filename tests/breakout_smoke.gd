@@ -282,9 +282,12 @@ func _escape(room) -> bool:
 
 	_begin_bite(GUEST)
 	_replay_snapshot()
+	var shared_meal_hint := "Brine King already shared this attempt."
 	if not _expect(host_heal not in viewer.briefing(HOST, tray_point)
-			and guest_heal not in viewer.briefing(GUEST, Shift.EXIT_POINT),
-			"heal confirmations expired after the tray feedback window"):
+			and guest_heal not in viewer.briefing(GUEST, Shift.EXIT_POINT)
+			and shared_meal_hint in viewer.briefing(HOST, tray_point)
+			and shared_meal_hint in viewer.briefing(GUEST, Shift.EXIT_POINT),
+			"both cooks still saw that the meal was shared after the heal confirmations expired"):
 		return false
 	var wave_callouts := ["Incoming: The Bunshee near the Stockroom", "Incoming: The Jawbreaker near the Pass Tray"]
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
@@ -508,6 +511,7 @@ func _dodge_bite(room) -> bool:
 
 
 func _time_out(room) -> bool:
+	var shared_meal_hint := "Brine King already shared this attempt."
 	_act(HOST, Shift.Action.START)
 	_win_shift()
 	var saved_burger := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
@@ -533,7 +537,8 @@ func _time_out(room) -> bool:
 	_act(GUEST, Shift.Action.NEXT_SLOT)
 	_replay_snapshot()
 	if not _expect(viewer.enemy != null and viewer.tray_item == Vector2i.ZERO
-			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position),
+			and "Order Window to load your Brine King" in viewer.briefing(GUEST, players[GUEST].position)
+			and shared_meal_hint not in viewer.briefing(GUEST, players[GUEST].position),
 			"the carrier could still load the first meal after the mutant arrived"):
 		return false
 	var empty_tray_revision := viewer.tray_revision
@@ -571,8 +576,9 @@ func _time_out(room) -> bool:
 	_replay_snapshot()
 	if not _expect(viewer.tray_item == Vector2i.ZERO and viewer.breakout_start_tray == saved_burger
 			and viewer.hands[HOST] == Shift.Item.CLASSIC_BURGER
-			and "Order Window to load" not in viewer.briefing(HOST, players[HOST].position),
-			"the spent meal could not be replaced with a second burger"):
+			and "Order Window to load" not in viewer.briefing(HOST, players[HOST].position)
+			and shared_meal_hint in viewer.briefing(HOST, players[HOST].position),
+			"the cook carrying a spare could see why a second meal could not be loaded"):
 		return false
 	var before := kitchen.remaining
 	_bait_bites(GUEST, 3)
@@ -636,7 +642,8 @@ func _time_out(room) -> bool:
 	_replay_snapshot()
 	var guest_combat := viewer.briefing(GUEST, tray_point)
 	if not _expect(viewer.tray_item == saved_burger and viewer.health[GUEST] == 2
-			and "E  Share Brine King" in guest_combat and wait_hint not in guest_combat,
+			and "E  Share Brine King" in guest_combat and wait_hint not in guest_combat
+			and shared_meal_hint not in guest_combat,
 			"a countdown press kept the meal and health intact and combat offered a fresh share"):
 		return false
 	room.request_action(Shift.Action.USE)

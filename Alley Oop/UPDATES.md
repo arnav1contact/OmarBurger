@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep the shared meal status visible during breakout
+
+- **Changed:** After the crew shares a Brine King, the breakout HUD keeps that status visible through the rest of the attempt. A retry shows the restored meal and the regular share prompt.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, both HUDs kept the status after the personal heal notices expired. The cook carrying a spare saw the status at the Order Window, and the retry offered the restored meal again. Rehearsal used one offline cook.
+- **Next:** On two machines, share the Brine King after a bite, then have the cook carrying a spare check their HUD at the Order Window. Retry after a timeout and check that both cooks see the restored meal.
+
 ### 2026-12-07 — Point cooks to the last Brine King ingredient
 
 - **Changed:** During gear-up, a cook holding a pickled Classic gets directions to the Loot Pantry when a Brine Heart is in stock. Holding a Brine Heart Classic points them to Dill Pickles at the kitchen topping bench. An empty pantry says it is out of hearts.

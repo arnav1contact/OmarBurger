@@ -1377,6 +1377,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 					total_heal += _brine_king_heal_for(cook_id)
 				meal += "  ·  +%d health total for %d injured cook%s" % [total_heal, injured, "" if injured == 1 else "s"]
 			meal += _brine_king_tray_extras()
+		elif tray_item == Vector2i.ZERO and _is_brine_king(breakout_start_tray.x, breakout_start_tray.y):
+			meal = "\nBrine King already shared this attempt."
 		var weapon: String = Weapons.CATALOG[weapon_for(id)].name
 		var feedback := message
 		if bite_target != 0 and bite_windup > 0.0:
