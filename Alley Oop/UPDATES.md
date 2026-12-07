@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-07 — Keep Mystery Meat when the mutation risk changes
+
+- **Changed:** If a cook presses E at Buns while a mutant is loose and the fight ends before the press resolves, the Mystery Meat stays in hand. The cook sees the new risk and can choose whether to press again.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, the Buns test queued a press during the fight, defeated McSkitter before resolving it, and saw the held patty and private retry prompt. A fresh press used the patty with the updated risk. Mutation Lab used one offline cook.
+- **Next:** On two machines, have the guest press E at Buns as the host lands the finishing hit. Compare the guest's prompt and held patty before making a fresh press.
+
 ### 2026-12-07 — Show the Mystery Meat risk at Buns
 
 - **Changed:** Cooks holding cooked Mystery Meat can see whether adding a bun will summon McSkitter, has a one-in-three mutation chance, or will skip mutation because a mutant is already loose.

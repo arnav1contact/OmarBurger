@@ -23,6 +23,7 @@ const BRINE_KING_BONUS := 10
 const MAX_HEALTH := 3
 const SLOT_COUNT := 3
 const BITE_RANGE := 0.85
+const MYSTERY_MUTATION_CHANCE := 1.0 / 3.0
 const MUTANT_CHASE_MAX_Z := 10.29
 const BREAKOUT_PURSUIT_MARGIN := 0.35
 const BREAKOUT_TIME := 60.0
@@ -43,10 +44,11 @@ enum Phase { READY, OPEN, WON, LOST, BREAKOUT, ESCAPED, BREAKOUT_LOST, BREAKOUT_
 enum Action {
 	USE, DISCARD, SWING, START, NEXT_SLOT, JUMP, SLIDE, USE_TRAY, USE_PANTRY,
 	FINISH_WITH_PICKLES, PICK_UP_BRINE_HEART, SERVE_ORDER, USE_BREAKOUT_WINDOW, SHARE_BREAKOUT_MEAL,
-	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_STATION, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND, USE_GRILL,
+	USE_RACK, RETRY_BREAKOUT, USE_RECIPE_STATION, SERVE_ORDER_ACCEPT_HEART_LOSS, PICK_UP_FIND, USE_GRILL, BUN_MYSTERY,
 }
 enum Item { EMPTY, CLASSIC_RAW, MYSTERY_RAW, CLASSIC_COOKED, MYSTERY_COOKED, CLASSIC_BURGER, MYSTERY_BURGER }
 enum GrillOffer { NOTHING, COLLECT, SCRAPE }
+enum MysteryRisk { BLOCKED, POSSIBLE, GUARANTEED }
 enum Station { NONE = -1, STOCK, MYSTERY, GRILL, BUNS, WINDOW, CHEESE, VODKA, PICKLES, LETTUCE, HANDOFF, PANTRY, RACK }
 
 const NAMES := ["empty hands", "Raw Ground Beef", "Raw Omar's Mystery Meat", "Grilled Ground Beef", "Grilled Omar's Mystery Meat", "Classic Burger", "Mystery Burger"]
@@ -359,16 +361,21 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			cook_feedback.erase(id)
 		_use_grill(id, expected_item.x)
 		return
-	if action == Action.USE_RECIPE_STATION:
-		if phase != Phase.OPEN or choice not in [Station.BUNS, Station.PICKLES, Station.LETTUCE] or nearby_station(player.position) != choice:
+	if action in [Action.USE_RECIPE_STATION, Action.BUN_MYSTERY]:
+		var station := Station.BUNS if action == Action.BUN_MYSTERY else choice
+		if phase != Phase.OPEN or station not in [Station.BUNS, Station.PICKLES, Station.LETTUCE] or nearby_station(player.position) != station:
 			return
 		if expected_slot != active_slots[id] or expected_item != held_item(id):
-			var food := "patty" if choice == Station.BUNS else "burger"
-			_note_cook_action(id, "Selected %s changed. Check your hands and press E again." % food, choice)
+			var food := "patty" if station == Station.BUNS else "burger"
+			_note_cook_action(id, "Selected %s changed. Check your hands and press E again." % food, station)
 			return
-		if choice == Station.BUNS and cook_feedback.get(id, {}).get("station") == Station.BUNS:
-			cook_feedback.erase(id)
-		_interact(id, choice, 0)
+		if station == Station.BUNS:
+			if expected_item.x == Item.MYSTERY_COOKED and (action != Action.BUN_MYSTERY or choice != mystery_bun_risk()):
+				_note_cook_action(id, "Mutation risk changed. Check the Buns prompt and press E again.", station)
+				return
+			if cook_feedback.get(id, {}).get("station") == station:
+				cook_feedback.erase(id)
+		_interact(id, station, 0)
 		return
 	if action in [Action.USE_TRAY, Action.SHARE_BREAKOUT_MEAL] and nearby_station(player.position) != Station.HANDOFF:
 		return
@@ -817,16 +824,16 @@ func _grill_prompt(held: int) -> String:
 	return "Grill is empty." if grill.is_empty() else "Wait for a patty to finish."
 
 
-func _mystery_mutation_chance() -> float:
+func mystery_bun_risk() -> int:
 	if enemy != null:
-		return 0.0
-	return 1.0 if mutants == 0 else 1.0 / 3.0
+		return MysteryRisk.BLOCKED
+	return MysteryRisk.GUARANTEED if mutants == 0 else MysteryRisk.POSSIBLE
 
 
 func _assemble_mystery(id: int) -> void:
 	# Make the first experiment show the hook. Later experiments risk a 1-in-3 mutation.
-	var chance := _mystery_mutation_chance()
-	if chance == 1.0 or (chance > 0.0 and mutation_rng.randf() < chance):
+	var risk := mystery_bun_risk()
+	if risk == MysteryRisk.GUARANTEED or (risk == MysteryRisk.POSSIBLE and mutation_rng.randf() < MYSTERY_MUTATION_CHANCE):
 		_empty_hands(id)
 		var kind := Mutant.Kind.SKITTER if mutants == 0 else mutation_rng.randi_range(0, Mutant.NAMES.size() - 1)
 		mutants += 1
@@ -1576,14 +1583,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	if station == Station.GRILL:
 		prompt = _grill_prompt(item)
 	elif station == Station.BUNS and item == Item.MYSTERY_COOKED:
-		var chance := _mystery_mutation_chance()
 		prompt = "E  Bun Mystery Meat"
-		if chance == 1.0:
-			prompt += "  ·  Summons %s" % Mutant.NAMES[Mutant.Kind.SKITTER]
-		elif chance > 0.0:
-			prompt += "  ·  %d%% mutation chance" % roundi(chance * 100.0)
-		else:
-			prompt += "  ·  Mutation blocked while a mutant is loose"
+		match mystery_bun_risk():
+			MysteryRisk.GUARANTEED:
+				prompt += "  ·  Summons %s" % Mutant.NAMES[Mutant.Kind.SKITTER]
+			MysteryRisk.POSSIBLE:
+				prompt += "  ·  %d%% mutation chance" % roundi(MYSTERY_MUTATION_CHANCE * 100.0)
+			MysteryRisk.BLOCKED:
+				prompt += "  ·  Mutation blocked while a mutant is loose"
 	elif station == Station.PANTRY:
 		var find: int = Ingredients.FINDS[pantry_choice]
 		var data: Dictionary = Ingredients.CATALOG[find]

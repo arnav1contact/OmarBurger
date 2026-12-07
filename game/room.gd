@@ -353,6 +353,9 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						choice = station
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)
+						if station == Shift.Station.BUNS and expected_item.x == Shift.Item.MYSTERY_COOKED:
+							action = Shift.Action.BUN_MYSTERY
+							choice = shift.mystery_bun_risk()
 					elif shift.phase == Shift.Phase.WON and station == Shift.Station.PICKLES:
 						action = Shift.Action.FINISH_WITH_PICKLES
 						expected_item = shift.held_item(id)
@@ -378,7 +381,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _send_action(action: int, aim: Vector3, choice: int, expected_item: Vector2i, expected_slot: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.USE_GRILL
+	if (mode == Mode.HOST and players.has(id) and action >= Shift.Action.USE and action <= Shift.Action.BUN_MYSTERY
 			and action not in [Shift.Action.START, Shift.Action.RETRY_BREAKOUT]):
 		_queue_action(id, action, aim, choice, expected_item, expected_slot)
 

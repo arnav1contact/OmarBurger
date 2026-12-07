@@ -785,12 +785,26 @@ func _keep_buns_on_selected_patty(room, client_view: Shift) -> bool:
 		summoned = _expect("Mutation blocked while a mutant is loose" in active_hint and first_warning not in active_hint,
 				"the guest saw why the next Mystery Meat would not mutate during the fight")
 	if summoned:
+		kitchen._set_held(HOST, mystery)
+		_press_room_key(room, KEY_E)
 		kitchen.enemy_health = 1
-		players[HOST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
-		kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, players)
+		players[GUEST].position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+		kitchen.act(GUEST, Shift.Action.SWING, Vector3.FORWARD, players)
+		room.network_tick = 0
+		room._physics_process(0.0)
 		client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-		summoned = _expect(client_view.enemy == null and "33% mutation chance" in client_view.briefing(GUEST, buns_point),
-				"the guest saw the normal risk after the first mutant fell")
+		var risk_retry := "Mutation risk changed. Check the Buns prompt and press E again."
+		summoned = _expect(client_view.enemy == null and client_view.held_item(HOST) == mystery
+				and "33% mutation chance" in client_view.briefing(GUEST, buns_point)
+				and risk_retry in client_view.briefing(HOST, buns_point)
+				and risk_retry not in client_view.briefing(GUEST, buns_point),
+				"a press made during the fight saved the Mystery Meat when a teammate opened the mutation chance")
+		if summoned:
+			_press_room_key(room, KEY_E)
+			room.network_tick = 0
+			room._physics_process(0.0)
+			summoned = _expect(kitchen.held_item(HOST) != mystery and risk_retry not in kitchen.briefing(HOST, buns_point),
+					"a fresh press used the patty after the cook could see the updated risk")
 	room._set_menu(true)
 	kitchen.reset()
 	return summoned
