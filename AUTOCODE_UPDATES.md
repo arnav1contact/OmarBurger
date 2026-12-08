@@ -979,3 +979,9 @@ __________
 - Starting revision: `09850f5743de`
 - Checks: Godot startup, Mutation Lab regression, Crew movement regression, Slide regression, and two-player shift passed
 - Changed files: `Alley Oop/UPDATES.md`, `game/shift.gd`, `tests/brine_king_smoke.gd`
+
+### Checkpoint 30
+
+- Starting revision: `78e0f03e360b`
+- Checks: Godot startup, Mutation Lab regression, Crew movement regression, Slide regression, and two-player shift passed
+- Changed files: `Alley Oop/UPDATES.md`, `game/shift.gd`, `tests/brine_king_smoke.gd`

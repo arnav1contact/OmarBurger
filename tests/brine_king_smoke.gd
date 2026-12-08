@@ -118,6 +118,18 @@ func _play_recipe(client_view: Shift) -> bool:
 			"a blocked press saved the recipe and left the shared mutant warning visible"):
 		return false
 	var window := _station_point(Shift.Station.WINDOW)
+	var spawn_point := kitchen.enemy.position
+	kitchen.enemy.position = Vector3(-4.6, 0, 8.2)
+	_use(HOST, Shift.Station.WINDOW)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	client_view.update_visuals(0.1, true)
+	var pursuit_hint := "Pickleback is in the Break Room. Defeat it for a Brine Heart."
+	if not _expect("Pickleback is loose!" not in client_view.message
+			and pursuit_hint in kitchen.briefing(HOST, window)
+			and pursuit_hint in client_view.briefing(GUEST, window),
+			"both cooks saw Pickleback's current room after the summon message was replaced"):
+		return false
+	kitchen.enemy.position = spawn_point
 	var heart_warning := "Closing now forfeits Pickleback's Brine Heart."
 	if not _expect(heart_warning not in client_view.briefing(GUEST, window),
 			"an order below the target did not warn about forfeiting the heart"):
@@ -139,6 +151,7 @@ func _play_recipe(client_view: Shift) -> bool:
 		kitchen.act(id, Shift.Action.SWING, Vector3.FORWARD, players)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.enemy == null and client_view.mutation_loot.drop_kind == HEART
+			and pursuit_hint not in client_view.briefing(GUEST, window)
 			and client_view.mutation_loot.drop_position.is_equal_approx(drop_at)
 			and client_view.scavenging.drop_kind == Ingredients.Kind.BASEMENT_EGG
 			and "Collect the Brine Heart in the Kitchen" in client_view.briefing(GUEST, pickles_point),

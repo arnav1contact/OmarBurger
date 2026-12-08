@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Help the crew find a live Pickleback
+
+- **Changed:** During cooking, the HUD names the room containing the recipe-spawned Pickleback and reminds the crew it drops a Brine Heart. The room cue clears when Pickleback falls and the dropped heart takes over.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed with the multiplayer fixtures using two simulated cooks in one offline process. The recipe test moved Pickleback to the Break Room, replaced the summon notice at the Order Window, and checked that the location still appeared for both cooks and cleared after the kill.
+- **Next:** On separate machines, have one cook lead Pickleback out of the kitchen while the other uses the HUD to find the fight and collect the heart afterward.
+
 ### 2026-12-08 — Keep the Brine Heart location visible during cooking
 
 - **Changed:** After Pickleback drops a Brine Heart, cooks outside pickup range can see its room even after later station messages appear. In range, they see the pickup prompt. Once someone banks the heart, the location clears.

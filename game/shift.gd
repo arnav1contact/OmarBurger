@@ -1788,6 +1788,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			feedback = COUNTER_OPEN_HINT
 	if not event_hint.is_empty():
 		feedback = event_hint + "\n" + feedback
+	if enemy_drops_heart and enemy != null:
+		feedback += "\nPickleback is in %s. Defeat it for a Brine Heart." % room_location(enemy.position)
 	feedback += _loose_brine_heart_hint(point) + _cook_feedback_for(id, station)
 	var holding := _item_name(item, mask)
 	var extras := Ingredients.topping_names(toppings.get(id, 0))
