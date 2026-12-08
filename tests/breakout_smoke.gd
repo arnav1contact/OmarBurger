@@ -389,6 +389,9 @@ func _escape(room) -> bool:
 	for index in range(Shift.BREAKOUT_MUTANTS.size()):
 		if not _expect(kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[index], "the next mutant spawned in order"):
 			return false
+		var kind: int = kitchen.enemy.kind
+		var max_health: int = Shift.Mutant.HITS[kind]
+		var specimen: String = Shift.Mutant.NAMES[kind]
 		if kitchen.breakout_left == 1:
 			kitchen.remaining = 2.0
 		for swing in range(2):
@@ -398,6 +401,12 @@ func _escape(room) -> bool:
 			if kitchen.enemy_health > int(Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].damage):
 				players[GUEST].position = point + Vector3(0, 0.02, 1.35)
 				_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
+				_replay_snapshot()
+				var health_hint := "%s %d/%d HP" % [specimen, kitchen.enemy_health, max_health]
+				if not _expect(health_hint in kitchen.briefing(HOST, players[HOST].position)
+						and health_hint in viewer.briefing(GUEST, players[GUEST].position),
+						"both cooks saw the active mutant's updated health after a nonlethal hit"):
+					return false
 			players[HOST].position = point + Vector3(0, 0.02, 1.35)
 			_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 			await create_timer(0.85).timeout
@@ -407,7 +416,8 @@ func _escape(room) -> bool:
 		if kitchen.breakout_left > 0:
 			_replay_snapshot()
 			kitchen.update_visuals(0.0, false)
-			if not _expect("2s" in guest_warning.text and guest_warning.text == host_warning.text,
+			if not _expect("2s" in guest_warning.text and guest_warning.text == host_warning.text
+					and " HP" not in viewer.briefing(GUEST, players[GUEST].position),
 					"both views showed the full warning when the next mutant was queued"):
 				return false
 			viewer.update_visuals(0.7, true)
@@ -1008,11 +1018,13 @@ func _interrupt_teammates_bite() -> bool:
 	var saved_teammate := "You stopped a bite on a teammate."
 	var host_hint := viewer.briefing(HOST, players[HOST].position)
 	var guest_hint := viewer.briefing(GUEST, players[GUEST].position)
+	var health_hint := "%s %d/%d HP" % [Shift.Mutant.NAMES[viewer.enemy.kind], initial_health - 2, initial_health]
 	if not _expect(viewer.enemy != null and viewer.enemy_health == initial_health - 2
 			and viewer.bite_target == 0 and viewer.bite_windup == 0.0
 			and "Bite interrupted!" in viewer.message and not viewer.enemy.bite_warning.visible
 			and saved in host_hint and saved not in guest_hint
 			and saved_teammate in guest_hint and saved_teammate not in host_hint
+			and health_hint in host_hint and health_hint in guest_hint
 			and "+2s for the crew" in host_hint and "+2s for the crew" in guest_hint
 			and is_equal_approx(viewer.remaining, time_before_rescue + 2.0),
 			"the flamethrower rescued a teammate from three metres and added two seconds"):

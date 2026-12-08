@@ -969,9 +969,11 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 			enemy_stagger_left = BREAKOUT_INTERRUPT_STAGGER
 			enemy.hurt_pose = BREAKOUT_INTERRUPT_STAGGER
 			enemy_hit_wait = Mutant.BITE_DELAYS[enemy.kind]
-			message = "Bite interrupted! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
+			message = "Bite interrupted!"
+		elif phase == Phase.BREAKOUT:
+			message = "WHACK!"
 		else:
-			message = "WHACK! %s has %d hits left." % [Mutant.NAMES[enemy.kind], enemy_health]
+			message = "WHACK! %s has %d HP left." % [Mutant.NAMES[enemy.kind], enemy_health]
 
 
 func _in_reach(from: Vector3, to: Vector3, aim: Vector3, reach: float) -> bool:
@@ -1530,7 +1532,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		return "BREAKOUT IN %ds  ·  Health %d/%d\n%s equipped\n%s%s" % [
 			ceili(remaining), health.get(id, MAX_HEALTH), MAX_HEALTH, weapon, _incoming_mutant_hint(), meal_hint]
 	if phase == Phase.BREAKOUT:
-		var goal := "Flatten the mutants (%d left)" % breakout_left
+		var goal: String
 		var route := ""
 		if breakout_left == 0:
 			var rally := "You're at the Stockroom exit" if exit_ready.has(id) else "Rally at the Stockroom exit"
@@ -1540,6 +1542,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			route = _rally_route_hint(point)
 		elif enemy == null:
 			goal = _incoming_mutant_hint()
+		else:
+			goal = "%s %d/%d HP  ·  %d mutants left" % [Mutant.NAMES[enemy.kind], enemy_health, Mutant.HITS[enemy.kind], breakout_left]
 		var station := nearby_station(point)
 		var meal := _breakout_load_hint(id, station)
 		if _is_brine_king(tray_item.x, tray_item.y):

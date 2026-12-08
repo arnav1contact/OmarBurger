@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Show the active mutant's health during breakout
+
+- **Changed:** The breakout HUD shows the active mutant's name and current and maximum health beside the remaining mutant count. Incoming alerts and the Stockroom rally take over that line between fights and after the final mutant falls.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, host and guest briefings agreed after a hit, health stayed visible alongside the rescue confirmation, and the previous mutant's health cleared before the next spawn. Rehearsal and Mutation Lab each used one offline cook.
+- **Next:** In a two-machine playtest, give one cook a spatula and the other a spiked bat. Compare the health readout after both tools land and through the next spawn.
+
 ### 2026-12-08 — Confirm whose Brine King stayed in hand
 
 - **Changed:** When two cooks try to load the Pass Tray during the countdown or combat, the cook whose Brine King stays in hand now sees why their handoff was declined.
