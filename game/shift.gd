@@ -632,10 +632,10 @@ func _buy_weapon(id: int, choice: int) -> void:
 	if weapon_for(id) == kind:
 		message = "%s is already equipped." % weapon.name
 	elif rack_shortfall(choice) > 0:
+		var denial := "The till can't cover %s ($%d)" % [weapon.name, weapon.price]
 		if phase == Phase.OPEN:
-			message = "Keep $%d in the till for a patty. %s costs $%d." % [MYSTERY_COST, weapon.name, weapon.price]
-		else:
-			_note_cook_action(id, "The till can't cover %s ($%d)." % [weapon.name, weapon.price], Station.RACK)
+			denial += " and the $%d patty reserve" % MYSTERY_COST
+		_note_cook_action(id, denial + ".", Station.RACK)
 	else:
 		arms[id] = kind
 		if not sandbox:

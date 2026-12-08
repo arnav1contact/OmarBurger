@@ -100,18 +100,27 @@ func _rack_reserves_patty_cash(room) -> bool:
 	if not _expect("E equip Flamethrower" in viewer.briefing(HOST, rack_point, choice),
 			"the sale made the flamethrower available at the rack"):
 		return false
+	var window_point: Vector3 = players[GUEST].position
+	players[GUEST].position = rack_point
 	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
+	room._queue_action(GUEST, Shift.Action.USE_RACK, Vector3.ZERO, choice)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
 	_replay_snapshot()
 	var buyer_hint := viewer.briefing(HOST, rack_point, choice)
 	var teammate_hint := viewer.briefing(GUEST, rack_point, choice)
-	var equipped := viewer.weapon_for(HOST) == tool and viewer.cash == Shift.MYSTERY_COST
+	var guest_away_hint := viewer.briefing(GUEST, window_point, choice)
+	var denial := "can't cover Flamethrower"
+	var equipped := viewer.weapon_for(HOST) == tool and viewer.weapon_for(GUEST) == Weapons.Kind.SPATULA
+	var reserve := viewer.cash == Shift.MYSTERY_COST
 	kitchen.reset()
-	return _expect(equipped and "Flamethrower already equipped" in buyer_hint and "short" not in buyer_hint
-			and "$%d short" % price in teammate_hint and "E equip" not in teammate_hint,
-			"a fresh press kept the patty reserve and showed each cook their own offer")
+	return _expect(equipped and reserve and "Flamethrower equipped. Left-click" in buyer_hint
+			and "Flamethrower equipped. Left-click" in teammate_hint
+			and "Flamethrower already equipped" in buyer_hint and "short" not in buyer_hint
+			and "$%d short" % price in teammate_hint and "E equip" not in teammate_hint
+			and denial in teammate_hint and denial not in buyer_hint and denial not in guest_away_hint,
+			"competing cooking-shift purchases kept the equip confirmation and showed the denial only to the guest at the rack")
 
 
 func _escape(room) -> bool:
@@ -121,8 +130,11 @@ func _escape(room) -> bool:
 		return false
 	var starting_cash := kitchen.cash
 	kitchen.cash = Weapons.CATALOG[Weapons.Kind.SPIKED_BAT].price
-	_use(HOST, Shift.Station.RACK, Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT))
-	if not _expect(kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA and "patty" in kitchen.message,
+	var bat_choice := Weapons.STOCK.find(Weapons.Kind.SPIKED_BAT)
+	_use(HOST, Shift.Station.RACK, bat_choice)
+	var blocked_offer := kitchen.briefing(HOST, players[HOST].position, bat_choice)
+	if not _expect(kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA
+			and "can't cover Spiked Bat" in blocked_offer and "patty reserve" in blocked_offer,
 			"the open shift reserved enough cash for another patty"):
 		return false
 	kitchen.cash = starting_cash

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Keep competing tool purchases clear during cooking
+
+- **Changed:** When two cooks try to buy the last tool the till can cover during cooking, the crew keeps seeing the equip confirmation. The cook who missed out gets a private patty reserve notice at the Weapon Rack.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. In one offline process with two simulated cooks, a burger sale funded one flamethrower. The host processed both purchases in one update, left the patty reserve, and sent the shared confirmation and private denial in the snapshot. The denial disappeared from the guest's briefing away from the rack. Mutation Lab used one offline cook.
+- **Next:** On separate machines, have two cooks try to buy a flamethrower just after a sale brings the till to $20. Compare both prompts, then have the denied cook step away from the rack and check that $2 remains.
+
 ### 2026-12-08 — Show equipped tools correctly during cooking
 
 - **Changed:** The Weapon Rack shows the buyer that their tool is already equipped while teammates still see what it would cost them to buy one.
