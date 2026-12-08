@@ -144,6 +144,16 @@ func _play_recipe(client_view: Shift) -> bool:
 			and "Collect the Brine Heart in the Kitchen" in client_view.briefing(GUEST, pickles_point),
 			"the loose heart showed where to go before another summon"):
 		return false
+	_use(HOST, Shift.Station.WINDOW)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var loose_heart := "Brine Heart still on the floor in the Kitchen."
+	var pickup_point := drop_at + Vector3(0, 0.02, 0.9)
+	if not _expect("Pick up its Brine Heart" not in client_view.message
+			and loose_heart in client_view.briefing(GUEST, window)
+			and "E  Pick up Brine Heart" in client_view.briefing(GUEST, pickup_point)
+			and loose_heart not in client_view.briefing(GUEST, pickup_point),
+			"a later station message kept the heart location visible until the cook reached pickup range"):
+		return false
 	var cash_after_defeat := kitchen.cash
 	kitchen.cash = kitchen.target_cash - kitchen.order_offer(GUEST)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
@@ -165,6 +175,7 @@ func _play_recipe(client_view: Shift) -> bool:
 		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(client_view.pantry[HEART] == 1 and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP
+			and loose_heart not in client_view.briefing(GUEST, window)
 			and "Summons Pickleback for a Brine Heart" in client_view.briefing(GUEST, pickles_point),
 			"competing pickups gave the pantry one heart and made the mutation available again"):
 		return false

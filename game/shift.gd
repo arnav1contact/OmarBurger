@@ -1715,8 +1715,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
 		if id == 1 and can_confirm_breakout_without_heart():
 			start_hint = "Press E again at the Order Window to start without the Brine Heart."
-		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
-			start_hint += "\nBrine Heart still on the floor in %s." % room_location(mutation_loot.drop_position)
+		start_hint += _loose_brine_heart_hint(point)
 		if prep_station == Station.HANDOFF:
 			tray_hint += "  ·  Tab switch slots\n%s" % _tray_prompt(hands.get(id, Item.EMPTY))
 		if has_breakout_meal:
@@ -1789,7 +1788,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			feedback = COUNTER_OPEN_HINT
 	if not event_hint.is_empty():
 		feedback = event_hint + "\n" + feedback
-	feedback += _cook_feedback_for(id, station)
+	feedback += _loose_brine_heart_hint(point) + _cook_feedback_for(id, station)
 	var holding := _item_name(item, mask)
 	var extras := Ingredients.topping_names(toppings.get(id, 0))
 	if not extras.is_empty():
@@ -1801,6 +1800,12 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	return "%02d:%02d   ·   Till $%d / $%d   ·   Orders %d   ·   Health %d/%d\nClassic $%d  /  Mystery $%d   ·   Special: %s (+$%d)\nHolding: %s\n%s   ·   Q toss   ·   LMB %s\n%s\n%s" % [
 		floori(seconds / 60.0), seconds % 60, cash, target_cash, served, health.get(id, MAX_HEALTH), MAX_HEALTH, CLASSIC_PAY, MYSTERY_PAY,
 		special, Ingredients.SPECIAL_BONUS, holding, prompt, equipped, inventory_text(id), feedback]
+
+
+func _loose_brine_heart_hint(point: Vector3) -> String:
+	if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
+		return "\nBrine Heart still on the floor in %s." % room_location(mutation_loot.drop_position)
+	return ""
 
 
 static func room_location(point: Vector3) -> String:

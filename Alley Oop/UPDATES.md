@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Keep the Brine Heart location visible during cooking
+
+- **Changed:** After Pickleback drops a Brine Heart, cooks outside pickup range can see its room even after later station messages appear. In range, they see the pickup prompt. Once someone banks the heart, the location clears.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. Both fixtures used two simulated cooks in one offline process. The recipe test defeated Pickleback, replaced the original drop message with an Order Window interaction, and checked the location and pickup prompts before and after collection.
+- **Next:** On separate machines, have one cook defeat Pickleback while the other is in another room. Keep cooking and see whether the second cook can find and bank the heart using the HUD.
+
 ### 2026-12-08 — Explain when the crew uses the last Brine Heart
 
 - **Changed:** If a teammate uses the last available Brine Heart before a queued gear-up pickle press resolves, the cook at the pickle bench gets a private notice and keeps their Classic and cash.
