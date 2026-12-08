@@ -522,10 +522,22 @@ func _prep_pickles_while_guest_collects_heart(room, client_view: Shift) -> bool:
 	kitchen.act(GUEST, Shift.Action.PICK_UP_BRINE_HEART, Vector3.ZERO, players)
 	var heart_choice := Ingredients.FINDS.find(HEART)
 	players[HOST].position = _station_point(Shift.Station.PANTRY)
-	kitchen.act(HOST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(HOST), 0)
-	var passed := _expect(kitchen.held_item(HOST).y == (Shift.BRINE_KING_RECIPE | lettuce)
-			and kitchen.pantry[HEART] == 0 and kitchen.phase == Shift.Phase.WON,
-			"the heart another cook recovered finished the burger before breakout")
+	players[GUEST].position = pickles_point
+	var classic := Vector2i(Shift.Item.CLASSIC_BURGER, 0)
+	kitchen._set_held(GUEST, classic)
+	var cash_before := kitchen.cash
+	room._queue_action(HOST, Shift.Action.USE_PANTRY, Vector3.ZERO, heart_choice, kitchen.held_item(HOST), 0)
+	room._queue_action(GUEST, Shift.Action.FINISH_WITH_PICKLES, Vector3.ZERO, 0, classic, 0)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var unavailable := "No Brine Heart available. Your Classic is still in hand."
+	var passed := _expect(client_view.held_item(HOST).y == (Shift.BRINE_KING_RECIPE | lettuce)
+			and client_view.held_item(GUEST) == classic and client_view.cash == cash_before
+			and client_view.pantry[HEART] == 0 and client_view.phase == Shift.Phase.WON
+			and unavailable in client_view.briefing(GUEST, pickles_point)
+			and unavailable not in client_view.briefing(HOST, pickles_point),
+			"using the last heart finished one meal and explained privately why the other purchase was canceled")
 	room._set_menu(true)
 	kitchen.reset()
 	return passed

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Explain when the crew uses the last Brine Heart
+
+- **Changed:** If a teammate uses the last available Brine Heart before a queued gear-up pickle press resolves, the cook at the pickle bench gets a private notice and keeps their Classic and cash.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. With two simulated cooks in one offline process, the first cook finished a Brine King and only the second cook saw why their pickle purchase was canceled. The duplicate finish test also passed.
+- **Next:** In a two-machine playtest, have one cook add the final heart as the other orders pickles for a second burger. Compare the prompts and inventory on both screens.
+
 ### 2026-12-08 — Prep pickles while a teammate recovers the heart
 
 - **Changed:** During gear-up, the pickle bench lets cooks prepare a Classic while a Brine Heart is on the floor or in the pantry. Adding pickles to a lettuce-topped Classic during gear-up leaves it ready for the heart.

@@ -452,10 +452,13 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			_interact(id, Station.PANTRY, choice)
 		return
 	if action == Action.FINISH_WITH_PICKLES:
+		var item := held_item(id)
 		if (phase == Phase.WON and nearby_station(player.position) == Station.PICKLES
-				and _can_add_gear_up_pickles(id)):
-			if expected_slot != active_slots[id] or expected_item != held_item(id):
+				and item.x == Item.CLASSIC_BURGER and (item.y & Ingredients.flag(Ingredients.Kind.PICKLES)) == 0):
+			if expected_slot != active_slots[id] or expected_item != item:
 				_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
+			elif not _can_add_gear_up_pickles(id):
+				_note_cook_action(id, "No Brine Heart available. Your Classic is still in hand.", Station.PICKLES)
 			elif gear_up_pickle_shortfall() > 0:
 				_note_cook_action(id, "The till can't cover Dill Pickles.", Station.PICKLES)
 			else:
