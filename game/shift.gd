@@ -1738,7 +1738,7 @@ func _rack_prompt(id: int, choice: int) -> String:
 	var browse := "← / → browse   ·   "
 	var offer := "E equip %s (%s)" % [weapon.name, "free practice" if sandbox else "$%d" % weapon.price]
 	var shortfall := rack_shortfall(choice)
-	if phase == Phase.WON and weapon_for(id) == kind:
+	if weapon_for(id) == kind:
 		offer = "%s already equipped" % weapon.name
 	elif shortfall > 0:
 		offer = "%s ($%d)  ·  $%d short" % [weapon.name, weapon.price, shortfall]

@@ -72,37 +72,46 @@ func _run() -> void:
 
 func _rack_reserves_patty_cash(room) -> bool:
 	_act(HOST, Shift.Action.START)
-	var bat := Weapons.Kind.SPIKED_BAT
-	var choice := Weapons.STOCK.find(bat)
-	var price: int = Weapons.CATALOG[bat].price
+	var tool := Weapons.Kind.FLAMETHROWER
+	var choice := Weapons.STOCK.find(tool)
+	var price: int = Weapons.CATALOG[tool].price
 	var rack_point: Vector3 = Shift.STATIONS[Shift.Station.RACK] + Vector3(0.74, 0.02, 0)
 	players[HOST].position = rack_point
-	kitchen.cash = price
+	players[GUEST].position = Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	kitchen.hands[GUEST] = Shift.Item.CLASSIC_BURGER
+	var payout := kitchen.order_offer(GUEST)
+	kitchen.cash = price + Shift.MYSTERY_COST - payout
 	_replay_snapshot()
 	var rack_hint := viewer.briefing(HOST, rack_point, choice)
 	room.mode = room.Mode.HOST
+	room._queue_action(GUEST, Shift.Action.SERVE_ORDER, Vector3.ZERO, payout,
+		kitchen.held_item(GUEST), kitchen.active_slots[GUEST])
 	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
-	# Model an order payout arriving before the host handles the rack press.
-	kitchen.cash += Shift.MYSTERY_COST
 	room.network_tick = 0
 	room._physics_process(0.0)
 	if not _expect(kitchen.cash == price + Shift.MYSTERY_COST
+			and kitchen.phase == Shift.Phase.OPEN and kitchen.held_item(GUEST) == Vector2i.ZERO
 			and kitchen.weapon_for(HOST) == Weapons.Kind.SPATULA
-			and "$%d short" % Shift.MYSTERY_COST in rack_hint
+			and "$%d short" % payout in rack_hint
 			and "patty reserve" in rack_hint and "E equip" not in rack_hint,
-			"a cooking-shift rack press during a shortfall did not spend the pending payout"):
+			"a cooking-shift rack press during a shortfall did not spend the guest's pending sale"):
 		return false
 	_replay_snapshot()
-	if not _expect("E equip Spiked Bat" in viewer.briefing(HOST, rack_point, choice),
-			"the payout made the bat available at the rack"):
+	if not _expect("E equip Flamethrower" in viewer.briefing(HOST, rack_point, choice),
+			"the sale made the flamethrower available at the rack"):
 		return false
 	room.request_action(Shift.Action.USE, Vector3.ZERO, choice)
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room.mode = room.Mode.MENU
-	var equipped := kitchen.weapon_for(HOST) == bat and kitchen.cash == Shift.MYSTERY_COST
+	_replay_snapshot()
+	var buyer_hint := viewer.briefing(HOST, rack_point, choice)
+	var teammate_hint := viewer.briefing(GUEST, rack_point, choice)
+	var equipped := viewer.weapon_for(HOST) == tool and viewer.cash == Shift.MYSTERY_COST
 	kitchen.reset()
-	return _expect(equipped, "a fresh press equipped the bat and kept enough cash for a patty")
+	return _expect(equipped and "Flamethrower already equipped" in buyer_hint and "short" not in buyer_hint
+			and "$%d short" % price in teammate_hint and "E equip" not in teammate_hint,
+			"a fresh press kept the patty reserve and showed each cook their own offer")
 
 
 func _escape(room) -> bool:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Show equipped tools correctly during cooking
+
+- **Changed:** The Weapon Rack shows the buyer that their tool is already equipped while teammates still see what it would cost them to buy one.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. In the breakout fixture, two simulated cooks shared one offline process. The guest's queued burger sale made the flamethrower affordable, a fresh press left exactly the patty reserve, and the snapshot showed the buyer's equipped status and the teammate's shortfall. Mutation Lab used one offline cook.
+- **Next:** Repeat the sale and purchase with two cooks on separate machines. Compare the rack prompts on both screens and check the remaining till.
+
 ### 2026-12-07 — Show the patty reserve at the Weapon Rack
 
 - **Changed:** During cooking, the rack shows the shortfall after setting aside cash for a patty. If another cook's sale makes the tool affordable, equipping it takes a fresh press.
