@@ -414,6 +414,25 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			and kitchen.toppings[HOST] == Shift.BRINE_HEART and kitchen.cash == kitchen.target_cash,
 			"a shortfall press kept the heart and did not spend cash that became available later"):
 		return false
+	var bat := Shift.Weapons.Kind.SPIKED_BAT
+	var bat_choice := Shift.Weapons.STOCK.find(bat)
+	players[GUEST].position = _station_point(Shift.Station.RACK)
+	kitchen.cash = Shift.Weapons.CATALOG[bat].price
+	room._queue_action(GUEST, Shift.Action.USE_RACK, Vector3.ZERO, bat_choice)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var pickle_denial := "The till can't cover Dill Pickles."
+	if not _expect(client_view.cash == 0 and client_view.weapon_for(GUEST) == bat
+			and client_view.held_item(HOST) == Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_HEART)
+			and "Spiked Bat equipped" in client_view.message
+			and pickle_denial in client_view.briefing(HOST, pickles_point)
+			and pickle_denial not in client_view.briefing(GUEST, pickles_point)
+			and pickle_denial not in client_view.briefing(HOST, window_point),
+			"a competing purchase kept the equip confirmation and gave only the cook at the pickle bench a denial"):
+		return false
+	kitchen.cash = kitchen.target_cash
 	_press_room_key(room, KEY_E)
 	players[HOST].position = _station_point(Shift.Station.WINDOW)
 	room.network_tick = 0

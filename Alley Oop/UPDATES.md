@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Keep gear-up purchase results clear
+
+- **Changed:** If a weapon purchase spends the cash before a queued Brine King finish, the cook at the pickle bench keeps their burger and gets a private notice. The crew still sees the weapon equip confirmation.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. With two simulated cooks in one offline process, a bat purchase and a pickle request reached the same host update. The host spent the till once and sent the denial only to the cook at the bench. After the fixture replenished the till, fresh presses finished and shared the burger.
+- **Next:** On separate machines, have one cook buy the last affordable weapon while the other presses Finish at the pickle bench. Compare the confirmation, denial, and burger on both screens.
+
 ### 2026-12-08 — Show the pickle shortfall during gear-up
 
 - **Changed:** The Dill Pickles bench shows how much cash the crew is short when finishing a Brine King. When cash becomes available, the cook makes a fresh press to finish the burger.
