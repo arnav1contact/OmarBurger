@@ -1312,6 +1312,11 @@ func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -
 			and viewer.health[GUEST] == 2 and viewer.breakout_start_tray == meal,
 			"competing tray requests reserved one meal and kept both cooks' inventory and health consistent"):
 		return false
+	var kept_hint := "The Pass Tray already has a Brine King. Yours is still in your hands."
+	if not _expect(kept_hint in viewer.briefing(GUEST, tray_point)
+			and kept_hint not in viewer.briefing(HOST, tray_point),
+			"only the cook whose meal stayed in hand saw why the handoff did not go through"):
+		return false
 	if not combat_started:
 		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
 	room.mode = room.Mode.HOST

@@ -416,11 +416,13 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		if phase in [Phase.OPEN, Phase.WON]:
 			_use_tray(id, choice, expected_item, expected_slot)
 		elif (phase in [Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT] and not exit_drill
-				and (tray_holds_ordinary_item() or _breakout_meal_slot_open())
 				and _is_brine_king(expected_item.x, expected_item.y)):
-			_use_tray(id, choice, expected_item, expected_slot)
-			if _is_brine_king(tray_item.x, tray_item.y):
-				breakout_start_tray = tray_item
+			if tray_holds_ordinary_item() or _breakout_meal_slot_open():
+				_use_tray(id, choice, expected_item, expected_slot)
+				if _is_brine_king(tray_item.x, tray_item.y):
+					breakout_start_tray = tray_item
+			elif choice != tray_revision and _is_brine_king(tray_item.x, tray_item.y) and held_item(id) == expected_item:
+				_note_cook_action(id, "The Pass Tray already has a Brine King. Yours is still in your hands.", Station.HANDOFF)
 		return
 	if action == Action.USE_PANTRY:
 		if phase not in [Phase.OPEN, Phase.WON] or nearby_station(player.position) != Station.PANTRY:
