@@ -53,6 +53,16 @@ func _check_rehearsal(room) -> bool:
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and "SOLO BREAKOUT REHEARSAL" in room.hud.text,
 			"the order window started the usual countdown and labeled the solo rehearsal"):
 		return false
+	var countdown := kitchen.remaining
+	_press(room, KEY_ESCAPE)
+	room._physics_process(1.0)
+	if not _expect(room.menu.visible and kitchen.remaining == countdown,
+			"opening the solo menu froze the rehearsal countdown"):
+		return false
+	_press(room, KEY_ESCAPE)
+	if not _expect(not room.menu.visible and kitchen.remaining < countdown,
+			"closing the menu resumed the rehearsal countdown"):
+		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	if not _expect(kitchen.phase == Shift.Phase.BREAKOUT and kitchen.remaining == Shift.BREAKOUT_TIME
 			and kitchen.enemy != null and kitchen.enemy.kind == Shift.BREAKOUT_MUTANTS[0],

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Pause the room during solo practice
+
+- **Changed:** Opening the menu pauses the room simulation in Mutation Lab and solo breakout rehearsal. Closing it resumes the current bite, countdown, or attempt. The crew's normal kitchen keeps running while menus are open.
+- **Verified:** Godot 4.5.1 headless startup, `tests/lab_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/breakout_smoke.gd` passed. A solo lab cook paused a Jawbreaker mid-windup and countered after resuming. A solo rehearsal cook paused and resumed the breakout countdown. The regular breakout fixture used two simulated cooks in one offline process.
+- **Next:** Use the lab to practice the Jawbreaker dodge, then try the same cue with a teammate during the two-machine breakout playtest.
+
 ### 2026-12-08 — Practice breakout counters in Mutation Lab
 
 - **Changed:** Mutation Lab specimens now wind up their bites and open a counter on a miss with the same timing and prompts as the breakout. Landed practice bites still leave the cook unharmed.

@@ -192,7 +192,7 @@ func _movement_input(yaw: float) -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
-	if mode == Mode.MENU:
+	if mode == Mode.MENU or (menu.visible and (lab_scene or shift.rehearsal)):
 		return
 	var local_id := multiplayer.get_unique_id()
 	var local: Player = players.get(local_id)

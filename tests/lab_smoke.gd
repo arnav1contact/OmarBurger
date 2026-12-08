@@ -151,6 +151,15 @@ func _practice_counter(lab) -> bool:
 	if not _expect(kitchen.bite_target == 1 and "Bite incoming!" in kitchen.briefing(1, cook.position),
 			"the lab warned the cook before the specimen bit"):
 		return false
+	var windup := kitchen.bite_windup
+	_press(KEY_ESCAPE)
+	lab._physics_process(1.0)
+	if not _expect(lab.menu.visible and kitchen.bite_target == 1 and kitchen.bite_windup == windup,
+			"the lab menu froze a bite mid-windup"):
+		return false
+	_press(KEY_ESCAPE)
+	if not _expect(not lab.menu.visible, "closing the lab menu resumed practice"):
+		return false
 	cook.position = specimen_point + Vector3(0, 0.02, 1.25)
 	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, lab.players, lab._respawn)
 	if not _expect(kitchen.enemy_counter_open and "Counter open!" in kitchen.briefing(1, cook.position),
