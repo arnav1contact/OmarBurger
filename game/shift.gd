@@ -1141,6 +1141,9 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 	remaining = maxf(0.0, remaining - delta)
 	if enemy != null and remaining > 0.0:
 		_tick_enemy(delta, players, respawn)
+		if remaining <= 0.0:
+			_finish_breakout(Phase.BREAKOUT_LOST, true)
+			return
 	if breakout_left == 0:
 		if exit_crew.is_empty():
 			exit_crew = PackedInt32Array(players.keys())
@@ -1160,9 +1163,11 @@ func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> voi
 			_spawn_breakout_mutant()
 
 
-func _finish_breakout(outcome: int) -> void:
+func _finish_breakout(outcome: int, knockout_timeout := false) -> void:
 	var headline := "BREAKOUT CLEARED! The whole crew got out."
-	if outcome == Phase.BREAKOUT_LOST:
+	if knockout_timeout:
+		headline = "BREAKOUT FAILED. A knockout used up the crew's remaining time."
+	elif outcome == Phase.BREAKOUT_LOST:
 		headline = "BREAKOUT FAILED. Time ran out during the fight." if breakout_left > 0 else "BREAKOUT FAILED. Time ran out during the rally."
 	var total := BREAKOUT_MUTANTS.size()
 	var recap := "%s\n%d / %d mutants defeated  ·  Knockouts %d" % [headline, total - breakout_left, total, breakout_knockouts]

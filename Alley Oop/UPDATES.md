@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Explain when a knockout ends the breakout
+
+- **Changed:** The breakout recap tells the crew when a knockout penalty used up their remaining time. Fight and rally timeouts still report where the clock expired.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/brine_king_smoke.gd` passed. In one offline process with two simulated cooks, a bite knocked out the guest with two seconds left and both views showed the knockout recap. The fixture also checked ordinary fight and rally timeouts. Brine King used two simulated cooks in one offline process, and rehearsal used one offline cook.
+- **Next:** In a two-machine playtest, compare the recap after a late knockout with the recap after a run that times out naturally.
+
 ### 2026-12-08 — Start weapon recovery on the first click
 
 - **Changed:** A swing click now puts the reticle into recovery immediately. A second click before the host processes the swing leaves the first attack and animation intact.

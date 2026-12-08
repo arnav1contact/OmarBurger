@@ -66,6 +66,8 @@ func _run() -> void:
 	if passed:
 		passed = _load_meal_at_breakout_tray(room, true, false)
 	if passed:
+		passed = _knockout_runs_out_clock()
+	if passed:
 		passed = _large_rally(room)
 	if passed:
 		print("PASS: two offline cooks carried weapons and one Brine King into a breakout, defeated three mutants, rallied to escape, and retried after timeout.")
@@ -663,6 +665,28 @@ func _dodge_bite(room) -> bool:
 	return _expect(viewer.enemy.snapshot_position.distance_to(missed_at) > 0.0
 			and "is after you" in viewer.briefing(HOST, players[HOST].position),
 			"pursuit resumed after the missed-bite recovery")
+
+
+func _knockout_runs_out_clock() -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.health[GUEST] = 1
+	_begin_bite(GUEST)
+	if not _expect(kitchen.bite_target == GUEST, "the guest was targeted before the last bite"):
+		return false
+	kitchen.remaining = Shift.BREAKOUT_BITE_WINDUP + 2.0
+	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
+	_replay_snapshot()
+	var recap := "A knockout used up the crew's remaining time."
+	var passed := _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.remaining == 0.0
+			and viewer.health[GUEST] == Shift.MAX_HEALTH and viewer.enemy == null
+			and "Knockouts 1" in viewer.message and recap in viewer.briefing(GUEST, players[GUEST].position)
+			and recap in kitchen.briefing(HOST, players[HOST].position),
+			"both cooks saw that a knockout spent the remaining clock")
+	kitchen.reset()
+	return passed
 
 
 func _time_out(room) -> bool:
