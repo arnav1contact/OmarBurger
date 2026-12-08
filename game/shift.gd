@@ -112,6 +112,7 @@ var grill_looks: Array[int] = [-1, -1]
 var breakout_left := 0
 var breakout_knockouts := 0
 var breakout_counter_hits := 0
+var breakout_rescue_time := 0.0
 var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
@@ -217,6 +218,7 @@ func reset() -> void:
 	breakout_left = 0
 	breakout_knockouts = 0
 	breakout_counter_hits = 0
+	breakout_rescue_time = 0.0
 	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
@@ -948,6 +950,7 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 			enemy_rescue_bonus_awarded = true
 			rescue_bonus = BREAKOUT_RESCUE_BONUS
 			remaining += rescue_bonus
+			breakout_rescue_time += rescue_bonus
 			bonus_note = " +%ds for the crew." % int(rescue_bonus)
 		_note_cook_action(bite_target, "A teammate stopped the bite aimed at you." + bonus_note)
 		_note_cook_action(id, "You stopped a bite on a teammate." + bonus_note)
@@ -1113,6 +1116,7 @@ func _queue_breakout() -> void:
 	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
 	breakout_counter_hits = 0
+	breakout_rescue_time = 0.0
 	breakout_meal_heal = 0
 	exit_ready.clear()
 	exit_crew.clear()
@@ -1188,6 +1192,8 @@ func _finish_breakout(outcome: int, knockout_timeout := false) -> void:
 		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), exit_crew.size()]
 	if outcome == Phase.ESCAPED:
 		recap += "  ·  %.1fs left" % remaining
+	if breakout_rescue_time > 0.0:
+		recap += "\nTeammate rescues added %ds." % int(breakout_rescue_time)
 	if not exit_drill and breakout_meal_heal > 0:
 		recap += "\nBrine King restored %d health across the crew." % breakout_meal_heal
 	_finish(outcome, recap)

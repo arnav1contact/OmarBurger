@@ -1135,8 +1135,22 @@ func _interrupt_teammates_bite() -> bool:
 	if not _expect(viewer.breakout_left == 0 and viewer.remaining == Shift.BREAKOUT_MIN_RALLY_TIME + 2.0,
 			"the final mutant's first rescue added time on top of the minimum rally clock"):
 		return false
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	var recap := "Teammate rescues added 6s."
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST
+			and recap in kitchen.briefing(HOST, players[HOST].position)
+			and recap in viewer.briefing(GUEST, players[GUEST].position),
+			"both cooks saw the three clock bonuses without counting the repeat rescue"):
+		return false
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	var passed := _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Teammate rescues added" not in viewer.message,
+			"a retry with no rescue bonus omitted the previous attempt's total")
 	kitchen.reset()
-	return true
+	return passed
 
 
 func _counter_missed_bite() -> bool:

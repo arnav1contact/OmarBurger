@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Show rescue time in the breakout recap
+
+- **Changed:** The breakout recap shows how many seconds teammate rescues earned for the crew. Only rescues that awarded time contribute to the total.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, three first rescues and one repeat rescue produced a six-second total on both views. A retry without a rescue omitted the total. Rehearsal used one offline cook.
+- **Next:** In a two-machine playtest, compare time left and rescue time across two clears with the same loadout.
+
 ### 2026-12-08 — Count counter hits in the breakout recap
 
 - **Changed:** The breakout recap shows how many bonus counter hits the crew landed in that attempt. Retries and solo replays start the count at zero.
