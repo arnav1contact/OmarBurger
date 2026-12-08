@@ -111,6 +111,7 @@ var grill_models: Array[Node3D] = [null, null]
 var grill_looks: Array[int] = [-1, -1]
 var breakout_left := 0
 var breakout_knockouts := 0
+var breakout_counter_hits := 0
 var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
@@ -215,6 +216,7 @@ func reset() -> void:
 	mutation_loot.reset()
 	breakout_left = 0
 	breakout_knockouts = 0
+	breakout_counter_hits = 0
 	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
@@ -934,6 +936,8 @@ func _swing(id: int, point: Vector3, aim: Vector3) -> void:
 	if enemy_counter_open:
 		enemy_counter_open = false
 		damage += 1
+		if phase == Phase.BREAKOUT:
+			breakout_counter_hits += 1
 		_note_cook_action(id, "Counter hit! +1 damage.")
 	enemy_health = maxi(0, enemy_health - damage)
 	var interrupted_bite := phase == Phase.BREAKOUT and bite_target != 0 and bite_target != id
@@ -1108,6 +1112,7 @@ func _queue_breakout() -> void:
 		cook_feedback.clear()
 	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
+	breakout_counter_hits = 0
 	breakout_meal_heal = 0
 	exit_ready.clear()
 	exit_crew.clear()
@@ -1175,7 +1180,8 @@ func _finish_breakout(outcome: int, knockout_timeout := false) -> void:
 	elif outcome == Phase.BREAKOUT_LOST:
 		headline = "BREAKOUT FAILED. Time ran out during the fight." if breakout_left > 0 else "BREAKOUT FAILED. Time ran out during the rally."
 	var total := BREAKOUT_MUTANTS.size()
-	var recap := "%s\n%d / %d mutants defeated  ·  Knockouts %d" % [headline, total - breakout_left, total, breakout_knockouts]
+	var recap := "%s\n%d / %d mutants defeated  ·  Knockouts %d  ·  Counter hits %d" % [
+		headline, total - breakout_left, total, breakout_knockouts, breakout_counter_hits]
 	if exit_drill:
 		recap = "EXIT DRILL COMPLETE." if outcome == Phase.ESCAPED else "EXIT DRILL FAILED. Time ran out."
 	if breakout_left == 0:

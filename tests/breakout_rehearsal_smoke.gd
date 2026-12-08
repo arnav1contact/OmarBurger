@@ -118,6 +118,7 @@ func _check_replay_clear(room, meal: Vector2i) -> bool:
 	cook.position = Shift.EXIT_POINT
 	room._physics_process(0.0)
 	if not _expect(kitchen.phase == Shift.Phase.ESCAPED and kitchen.tray_item == Vector2i.ZERO
+			and "Counter hits 0" in room.hud.text
 			and "E at the Order Window to replay the breakout" in room.hud.text,
 			"a successful rehearsal offered replay after the meal was shared"):
 		return false

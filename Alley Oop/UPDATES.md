@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Count counter hits in the breakout recap
+
+- **Changed:** The breakout recap shows how many bonus counter hits the crew landed in that attempt. Retries and solo replays start the count at zero.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, one claimed opening and one expired opening produced a count of one. A retry without counters showed zero. One offline rehearsal cook also saw zero after clearing with ordinary swings. Mutation Lab used one offline cook.
+- **Next:** Compare the seconds remaining and counter hits from a fast spiked-bat clear and a dodge-focused clear in solo rehearsal, then try both approaches with the crew.
+
 ### 2026-12-08 — Replay a successful solo breakout rehearsal
 
 - **Changed:** After escaping in solo rehearsal, the cook can press E at the Order Window to replay from the first wave. The replay restores the starting Brine King and keeps the equipped weapon and remaining till.

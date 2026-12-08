@@ -1199,9 +1199,23 @@ func _counter_missed_bite() -> bool:
 	kitchen.swings.erase(HOST)
 	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
-	var passed := _expect(viewer.enemy_health == initial_health - 4
+	if not _expect(viewer.enemy_health == initial_health - 4
 			and counter_note not in viewer.briefing(HOST, strike_point),
-			"letting the next missed-bite opening expire left the late swing at normal damage")
+			"letting the next missed-bite opening expire left the late swing at normal damage"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST
+			and "Counter hits 1" in kitchen.briefing(HOST, strike_point)
+			and "Counter hits 1" in viewer.briefing(GUEST, strike_point),
+			"both cooks saw only the claimed counter in the attempt recap"):
+		return false
+	_use(HOST, Shift.Station.WINDOW)
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	kitchen.tick(Shift.BREAKOUT_TIME, players, _respawn)
+	_replay_snapshot()
+	var passed := _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and "Counter hits 0" in viewer.message,
+			"the next attempt counted its own counter hits")
 	kitchen.reset()
 	return passed
 
