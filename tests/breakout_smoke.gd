@@ -34,6 +34,8 @@ func _run() -> void:
 	await physics_frame
 	var passed := _rack_reserves_patty_cash(room)
 	if passed:
+		passed = _remind_host_about_stowed_meal(room)
+	if passed:
 		passed = await _escape(room)
 	if passed:
 		passed = _time_out(room)
@@ -121,6 +123,38 @@ func _rack_reserves_patty_cash(room) -> bool:
 			and "$%d short" % price in teammate_hint and "E equip" not in teammate_hint
 			and denial in teammate_hint and denial not in buyer_hint and denial not in guest_away_hint,
 			"competing cooking-shift purchases kept the equip confirmation and showed the denial only to the guest at the rack")
+
+
+func _remind_host_about_stowed_meal(room) -> bool:
+	_act(HOST, Shift.Action.START)
+	_win_shift()
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	kitchen._set_held(HOST, meal)
+	_act(HOST, Shift.Action.NEXT_SLOT)
+	var window_point := Shift.STATIONS[Shift.Station.WINDOW] + Vector3(0, 0.02, 0.91)
+	var stowed_hint := "Tab to select your stowed Brine King"
+	if not _expect(stowed_hint in kitchen.briefing(HOST, window_point)
+			and stowed_hint not in kitchen.briefing(GUEST, window_point),
+			"gear-up reminded only the host about their stowed Brine King"):
+		return false
+	for step in range(Shift.SLOT_COUNT - 1):
+		_act(HOST, Shift.Action.NEXT_SLOT)
+	if not _expect("load your Brine King and start" in kitchen.briefing(HOST, window_point)
+			and stowed_hint not in kitchen.briefing(HOST, window_point),
+			"selecting the stowed meal updated the host's start prompt"):
+		return false
+	players[HOST].position = window_point
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	var loaded := _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.tray_item == meal
+			and viewer.held_item(HOST) == Vector2i.ZERO,
+			"starting the breakout loaded the selected meal for the crew")
+	kitchen.reset()
+	return loaded
 
 
 func _escape(room) -> bool:

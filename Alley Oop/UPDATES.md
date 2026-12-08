@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Remind the host about a stowed Brine King
+
+- **Changed:** During gear-up with an empty Pass Tray, the host gets a reminder to select their stowed Brine King before starting the breakout. Selecting it brings up the prompt to load the meal and start at the Order Window.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, only the host carrying a stowed Brine King saw the reminder. After the host selected it and pressed E at the Order Window, the guest's snapshot showed the exact meal on the Pass Tray and the countdown underway. Mutation Lab used one offline cook.
+- **Next:** In a two-machine playtest, have the host pocket a Brine King before shift close. Check that the reminder appears during gear-up and that both cooks see the meal on the tray when the host starts the breakout.
+
 ### 2026-12-08 — Keep patty purchases at the selected crate
 
 - **Changed:** A patty purchase stays with the crate and inventory slot selected when the cook pressed E. Moving to the other crate leaves the till intact, and a slot switch prompts that cook to press again.

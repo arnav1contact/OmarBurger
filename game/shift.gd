@@ -1582,7 +1582,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		if id == 1 and _can_load_breakout_meal(id):
 			start_hint = "E at the Order Window to load your Brine King and start"
 			tray_hint = "Your Brine King will go on the empty Pass Tray."
-		elif id != 1 and tray_item == Vector2i.ZERO:
+		elif tray_item == Vector2i.ZERO:
 			var delivery_hint := _breakout_load_hint(id)
 			if not delivery_hint.is_empty():
 				tray_hint = delivery_hint.strip_edges()
