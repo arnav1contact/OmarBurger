@@ -323,14 +323,19 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
 	if not _expect(kitchen.pantry[HEART] == 0, "gear-up still rejected a heart pickup out of range"):
 		return false
-	for id in [GUEST, HOST]:
-		players[id].position = pickup_point
-		kitchen.act(id, Shift.Action.USE, Vector3.ZERO, players)
+	players[GUEST].position = pickup_point
+	room._queue_action(GUEST, Shift.Action.PICK_UP_BRINE_HEART, Vector3.ZERO, 0)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
-	if not _expect(client_view.mutation_loot.drop_kind == Scavenge.NO_DROP and client_view.pantry[HEART] == 1
+	var changed_offer := "Brine King prep changed. Check the pantry and Pass Tray, then press E again."
+	if not _expect(client_view.phase == Shift.Phase.WON
+			and client_view.mutation_loot.drop_kind == Scavenge.NO_DROP and client_view.pantry[HEART] == 1
 			and loose_heart_hint not in client_view.briefing(GUEST, _station_point(Shift.Station.RACK))
-			and loose_heart_hint not in kitchen.briefing(HOST, _station_point(Shift.Station.WINDOW)),
-			"the two pickup attempts stocked one heart and cleared both location cues"):
+			and changed_offer in kitchen.briefing(HOST, _station_point(Shift.Station.WINDOW))
+			and changed_offer not in client_view.briefing(GUEST, _station_point(Shift.Station.WINDOW)),
+			"the guest's pickup stocked one heart and kept the stale start from closing gear-up"):
 		return false
 	players[GUEST].position = _station_point(Shift.Station.PANTRY)
 	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice, kitchen.held_item(GUEST), 0)

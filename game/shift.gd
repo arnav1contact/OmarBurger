@@ -1056,9 +1056,13 @@ func _use_breakout_window(id: int, accept_heart_loss := false) -> void:
 	if phase == Phase.WON:
 		if sandbox:
 			return
-		if id == 1 and _breakout_would_leave_heart() and not (accept_heart_loss and breakout_heart_warning):
-			breakout_heart_warning = true
-			return
+		if id == 1:
+			if accept_heart_loss and not can_confirm_breakout_without_heart():
+				_note_cook_action(id, "Brine King prep changed. Check the pantry and Pass Tray, then press E again.", Station.WINDOW)
+				return
+			if not accept_heart_loss and _breakout_would_leave_heart():
+				breakout_heart_warning = true
+				return
 		if _can_load_breakout_meal(id):
 			_load_breakout_meal(id)
 		if id == 1:

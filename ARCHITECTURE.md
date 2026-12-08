@@ -6,7 +6,7 @@ Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main
 
 ## Authority and synchronization
 
-When starting the breakout would leave a loose Brine Heart behind and the crew has no Brine King ready, the host's first Order Window press opens a warning. A separate press with that warning visible can start the countdown. Picking up the heart clears the warning.
+When starting the breakout would leave a loose Brine Heart behind and the crew has no Brine King ready, the host's first Order Window press opens a warning. A separate press with that warning visible can start the countdown. Picking up the heart clears the warning and invalidates queued confirmations, so the host gets a fresh choice after the crew recovers it.
 
 An Order Window press that shows the Brine Heart warning carries that choice to the host. If an ordinary serve request would now clear the shift and remove a live Pickleback eligible to drop the heart, the host keeps the burger in hand and asks the cook to check the updated offer.
 

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Let the crew use a Brine Heart recovered at the last moment
+
+- **Changed:** If a guest recovers the loose Brine Heart just before the host's confirmation is handled, gear-up stays open. The host gets a private prompt to check the pantry and Pass Tray before starting.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. Two simulated cooks in one offline process queued the pickup and confirmation for the same host update. The heart reached the pantry, the countdown stayed closed, and the crew finished and shared a Brine King. Deliberate starts without a loose heart pickup still passed.
+- **Next:** On separate machines, have the guest pick up the heart as the host confirms the start. Check that the new prompt gives the crew a chance to finish the recipe.
+
 ### 2026-12-08 — Confirm before leaving a loose Brine Heart behind
 
 - **Changed:** If a Brine Heart is still on the floor and the crew has no Brine King ready, the host gets a warning before starting breakout. The crew can retrieve the heart, or the host can press E again at the window to start without it.
