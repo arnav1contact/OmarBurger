@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Keep patty purchases at the selected crate
+
+- **Changed:** A patty purchase stays with the crate and inventory slot selected when the cook pressed E. Moving to the other crate leaves the till intact, and a slot switch prompts that cook to press again.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. With two simulated cooks in one offline process, a queued Ground Beef press bought Mystery Meat after moving between crates before the fix. Afterward, both a crate change and a switch between empty slots preserved the till. A fresh press bought one Mystery Meat patty in the new slot. Mutation Lab used one offline cook.
+- **Next:** During the two-machine kitchen playtest, have the guest press E while moving from Ground Beef toward Mystery Meat. Check the selected slot and till on both screens before making a fresh purchase.
+
 ### 2026-12-08 — Keep competing tool purchases clear during cooking
 
 - **Changed:** When two cooks try to buy the last tool the till can cover during cooking, the crew keeps seeing the equip confirmation. The cook who missed out gets a private patty reserve notice at the Weapon Rack.

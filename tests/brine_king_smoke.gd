@@ -34,6 +34,8 @@ func _run() -> void:
 	await physics_frame
 	var passed := _play_recipe(client_view)
 	if passed:
+		passed = _keep_patty_purchase_at_selected_crate(room, client_view)
+	if passed:
 		passed = _keep_grill_press_on_selected_slot(room, client_view)
 	if passed:
 		passed = _collect_ready_patty_before_burnt(room, client_view)
@@ -650,6 +652,44 @@ func _press_room_key(room, key: Key) -> void:
 	event.physical_keycode = key
 	event.pressed = true
 	room._input(event)
+
+
+func _keep_patty_purchase_at_selected_crate(room, client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	var beef_point := _station_point(Shift.Station.STOCK)
+	var mystery_point := _station_point(Shift.Station.MYSTERY)
+	var cash_before := kitchen.cash
+	players[HOST].position = beef_point
+	_press_room_key(room, KEY_E)
+	players[HOST].position = mystery_point
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.held_item(HOST) == Vector2i.ZERO and kitchen.cash == cash_before,
+			"a queued Ground Beef press did not buy Mystery Meat after the cook changed crates"):
+		return false
+	_press_room_key(room, KEY_TAB)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var retry := "Your hands or slot changed. Check the crate and press E again."
+	if not _expect(client_view.held_item(HOST) == Vector2i.ZERO and client_view.cash == cash_before
+			and kitchen.active_slots[HOST] == 1 and retry in client_view.briefing(HOST, mystery_point)
+			and retry not in client_view.briefing(GUEST, mystery_point),
+			"switching empty slots kept the till intact and prompted only the requesting cook"):
+		return false
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var bought := _expect(kitchen.held_item(HOST) == Vector2i(Shift.Item.MYSTERY_RAW, 0)
+			and kitchen.cash == cash_before - Shift.MYSTERY_COST and kitchen.pockets[HOST][0] == Vector2i.ZERO
+			and retry not in kitchen.briefing(HOST, mystery_point),
+			"a fresh press bought exactly one Mystery Meat patty into the new slot")
+	room._set_menu(true)
+	kitchen.reset()
+	return bought
 
 
 func _keep_grill_press_on_selected_slot(room, client_view: Shift) -> bool:
