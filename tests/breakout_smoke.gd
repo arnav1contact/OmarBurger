@@ -1114,10 +1114,12 @@ func _counter_missed_bite() -> bool:
 	players[GUEST].position = strike_point
 	_replay_snapshot()
 	kitchen.update_visuals(0.0, false)
+	var open_hint := "Counter open! First hit deals +1 damage."
 	if not _expect(kitchen.enemy.bite_warning != null and viewer.enemy.bite_warning != null
 			and kitchen.enemy.bite_warning.visible and viewer.enemy.bite_warning.visible
-			and kitchen.enemy.bite_warning.text == "COUNTER" and viewer.enemy.bite_warning.text == "COUNTER",
-			"the open counter appeared above the mutant in both views"):
+			and kitchen.enemy.bite_warning.text == "COUNTER" and viewer.enemy.bite_warning.text == "COUNTER"
+			and open_hint in kitchen.briefing(HOST, strike_point) and open_hint in viewer.briefing(GUEST, strike_point),
+			"the open counter appeared above the mutant and explained the bonus to both cooks"):
 		return false
 	var missed_at := kitchen.enemy.position
 	viewer.update_visuals(0.34, true)
@@ -1132,6 +1134,7 @@ func _counter_missed_bite() -> bool:
 	var counter_note := "Counter hit! +1 damage."
 	if not _expect(viewer.enemy_health == initial_health - 2
 			and not viewer.enemy.bite_warning.visible
+			and open_hint not in kitchen.briefing(HOST, strike_point) and open_hint not in viewer.briefing(GUEST, strike_point)
 			and counter_note in viewer.briefing(GUEST, strike_point),
 			"the first hit added one damage and cleared the counter cue immediately"):
 		return false
@@ -1148,8 +1151,9 @@ func _counter_missed_bite() -> bool:
 	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
 	_replay_snapshot()
 	viewer.update_visuals(0.46, true)
-	if not _expect(not viewer.enemy.bite_warning.visible,
-			"the counter cue expired locally without a new snapshot"):
+	if not _expect(not viewer.enemy.bite_warning.visible
+			and open_hint not in viewer.briefing(GUEST, strike_point) and open_hint in kitchen.briefing(HOST, strike_point),
+			"the guest marker and prompt expired locally without a new snapshot"):
 		return false
 	kitchen.tick(0.46, players, _respawn)
 	kitchen.swings.erase(HOST)

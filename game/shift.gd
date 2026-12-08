@@ -1580,6 +1580,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 					feedback += "\nGet a clear path to the mutant."
 				elif swing_recovering(id):
 					feedback += "\nYour tool is recovering."
+		elif enemy_counter_open or counter_cue_left > 0.0:
+			feedback = "Counter open! First hit deals +1 damage."
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Show what a counter earns
+
+- **Changed:** When a mutant misses a bite, the breakout HUD tells the crew that the first counter hit deals one extra damage. The prompt clears with the marker when someone lands that hit or the opening expires.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/hit_marker_smoke.gd` passed. With two simulated cooks in one offline process, both briefings showed the bonus during the opening and cleared after the guest claimed it. On another miss, the guest prompt and marker expired locally without a fresh snapshot. Rehearsal used one offline cook, and the reticle test used two simulated cooks in one offline process.
+- **Next:** In a two-machine playtest, have the guest watch the HUD while the host dodges. Check whether the prompt is readable in time to land the bonus hit.
+
 ### 2026-12-08 — Give the crew longer to counter a missed bite
 
 - **Changed:** A missed breakout bite now gives the crew 0.45 seconds to land a counter. The mutant holds still through the opening, and the first hit still earns one bonus damage.
