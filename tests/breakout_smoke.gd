@@ -670,8 +670,16 @@ func _dodge_bite(room) -> bool:
 func _knockout_runs_out_clock() -> bool:
 	_act(HOST, Shift.Action.START)
 	_win_shift()
+	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE)
+	kitchen._set_held(HOST, meal)
+	kitchen.health[HOST] = Shift.MAX_HEALTH - 1
 	_use(HOST, Shift.Station.WINDOW)
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	_use(HOST, Shift.Station.HANDOFF)
+	var heal_notice := "Brine King restored 1 health."
+	if not _expect(heal_notice in kitchen.briefing(HOST, players[HOST].position),
+			"the host received a heal confirmation before the knockout"):
+		return false
 	kitchen.health[GUEST] = 1
 	_begin_bite(GUEST)
 	if not _expect(kitchen.bite_target == GUEST, "the guest was targeted before the last bite"):
@@ -680,11 +688,19 @@ func _knockout_runs_out_clock() -> bool:
 	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
 	_replay_snapshot()
 	var recap := "A knockout used up the crew's remaining time."
-	var passed := _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.remaining == 0.0
+	if not _expect(viewer.phase == Shift.Phase.BREAKOUT_LOST and viewer.remaining == 0.0
 			and viewer.health[GUEST] == Shift.MAX_HEALTH and viewer.enemy == null
 			and "Knockouts 1" in viewer.message and recap in viewer.briefing(GUEST, players[GUEST].position)
 			and recap in kitchen.briefing(HOST, players[HOST].position),
-			"both cooks saw that a knockout spent the remaining clock")
+			"both cooks saw that a knockout spent the remaining clock"):
+		return false
+	_use(HOST, Shift.Station.WINDOW)
+	_replay_snapshot()
+	var passed := _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.tray_item == meal
+			and viewer.health[HOST] == Shift.MAX_HEALTH - 1
+			and heal_notice not in kitchen.briefing(HOST, players[HOST].position)
+			and heal_notice not in viewer.briefing(HOST, players[HOST].position),
+			"retry restored the starting health and meal and cleared the old heal confirmation")
 	kitchen.reset()
 	return passed
 

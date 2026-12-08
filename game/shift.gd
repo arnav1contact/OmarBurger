@@ -1101,6 +1101,7 @@ func _queue_breakout() -> void:
 		for id in health:
 			health[id] = breakout_start_health.get(id, MAX_HEALTH)
 		_set_tray(breakout_start_tray)
+		cook_feedback.clear()
 	breakout_left = 0 if exit_drill else BREAKOUT_MUTANTS.size()
 	breakout_knockouts = 0
 	breakout_meal_heal = 0

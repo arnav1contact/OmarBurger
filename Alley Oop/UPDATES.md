@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Clear old combat notices when retrying
+
+- **Changed:** A breakout retry clears personal combat notices from the previous attempt. The fresh countdown shows the restored Brine King and starting health without repeating the old heal confirmation.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/brine_king_smoke.gd` passed. With two simulated cooks in one offline process, the host shared a Brine King, the guest was knocked out before the heal notice expired, and an immediate retry restored the meal and starting health. The notice cleared on the host and in the replayed snapshot. Rehearsal used one offline cook, and Brine King used two simulated cooks in one offline process.
+- **Next:** During a two-machine playtest, share a Brine King just before a late knockout, retry right away, and compare both countdowns.
+
 ### 2026-12-08 — Explain when a knockout ends the breakout
 
 - **Changed:** The breakout recap tells the crew when a knockout penalty used up their remaining time. Fight and rally timeouts still report where the clock expired.
