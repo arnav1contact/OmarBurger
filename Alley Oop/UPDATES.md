@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Keep weapon clicks in sync with recovery
+
+- **Changed:** Clicking while a tool is recovering no longer restarts the swing animation, flashes the flamethrower, or submits another attack. The input uses the same recovery status as the reticle.
+- **Verified:** Godot 4.5.1 headless startup, `tests/hit_marker_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/lab_smoke.gd` passed. The reticle fixture reproduced the extra queued swing before the fix and then confirmed that the cooldown click left the input queue and animation intact. Reticle and breakout checks each used two simulated cooks in one offline process. The lab used one offline cook.
+- **Next:** On two machines, have the guest click during a spiked bat's recovery and again as the reticle returns to ready. Check that the next swing plays and can land.
+
 ### 2026-12-08 — Pause the room during solo practice
 
 - **Changed:** Opening the menu pauses the room simulation in Mutation Lab and solo breakout rehearsal. Closing it resumes the current bite, countdown, or attempt. The crew's normal kitchen keeps running while menus are open.

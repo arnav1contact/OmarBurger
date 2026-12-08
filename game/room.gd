@@ -545,11 +545,12 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("start_shift") and mode == Mode.HOST:
 			request_action(Shift.Action.START)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if not shift.can_swing():
+			var id := multiplayer.get_unique_id()
+			if not shift.can_swing() or shift.swing_recovering(id):
 				return
 			var forward := -local.view.global_transform.basis.z
 			local.animate_swing()
-			if shift.weapon_for(multiplayer.get_unique_id()) == Shift.Weapons.Kind.FLAMETHROWER:
+			if shift.weapon_for(id) == Shift.Weapons.Kind.FLAMETHROWER:
 				local.flash_flame()
 			request_action(Shift.Action.SWING, Vector3(forward.x, 0, forward.z))
 

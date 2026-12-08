@@ -63,6 +63,13 @@ func _check_swings(room) -> bool:
 	if not _expect(kitchen.enemy_health == 2 and kitchen.last_hit_msec.has(GUEST) and not kitchen.last_hit_msec.has(HOST),
 			"the guest hit landed and the host miss and cooldown produced no confirmation"):
 		return false
+	var previous_swing := host.swing_tween
+	room.mode = room.Mode.HOST
+	room._input(attack)
+	if not _expect(room.pending_actions.is_empty() and host.swing_tween == previous_swing,
+			"clicking during recovery neither queued an attack nor restarted the swing animation"):
+		return false
+	room.mode = room.Mode.MENU
 	var host_miss := var_to_bytes(kitchen.snapshot())
 	await _wait_for_swing(kitchen)
 	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
