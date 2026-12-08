@@ -517,15 +517,36 @@ func _escape(room) -> bool:
 			break
 	_replay_snapshot()
 	_update_room_view(room)
-	var escaped := _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null and viewer.remaining == 0.0
+	if not _expect(viewer.phase == Shift.Phase.ESCAPED and viewer.enemy == null and viewer.remaining == 0.0
 			and viewer.cash == prepared_cash and "3 / 3 mutants defeated  ·  Knockouts 0" in viewer.message
 			and "Stockroom rally 2 / 2 crew  ·  0.0s left" in viewer.message
 			and "Brine King restored 3 health across the crew." in viewer.message
 			and not viewer.exit_sign.visible
 			and room.stockroom_sign.text == "STOCKROOM" and not room.exit_route_signs.any(func(sign): return sign.visible),
-			"the escape recap included the shared heal and the final rally for both required cooks")
+			"the escape recap included the shared heal and the final rally for both required cooks"):
+		return false
 	room._remove_player(LATE_COOK)
-	return escaped
+	players[GUEST].position = window_point
+	_act(GUEST, Shift.Action.RETRY_BREAKOUT)
+	if not _expect(kitchen.phase == Shift.Phase.ESCAPED
+			and "E at the Order Window to replay the breakout" in kitchen.briefing(HOST, rally_point)
+			and "The host can replay the breakout" in viewer.briefing(GUEST, window_point),
+			"after a crew clear only the host could replay and both views explained how"):
+		return false
+	var starting_health := kitchen.breakout_start_health.duplicate()
+	players[HOST].position = window_point
+	room.mode = room.Mode.HOST
+	room.request_action(Shift.Action.USE)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	_replay_snapshot()
+	var replayed := _expect(viewer.phase == Shift.Phase.BREAKOUT_COUNTDOWN and viewer.tray_item == meal
+			and viewer.health == starting_health and viewer.cash == prepared_cash
+			and viewer.weapon_for(HOST) == Weapons.Kind.SPIKED_BAT and viewer.exit_ready.is_empty(),
+			"replay kept the gear and balance and restored the starting meal and health")
+	kitchen.reset()
+	return replayed
 
 
 func _update_room_view(room) -> void:

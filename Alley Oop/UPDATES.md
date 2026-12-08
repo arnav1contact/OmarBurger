@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Let the crew replay a successful breakout
+
+- **Changed:** After the crew escapes, the host can replay from the Order Window with the same weapons and till. Replay restores the starting health and saved Brine King.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. Two simulated cooks in one offline process escaped and saw the replay prompt. The guest's attempt left the result intact. The host's window press started the new countdown with restored supplies and cleared rally progress. Rehearsal used one offline cook.
+- **Next:** Play two clears on separate machines using the same gear and starting positions. Compare the fight time, rescue bonus, and time left after replay.
+
 ### 2026-12-08 — Report how long the crew took to clear the mutants
 
 - **Changed:** After the crew clears the mutants, the recap shows elapsed fight time separately from the escape clock. It includes the gaps between waves and excludes the countdown and Stockroom rally.

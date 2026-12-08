@@ -343,7 +343,7 @@ func can_repeat_exit_drill() -> bool:
 
 
 func can_retry_breakout() -> bool:
-	return not exit_drill and (phase == Phase.BREAKOUT_LOST or (rehearsal and phase == Phase.ESCAPED))
+	return not exit_drill and phase in [Phase.BREAKOUT_LOST, Phase.ESCAPED]
 
 
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, expected_item := Vector2i.ZERO, expected_slot := -1) -> void:
@@ -1546,10 +1546,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	if can_repeat_exit_drill():
 		return "%s\nEsc  Repeat exit route  ·  %s" % [message, restart]
 	if can_retry_breakout():
+		var action := "replay" if phase == Phase.ESCAPED else "retry"
 		if id == 1:
-			var action := "replay" if phase == Phase.ESCAPED else "retry"
 			return "%s\nE at the Order Window to %s the breakout\n%s" % [message, action, restart]
-		return "%s\nThe host can retry the breakout at the Order Window." % message
+		return "%s\nThe host can %s the breakout at the Order Window." % [message, action]
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		if exit_drill:
 			return "EXIT DRILL IN %ds\nYou'll have %ds to follow the signs to the Stockroom." % [ceili(remaining), int(BREAKOUT_MIN_RALLY_TIME)]
