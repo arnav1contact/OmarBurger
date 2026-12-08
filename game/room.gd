@@ -385,6 +385,7 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 						expected_slot = shift.active_slots.get(id, 0)
 					elif shift.phase in [Shift.Phase.WON, Shift.Phase.BREAKOUT_COUNTDOWN, Shift.Phase.BREAKOUT]:
 						action = Shift.Action.USE_BREAKOUT_WINDOW
+						choice = int(id == 1 and shift.can_confirm_breakout_without_heart())
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)
 					elif id == 1 and shift.can_retry_breakout():

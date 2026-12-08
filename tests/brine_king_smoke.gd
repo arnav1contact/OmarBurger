@@ -310,6 +310,16 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			and loose_heart_hint in kitchen.briefing(HOST, players[HOST].position),
 			"gear-up showed the heart's location to both cooks and a pickup prompt in range"):
 		return false
+	room._set_menu(false)
+	_press_room_key(room, KEY_E)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	var skip_hint := "Press E again at the Order Window to start without the Brine Heart."
+	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.mutation_loot.drop_kind == HEART
+			and skip_hint in kitchen.briefing(HOST, players[HOST].position),
+			"queued start presses kept the loose heart and asked the host to confirm"):
+		return false
 	kitchen.act(GUEST, Shift.Action.USE, Vector3.ZERO, players)
 	if not _expect(kitchen.pantry[HEART] == 0, "gear-up still rejected a heart pickup out of range"):
 		return false
@@ -430,7 +440,23 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			and kitchen.hands[HOST] == Shift.Item.EMPTY and kitchen.toppings[GUEST] == Shift.BRINE_KING_RECIPE,
 			"the burger finished at Dill Pickles healed the crew while the second burger stayed with the guest")
 	kitchen.reset()
-	return healed
+	if not healed:
+		return false
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, room._respawn)
+	kitchen.mutation_loot.drop_loot(HEART, pickles_point)
+	players[HOST].position = window_point
+	room._set_menu(false)
+	for _press in range(2):
+		_press_room_key(room, KEY_E)
+		room.network_tick = 0
+		room._physics_process(0.0)
+	var skipped := _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.mutation_loot.drop_kind == Scavenge.NO_DROP,
+			"a fresh press after the warning could deliberately leave the heart behind")
+	room._set_menu(true)
+	kitchen.reset()
+	return skipped
 
 
 func _contest_pickups_at_window(room, client_view: Shift) -> bool:

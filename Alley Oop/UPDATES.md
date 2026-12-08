@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Confirm before leaving a loose Brine Heart behind
+
+- **Changed:** If a Brine Heart is still on the floor and the crew has no Brine King ready, the host gets a warning before starting breakout. The crew can retrieve the heart, or the host can press E again at the window to start without it.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. In one offline process with two simulated cooks, two queued presses left the heart on the floor. The crew recovered it and finished and shared a Brine King. A separate attempt confirmed that a fresh press after the warning could start without the heart.
+- **Next:** On two machines, have the host press start while the guest tracks down a loose Brine Heart. Check that the warning gives the guest time to collect it and finish the meal.
+
 ### 2026-12-08 — Let a plain Classic start a Brine King during gear-up
 
 - **Changed:** A cook holding a plain Classic can use a stocked Brine Heart at the Loot Pantry after shift close, then finish the Brine King with Dill Pickles before breakout.

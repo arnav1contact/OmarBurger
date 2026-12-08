@@ -118,6 +118,7 @@ var breakout_best_clear_time := INF
 var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
+var breakout_heart_warning := false
 var next_mutant_wait := 0.0
 var exit_ready := PackedInt32Array()
 var exit_crew := PackedInt32Array()
@@ -226,6 +227,7 @@ func reset() -> void:
 	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
+	breakout_heart_warning = false
 	next_mutant_wait = 0.0
 	exit_ready.clear()
 	exit_crew.clear()
@@ -378,7 +380,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 	if action == Action.USE_BREAKOUT_WINDOW:
 		if (phase in [Phase.WON, Phase.BREAKOUT_COUNTDOWN, Phase.BREAKOUT]
 				and nearby_station(player.position) == Station.WINDOW and _check_window_item(id, expected_item, expected_slot)):
-			_use_breakout_window(id)
+			_use_breakout_window(id, choice == 1)
 		return
 	if action == Action.RETRY_BREAKOUT:
 		if can_retry_breakout() and id == 1 and nearby_station(player.position) == Station.WINDOW:
@@ -524,6 +526,7 @@ func _take_brine_heart(point: Vector3) -> bool:
 	if not can_pick_up_brine_heart(point):
 		return false
 	mutation_loot.take(point)
+	breakout_heart_warning = false
 	var heart := Ingredients.Kind.BRINE_HEART
 	pantry[heart] = mini(255, int(pantry[heart]) + 1)
 	message = "Brine Heart sent to the pantry. Add it and Dill Pickles to a Classic for the legendary Brine King."
@@ -1049,9 +1052,12 @@ func _check_window_item(id: int, expected_item: Vector2i, expected_slot: int) ->
 	return true
 
 
-func _use_breakout_window(id: int) -> void:
+func _use_breakout_window(id: int, accept_heart_loss := false) -> void:
 	if phase == Phase.WON:
 		if sandbox:
+			return
+		if id == 1 and _breakout_would_leave_heart() and not (accept_heart_loss and breakout_heart_warning):
+			breakout_heart_warning = true
 			return
 		if _can_load_breakout_meal(id):
 			_load_breakout_meal(id)
@@ -1060,6 +1066,15 @@ func _use_breakout_window(id: int) -> void:
 	elif can_load_first_breakout_meal(id):
 		_load_breakout_meal(id)
 		breakout_start_tray = tray_item
+
+
+func _breakout_would_leave_heart() -> bool:
+	return (mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART
+		and not _is_brine_king(tray_item.x, tray_item.y) and not _can_load_breakout_meal(1))
+
+
+func can_confirm_breakout_without_heart() -> bool:
+	return phase == Phase.WON and breakout_heart_warning and _breakout_would_leave_heart()
 
 
 func _can_load_breakout_meal(id: int) -> bool:
@@ -1670,6 +1685,8 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			prep_hint = "Start your Brine King with a Brine Heart at the Loot Pantry in Cold Storage."
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
+		if id == 1 and can_confirm_breakout_without_heart():
+			start_hint = "Press E again at the Order Window to start without the Brine Heart."
 		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):
 			start_hint += "\nBrine Heart still on the floor in %s." % room_location(mutation_loot.drop_position)
 		if prep_station == Station.HANDOFF:

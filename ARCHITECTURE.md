@@ -6,6 +6,8 @@ Godot 4.5.1 stable, GDScript, Compatibility renderer, and no add-ons. `game/main
 
 ## Authority and synchronization
 
+When starting the breakout would leave a loose Brine Heart behind and the crew has no Brine King ready, the host's first Order Window press opens a warning. A separate press with that warning visible can start the countdown. Picking up the heart clears the warning.
+
 An Order Window press that shows the Brine Heart warning carries that choice to the host. If an ordinary serve request would now clear the shift and remove a live Pickleback eligible to drop the heart, the host keeps the burger in hand and asks the cook to check the updated offer.
 
 During cooking, a press aimed at a scavenged find carries the ingredient kind. The host checks the drop and pickup range. If the find is gone, the press ends without using the nearby station. Explicit recipe topping and Loot Pantry presses resolve at their station if a drop appears after the press.
