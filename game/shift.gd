@@ -35,6 +35,8 @@ const BREAKOUT_BITE_WINDUP := 0.6
 const BREAKOUT_RESCUE_BONUS := 2.0
 const BREAKOUT_INTERRUPT_STAGGER := 0.4
 const BREAKOUT_COUNTER_WINDOW := 0.45
+const BITE_DODGE_HINT := "Bite incoming! Back away or slide clear."
+const COUNTER_OPEN_HINT := "Counter open! First hit deals +1 damage."
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
 const BREAKOUT_SPAWN_AREAS := ["the Break Room", "the Stockroom", "the Pass Tray"]
@@ -1211,7 +1213,7 @@ func _share_breakout_meal(id: int, expected_revision: int) -> void:
 
 func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 	if bite_target != 0:
-		_resolve_breakout_bite(delta, players, respawn)
+		_resolve_bite(delta, players, respawn)
 		return
 	if enemy_stagger_left > 0.0:
 		enemy_stagger_left = maxf(0.0, enemy_stagger_left - delta)
@@ -1248,7 +1250,7 @@ func _tick_enemy(delta: float, players: Dictionary, respawn: Callable) -> void:
 	if distance > BITE_RANGE or not visible:
 		enemy.chase(target, Mutant.SPEEDS[enemy.kind])
 	elif enemy_hit_wait <= 0.0:
-		if in_breakout:
+		if in_breakout or sandbox:
 			bite_target = closest
 			bite_windup = BREAKOUT_BITE_WINDUP
 			var offset := target - enemy.position
@@ -1277,7 +1279,7 @@ func _visible_pursuit_target() -> int:
 	return enemy_pursuit_target if bite_target == 0 and enemy_stagger_left <= 0.0 else 0
 
 
-func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable) -> void:
+func _resolve_bite(delta: float, players: Dictionary, respawn: Callable) -> void:
 	bite_windup = maxf(0.0, bite_windup - delta)
 	if bite_windup > 0.0:
 		return
@@ -1566,7 +1568,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		var feedback := message
 		if bite_target != 0 and bite_windup > 0.0:
 			if bite_target == id:
-				feedback = "Bite incoming! Back away or slide clear."
+				feedback = BITE_DODGE_HINT
 			else:
 				feedback = "Hit the mutant to interrupt its bite"
 				if not enemy_rescue_bonus_awarded:
@@ -1581,7 +1583,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 				elif swing_recovering(id):
 					feedback += "\nYour tool is recovering."
 		elif enemy_counter_open or counter_cue_left > 0.0:
-			feedback = "Counter open! First hit deals +1 damage."
+			feedback = COUNTER_OPEN_HINT
 		elif enemy != null and _visible_pursuit_target() == id:
 			feedback += "\n%s is after you." % Mutant.NAMES[enemy.kind]
 		if exit_drill:
@@ -1689,7 +1691,14 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		prompt = event_hint
 		event_hint = ""
 	var equipped: String = Weapons.CATALOG[weapon_for(id)].name
-	var feedback := message if event_hint.is_empty() else event_hint + "\n" + message
+	var feedback := message
+	if sandbox:
+		if bite_target == id and bite_windup > 0.0:
+			feedback = BITE_DODGE_HINT
+		elif enemy_counter_open:
+			feedback = COUNTER_OPEN_HINT
+	if not event_hint.is_empty():
+		feedback = event_hint + "\n" + feedback
 	feedback += _cook_feedback_for(id, station)
 	var holding := _item_name(item, mask)
 	var extras := Ingredients.topping_names(toppings.get(id, 0))

@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Practice breakout counters in Mutation Lab
+
+- **Changed:** Mutation Lab specimens now wind up their bites and open a counter on a miss with the same timing and prompts as the breakout. Landed practice bites still leave the cook unharmed.
+- **Verified:** Godot 4.5.1 headless startup, `tests/lab_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/brine_king_smoke.gd` passed. One offline lab cook dodged a Jawbreaker bite and dealt one bonus damage with a spatula. The lab also checked harmless bites from all eight specimens. Breakout and Brine King checks each used two simulated cooks in one offline process.
+- **Next:** Practice dodging the Jawbreaker in the lab, then try the same cue with a teammate on two separate machines during breakout.
+
 ### 2026-12-08 — Show what a counter earns
 
 - **Changed:** When a mutant misses a bite, the breakout HUD tells the crew that the first counter hit deals one extra damage. The prompt clears with the marker when someone lands that hit or the opening expires.

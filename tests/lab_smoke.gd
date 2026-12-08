@@ -79,6 +79,8 @@ func _run() -> void:
 		await physics_frame
 		if not _expect(lab.shift.enemy == null, "clear removed the specimen"):
 			return
+	if not _practice_counter(lab):
+		return
 	local.position = Vector3(4.65, 0.02, 8.00)
 	_press(KEY_1)
 	for frame in range(330):
@@ -135,8 +137,32 @@ func _run() -> void:
 	if not _expect(not current_scene.lab_scene and current_scene.players.is_empty()
 			and current_scene.shift.phase == Shift.Phase.READY, "leaving the lab returned to a clean title screen"):
 		return
-	print("PASS: lab camera, three walkable rooms, eight harmless specimens, toppings, and return to title.")
+	print("PASS: lab camera, three walkable rooms, eight harmless specimens, dodge and counter practice, toppings, and return to title.")
 	quit()
+
+
+func _practice_counter(lab) -> bool:
+	var kitchen: Shift = lab.shift
+	kitchen.lab_spawn(Mutant.Kind.JAWBREAKER)
+	var specimen_point := kitchen.enemy.position
+	var cook: CharacterBody3D = lab.players[1]
+	cook.position = specimen_point + Vector3(0, 0.02, 0.65)
+	kitchen.tick(1.0, lab.players, lab._respawn)
+	if not _expect(kitchen.bite_target == 1 and "Bite incoming!" in kitchen.briefing(1, cook.position),
+			"the lab warned the cook before the specimen bit"):
+		return false
+	cook.position = specimen_point + Vector3(0, 0.02, 1.25)
+	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, lab.players, lab._respawn)
+	if not _expect(kitchen.enemy_counter_open and "Counter open!" in kitchen.briefing(1, cook.position),
+			"dodging the lab bite opened a practice counter"):
+		return false
+	kitchen.act(1, Shift.Action.SWING, Vector3.FORWARD, lab.players)
+	var passed := _expect(kitchen.enemy_health == Mutant.HITS[Mutant.Kind.JAWBREAKER] - 2
+			and kitchen.health[1] == Shift.MAX_HEALTH and not kitchen.enemy_counter_open
+			and "Counter hit! +1 damage." in kitchen.briefing(1, cook.position),
+			"a practice spatula swing claimed one bonus damage and left the cook unharmed")
+	kitchen.lab_clear()
+	return passed
 
 
 func _load_room(path: String) -> void:
