@@ -51,6 +51,13 @@ func _check_swings(room) -> bool:
 	if not _expect(room.pending_actions.get(HOST, []).size() == 1 and host.swing_tween != null,
 			"a fresh click after the countdown queued and animated the swing"):
 		return false
+	var queued_swing := host.swing_tween
+	room._input(attack)
+	room._update_reticle(HOST, false, 0.0)
+	if not _expect(room.pending_actions.get(HOST, []).size() == 1 and host.swing_tween == queued_swing
+			and room.reticle.text == "·" and not kitchen.swing_recovering(HOST),
+			"a second click before the host resolved the swing kept the first request and showed recovery"):
+		return false
 	room.pending_actions.clear()
 	room.mode = room.Mode.MENU
 	var swing_point := kitchen.enemy.position + Vector3(0, 0.02, 1.35)
@@ -72,7 +79,14 @@ func _check_swings(room) -> bool:
 	room.mode = room.Mode.MENU
 	var host_miss := var_to_bytes(kitchen.snapshot())
 	await _wait_for_swing(kitchen)
-	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)
+	host.set_look(0.0, 0.0)
+	room.mode = room.Mode.HOST
+	room._input(attack)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	room.mode = room.Mode.MENU
+	if not _expect(kitchen.enemy_health == 1, "the first click after recovery landed normally"):
+		return false
 	var host_hit := var_to_bytes(kitchen.snapshot())
 	await _wait_for_swing(kitchen)
 	kitchen.act(HOST, Shift.Action.SWING, Vector3.FORWARD, room.players)

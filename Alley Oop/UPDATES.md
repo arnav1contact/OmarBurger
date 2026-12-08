@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Start weapon recovery on the first click
+
+- **Changed:** A swing click now puts the reticle into recovery immediately. A second click before the host processes the swing leaves the first attack and animation intact.
+- **Verified:** Godot 4.5.1 headless startup, `tests/hit_marker_smoke.gd`, `tests/breakout_smoke.gd`, and `tests/breakout_rehearsal_smoke.gd` passed. With two simulated cooks in one offline process, the reticle fixture queued only one swing for two clicks before a host update, then landed a fresh swing after recovery. Breakout used two simulated cooks in one offline process, and rehearsal used one offline cook.
+- **Next:** On two machines, have the guest double-click the spiked bat and watch for one animation. Follow up when the reticle returns to ready and check for a confirmed hit.
+
 ### 2026-12-08 — Keep weapon clicks in sync with recovery
 
 - **Changed:** Clicking while a tool is recovering no longer restarts the swing animation, flashes the flamethrower, or submits another attack. The input uses the same recovery status as the reticle.

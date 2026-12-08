@@ -21,6 +21,7 @@ var players: Dictionary = {}
 var intents: Dictionary = {}
 var intent_times: Dictionary = {}
 var pending_actions: Dictionary = {}
+var local_swing_ready_msec := 0
 var shown_items: Dictionary = {}
 var network_tick := 0
 var menu: PanelContainer
@@ -240,6 +241,8 @@ func _physics_process(delta: float) -> void:
 			_send_intent.rpc_id(1, intent)
 		for player in players.values():
 			player.interpolate_on_client(delta)
+	if not shift.can_swing():
+		local_swing_ready_msec = 0
 	shift.update_visuals(delta, mode == Mode.CLIENT)
 	var rally_open := shift.phase == Shift.Phase.BREAKOUT and shift.breakout_left == 0
 	_update_exit_route(rally_open)
@@ -297,11 +300,15 @@ func _update_reticle(id: int, front_facing: bool, delta: float) -> void:
 		seen_hit_msec = confirmed_hit
 		hit_marker_time = HIT_MARKER_TIME if not menu.visible else 0.0
 	var hit := hit_marker_time > 0.0
-	var recovering := shift.can_swing() and shift.swing_recovering(id)
+	var recovering := shift.can_swing() and _local_swing_recovering(id)
 	var crosshair := "·" if recovering else "+"
 	reticle.text = "×" if hit else crosshair
 	reticle.modulate = Color("ffdb76") if hit else Color.WHITE
 	reticle.visible = not menu.visible and (hit or not front_facing)
+
+
+func _local_swing_recovering(id: int) -> bool:
+	return Time.get_ticks_msec() < local_swing_ready_msec or shift.swing_recovering(id)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -495,6 +502,7 @@ func _reset(message: String) -> void:
 	crew_profiles.clear()
 	seen_hit_msec = 0
 	hit_marker_time = 0.0
+	local_swing_ready_msec = 0
 	exit_drill_origin = Vector3.ZERO
 	exit_drill_look = Vector2.ZERO
 	shift.reset()
@@ -546,11 +554,13 @@ func _input(event: InputEvent) -> void:
 			request_action(Shift.Action.START)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var id := multiplayer.get_unique_id()
-			if not shift.can_swing() or shift.swing_recovering(id):
+			if not shift.can_swing() or _local_swing_recovering(id):
 				return
+			var tool := shift.weapon_for(id)
+			local_swing_ready_msec = Time.get_ticks_msec() + int(Shift.Weapons.CATALOG[tool].cooldown)
 			var forward := -local.view.global_transform.basis.z
 			local.animate_swing()
-			if shift.weapon_for(id) == Shift.Weapons.Kind.FLAMETHROWER:
+			if tool == Shift.Weapons.Kind.FLAMETHROWER:
 				local.flash_flame()
 			request_action(Shift.Action.SWING, Vector3(forward.x, 0, forward.z))
 
