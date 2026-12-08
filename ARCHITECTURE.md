@@ -50,6 +50,8 @@ Outside a bite windup, breakout mutants pursue the nearest cook they can see. In
 
 The first time a teammate stops each breakout mutant's bite, the host adds two seconds to the crew clock and tells both cooks in their rescue confirmations. Snapshots carry whether the current mutant's bonus has been awarded so teammate prompts can show it during eligible windups. A finishing hit can earn the bonus, including on top of the minimum rally time for the final mutant. The recap shows the total seconds earned from these bonuses in the current attempt.
 
+The host tracks the fastest fight time among successful escapes in the current shift. On a later escape, the recap shows the previous best alongside the latest fight time before updating the best. A fresh shift resets the record.
+
 A slide request carries the move direction from the key press. The host checks the direction, grounded state, and recovery timer, then runs the burst with a shorter collision capsule. A wall ends the burst early. If a ceiling blocks standing, the cook can walk out at crouch speed. Position snapshots carry the active slide or crouch posture for the camera and avatar.
 
 `game/lab.tscn` opens a fresh offline instance of the room and shift scripts. Lab hotkeys only run in that scene and never send network commands. Lab specimens share the breakout bite windup and counter timing, and landed bites leave the practice cook's health intact. The normal shift snapshots include the active mutant's variant and attack pose so all players see the same creature. `game/shack_decor.gd` builds the window scenery, lighting, stains, and signs separately from collision and station logic.

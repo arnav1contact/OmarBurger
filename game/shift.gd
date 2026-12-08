@@ -114,6 +114,7 @@ var breakout_knockouts := 0
 var breakout_counter_hits := 0
 var breakout_rescue_time := 0.0
 var breakout_fight_time := 0.0
+var breakout_best_clear_time := INF
 var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
@@ -221,6 +222,7 @@ func reset() -> void:
 	breakout_counter_hits = 0
 	breakout_rescue_time = 0.0
 	breakout_fight_time = 0.0
+	breakout_best_clear_time = INF
 	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
@@ -1195,6 +1197,10 @@ func _finish_breakout(outcome: int, knockout_timeout := false) -> void:
 		recap = "EXIT DRILL COMPLETE." if outcome == Phase.ESCAPED else "EXIT DRILL FAILED. Time ran out."
 	elif breakout_left == 0:
 		recap += "\nMutants cleared in %.1fs" % breakout_fight_time
+		if outcome == Phase.ESCAPED:
+			if breakout_best_clear_time < INF:
+				recap += "  ·  Previous best %.1fs" % breakout_best_clear_time
+			breakout_best_clear_time = minf(breakout_best_clear_time, breakout_fight_time)
 	if breakout_left == 0:
 		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), exit_crew.size()]
 	if outcome == Phase.ESCAPED:

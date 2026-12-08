@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Compare breakout clears with the previous best
+
+- **Changed:** After a successful replay, the recap shows the previous best fight time alongside the new time. The best belongs to the current shift and only records runs that ended in an escape.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_rehearsal_smoke.gd`, and `tests/breakout_smoke.gd` passed. One offline rehearsal cook cleared in 3.0, 4.0, and 3.5 seconds in simulated combat. The last two recaps both showed 3.0 seconds as the previous best. The regular breakout suite used two simulated cooks in one offline process.
+- **Next:** On two separate machines, replay a breakout clear and compare the previous best on both screens with the new fight time and rescue bonus.
+
 ### 2026-12-08 — Let the crew replay a successful breakout
 
 - **Changed:** After the crew escapes, the host can replay from the Order Window with the same weapons and till. Replay restores the starting health and saved Brine King.

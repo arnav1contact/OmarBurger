@@ -77,6 +77,12 @@ func _check_rehearsal(room) -> bool:
 	if not _check_replay_clear(room, meal):
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	if not _check_replay_clear(room, meal, 0.5, "Previous best 3.0s"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	if not _check_replay_clear(room, meal, 0.25, "Previous best 3.0s"):
+		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	kitchen.tick(Shift.BREAKOUT_TIME, room.players, room._respawn)
 	_press(room, KEY_R)
 	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.rehearsal and kitchen.cash == balance
@@ -98,7 +104,7 @@ func _check_rehearsal(room) -> bool:
 			"returning cleared rehearsal state and hid the drill option at the title")
 
 
-func _check_replay_clear(room, meal: Vector2i) -> bool:
+func _check_replay_clear(room, meal: Vector2i, extra_fight_time := 0.0, previous_best := "") -> bool:
 	var kitchen: Shift = room.shift
 	var cook: CharacterBody3D = room.players[1]
 	var cash_before := kitchen.cash
@@ -114,14 +120,17 @@ func _check_replay_clear(room, meal: Vector2i) -> bool:
 		if not _expect(kitchen.enemy == null, "the bat cleared the wave"):
 			return false
 		if kitchen.breakout_left > 0:
-			kitchen.tick(1.5, room.players, room._respawn)
+			kitchen.tick(1.5 + extra_fight_time, room.players, room._respawn)
 	cook.position = Shift.EXIT_POINT
 	room._physics_process(1.0)
 	if not _expect(kitchen.phase == Shift.Phase.ESCAPED and kitchen.tray_item == Vector2i.ZERO
 			and "Counter hits 0" in room.hud.text
-			and "Mutants cleared in 3.0s" in room.hud.text
+			and "Mutants cleared in %.1fs" % (3.0 + 2.0 * extra_fight_time) in room.hud.text
 			and "E at the Order Window to replay the breakout" in room.hud.text,
 			"the clear showed combat time without the countdown or the extra rally second and offered replay"):
+		return false
+	if not _expect(("Previous best" not in room.hud.text) if previous_best.is_empty() else (previous_best in room.hud.text),
+			"the clear compared against the fastest previous escape when one existed"):
 		return false
 	_use(room, Shift.Station.WINDOW, Vector3(0, 0.02, 0.91))
 	return _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.tray_item == meal
