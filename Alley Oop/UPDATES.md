@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Report how long the crew took to clear the mutants
+
+- **Changed:** After the crew clears the mutants, the recap shows elapsed fight time separately from the escape clock. It includes the gaps between waves and excludes the countdown and Stockroom rally.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_rehearsal_smoke.gd`, and `tests/breakout_smoke.gd` passed. One offline rehearsal cook recorded a 3.0-second clear after three simulated waves and an extra second spent on the rally. Two simulated cooks in one offline process saw their clear time after a rally timeout. A retry that timed out during combat omitted the clear time.
+- **Next:** Compare mutant clear time, rescue seconds, and time left across two runs with the same loadout in a two-machine playtest.
+
 ### 2026-12-08 — Show rescue time in the breakout recap
 
 - **Changed:** The breakout recap shows how many seconds teammate rescues earned for the crew. Only rescues that awarded time contribute to the total.

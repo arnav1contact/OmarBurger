@@ -116,11 +116,12 @@ func _check_replay_clear(room, meal: Vector2i) -> bool:
 		if kitchen.breakout_left > 0:
 			kitchen.tick(1.5, room.players, room._respawn)
 	cook.position = Shift.EXIT_POINT
-	room._physics_process(0.0)
+	room._physics_process(1.0)
 	if not _expect(kitchen.phase == Shift.Phase.ESCAPED and kitchen.tray_item == Vector2i.ZERO
 			and "Counter hits 0" in room.hud.text
+			and "Mutants cleared in 3.0s" in room.hud.text
 			and "E at the Order Window to replay the breakout" in room.hud.text,
-			"a successful rehearsal offered replay after the meal was shared"):
+			"the clear showed combat time without the countdown or the extra rally second and offered replay"):
 		return false
 	_use(room, Shift.Station.WINDOW, Vector3(0, 0.02, 0.91))
 	return _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.tray_item == meal

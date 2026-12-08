@@ -113,6 +113,7 @@ var breakout_left := 0
 var breakout_knockouts := 0
 var breakout_counter_hits := 0
 var breakout_rescue_time := 0.0
+var breakout_fight_time := 0.0
 var breakout_meal_heal := 0
 var breakout_start_health: Dictionary = {}
 var breakout_start_tray := Vector2i.ZERO
@@ -219,6 +220,7 @@ func reset() -> void:
 	breakout_knockouts = 0
 	breakout_counter_hits = 0
 	breakout_rescue_time = 0.0
+	breakout_fight_time = 0.0
 	breakout_meal_heal = 0
 	breakout_start_health.clear()
 	breakout_start_tray = Vector2i.ZERO
@@ -1117,6 +1119,7 @@ func _queue_breakout() -> void:
 	breakout_knockouts = 0
 	breakout_counter_hits = 0
 	breakout_rescue_time = 0.0
+	breakout_fight_time = 0.0
 	breakout_meal_heal = 0
 	exit_ready.clear()
 	exit_crew.clear()
@@ -1152,6 +1155,8 @@ func _spawn_breakout_mutant() -> void:
 
 
 func _tick_breakout(delta: float, players: Dictionary, respawn: Callable) -> void:
+	if breakout_left > 0:
+		breakout_fight_time += minf(delta, remaining)
 	remaining = maxf(0.0, remaining - delta)
 	if enemy != null and remaining > 0.0:
 		_tick_enemy(delta, players, respawn)
@@ -1188,6 +1193,8 @@ func _finish_breakout(outcome: int, knockout_timeout := false) -> void:
 		headline, total - breakout_left, total, breakout_knockouts, breakout_counter_hits]
 	if exit_drill:
 		recap = "EXIT DRILL COMPLETE." if outcome == Phase.ESCAPED else "EXIT DRILL FAILED. Time ran out."
+	elif breakout_left == 0:
+		recap += "\nMutants cleared in %.1fs" % breakout_fight_time
 	if breakout_left == 0:
 		recap += "\nStockroom rally %d / %d crew" % [exit_ready.size(), exit_crew.size()]
 	if outcome == Phase.ESCAPED:
