@@ -658,7 +658,7 @@ func _dodge_bite(room) -> bool:
 			and "is after you" not in viewer.briefing(HOST, players[HOST].position),
 			"the missed bite left a brief opening before pursuit resumed"):
 		return false
-	kitchen.tick(0.15, players, _respawn)
+	kitchen.tick(0.31, players, _respawn)
 	_replay_snapshot()
 	return _expect(viewer.enemy.snapshot_position.distance_to(missed_at) > 0.0
 			and "is after you" in viewer.briefing(HOST, players[HOST].position),
@@ -1119,6 +1119,13 @@ func _counter_missed_bite() -> bool:
 			and kitchen.enemy.bite_warning.text == "COUNTER" and viewer.enemy.bite_warning.text == "COUNTER",
 			"the open counter appeared above the mutant in both views"):
 		return false
+	var missed_at := kitchen.enemy.position
+	viewer.update_visuals(0.34, true)
+	kitchen.tick(0.34, players, _respawn)
+	if not _expect(viewer.enemy.bite_warning.visible and is_zero_approx(viewer.enemy.bite_pose)
+			and kitchen.enemy.position.is_equal_approx(missed_at),
+			"the counter stayed open and the mutant held still after the bite animation finished"):
+		return false
 	var initial_health := kitchen.enemy_health
 	_act(GUEST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()
@@ -1140,11 +1147,11 @@ func _counter_missed_bite() -> bool:
 	players[HOST].position = strike_point
 	kitchen.tick(Shift.BREAKOUT_BITE_WINDUP, players, _respawn)
 	_replay_snapshot()
-	viewer.update_visuals(0.3, true)
+	viewer.update_visuals(0.46, true)
 	if not _expect(not viewer.enemy.bite_warning.visible,
 			"the counter cue expired locally without a new snapshot"):
 		return false
-	kitchen.tick(0.3, players, _respawn)
+	kitchen.tick(0.46, players, _respawn)
 	kitchen.swings.erase(HOST)
 	_act(HOST, Shift.Action.SWING, Vector3.FORWARD)
 	_replay_snapshot()

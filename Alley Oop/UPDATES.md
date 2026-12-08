@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Give the crew longer to counter a missed bite
+
+- **Changed:** A missed breakout bite now gives the crew 0.45 seconds to land a counter. The mutant holds still through the opening, and the first hit still earns one bonus damage.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/breakout_rehearsal_smoke.gd`, and `tests/hit_marker_smoke.gd` passed. With two simulated cooks in one offline process, a hit 0.34 seconds after a miss earned the bonus, a second hit dealt normal damage, and the next unclaimed cue expired locally. Rehearsal used one offline cook, and the reticle test used two simulated cooks in one offline process.
+- **Next:** On separate machines, have one cook bait a bite and the other react to the COUNTER marker. Check whether 0.45 seconds is enough to land the hit without swinging early.
+
 ### 2026-12-08 — Show the active mutant's health during breakout
 
 - **Changed:** The breakout HUD shows the active mutant's name and current and maximum health beside the remaining mutant count. Incoming alerts and the Stockroom rally take over that line between fights and after the final mutant falls.

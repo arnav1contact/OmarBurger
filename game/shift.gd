@@ -34,6 +34,7 @@ const BREAKOUT_BITE_PENALTY := 8.0
 const BREAKOUT_BITE_WINDUP := 0.6
 const BREAKOUT_RESCUE_BONUS := 2.0
 const BREAKOUT_INTERRUPT_STAGGER := 0.4
+const BREAKOUT_COUNTER_WINDOW := 0.45
 const BREAKOUT_MUTANTS := [Mutant.Kind.SKITTER, Mutant.Kind.BUNSHEE, Mutant.Kind.JAWBREAKER]
 const BREAKOUT_SPAWNS := [Vector3(-3.8, 0, 2.7), Vector3(4.35, 0, 2.7), Vector3(0, 0, 3.6)]
 const BREAKOUT_SPAWN_AREAS := ["the Break Room", "the Stockroom", "the Pass Tray"]
@@ -1289,7 +1290,7 @@ func _resolve_breakout_bite(delta: float, players: Dictionary, respawn: Callable
 	if target != null and _in_reach(enemy.position, target.position, facing, BITE_RANGE):
 		_bite(id, respawn)
 	else:
-		enemy_stagger_left = enemy.bite_pose
+		enemy_stagger_left = BREAKOUT_COUNTER_WINDOW
 		enemy_counter_open = true
 		message = "%s snapped at empty air!" % Mutant.NAMES[enemy.kind]
 
