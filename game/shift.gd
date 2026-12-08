@@ -446,7 +446,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PANTRY)
 			return
 		if (phase == Phase.OPEN or (choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART)
-				and _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART))):
+				and _can_add_brine_heart(id))):
 			_interact(id, Station.PANTRY, choice)
 		return
 	if action == Action.FINISH_WITH_PICKLES:
@@ -767,6 +767,11 @@ func _add_topping(id: int, held: int, kind: int, station: int) -> void:
 	if _is_brine_king(held, next_mask) and not _is_brine_king(held, mask):
 		message = "Legendary Brine King crafted! Save it on the Pass Tray for the breakout"
 		message += " or serve it for a $%d bonus." % BRINE_KING_BONUS if phase == Phase.OPEN else "."
+
+
+func _can_add_brine_heart(id: int) -> bool:
+	var item := held_item(id)
+	return item.x == Item.CLASSIC_BURGER and (item.y & BRINE_HEART) == 0
 
 
 func _needs_brine_topping(id: int, topping: int) -> bool:
@@ -1639,6 +1644,7 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 				tray_hint = delivery_hint.strip_edges()
 		var prep_station := nearby_station(point)
 		var needs_heart := _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART)
+		var can_add_heart := _can_add_brine_heart(id)
 		var needs_pickles := _needs_brine_topping(id, Ingredients.Kind.PICKLES)
 		var heart_stock: int = pantry[Ingredients.Kind.BRINE_HEART]
 		var prep_hint := "Gear up at the Weapon Rack in the Break Room"
@@ -1646,19 +1652,22 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			prep_hint = mutation_loot.hint(point)
 		elif prep_station == Station.RACK:
 			prep_hint = _rack_prompt(id, rack_choice)
-		elif prep_station == Station.PANTRY and needs_heart:
+		elif prep_station == Station.PANTRY and can_add_heart:
 			if heart_stock == 0:
 				prep_hint = "No Brine Heart in stock."
 			elif pantry_choice == Ingredients.FINDS.find(Ingredients.Kind.BRINE_HEART):
-				prep_hint = "E  Finish Brine King [%d stocked]" % heart_stock
+				var action := "Finish Brine King" if needs_heart else "Add Brine Heart"
+				prep_hint = "E  %s [%d stocked]" % [action, heart_stock]
 			else:
-				prep_hint = "← / → Select Brine Heart to finish your Brine King."
+				prep_hint = "← / → Select Brine Heart for your Classic."
 		elif prep_station == Station.PICKLES and needs_pickles:
 			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 		elif needs_pickles:
 			prep_hint = "Finish your Brine King with Dill Pickles at the kitchen topping bench."
 		elif needs_heart and heart_stock > 0:
 			prep_hint = "Finish your Brine King with a Brine Heart at the Loot Pantry in Cold Storage."
+		elif can_add_heart and heart_stock > 0:
+			prep_hint = "Start your Brine King with a Brine Heart at the Loot Pantry in Cold Storage."
 		elif prep_station == Station.PANTRY:
 			prep_hint = "Brine King: Classic + Dill Pickles + Brine Heart"
 		if mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART and not mutation_loot.can_take(point):

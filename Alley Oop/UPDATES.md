@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Let a plain Classic start a Brine King during gear-up
+
+- **Changed:** A cook holding a plain Classic can use a stocked Brine Heart at the Loot Pantry after shift close, then finish the Brine King with Dill Pickles before breakout.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. In one offline process with two simulated cooks, the pantry offered a heart for a plain Classic and used one from shared stock. The cook added pickles during gear-up, then the crew shared the burger to heal during breakout. The pickles-first order also passed.
+- **Next:** On two machines, have one cook recover a Brine Heart after shift close while the other brings a plain Classic to the pantry. Finish the burger and share it after a bite.
+
 ### 2026-12-08 — Compare breakout clears with the previous best
 
 - **Changed:** After a successful replay, the recap shows the previous best fight time alongside the new time. The best belongs to the current shift and only records runs that ended in an escape.

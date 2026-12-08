@@ -323,9 +323,9 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			"the two pickup attempts stocked one heart and cleared both location cues"):
 		return false
 	players[GUEST].position = _station_point(Shift.Station.PANTRY)
-	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(GUEST), 0)
+	kitchen.act(GUEST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, egg_choice, kitchen.held_item(GUEST), 0)
 	if not _expect(kitchen.pantry[HEART] == 1 and not kitchen.toppings.has(GUEST),
-			"the gear-up pantry saved the heart for a Classic already carrying Dill Pickles"):
+			"the gear-up pantry only offered the Brine Heart"):
 		return false
 	kitchen.toppings[GUEST] = Ingredients.flag(Ingredients.Kind.PICKLES)
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
@@ -361,7 +361,23 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	if not _expect(not kitchen.toppings.has(HOST) and kitchen.cash == kitchen.target_cash,
 			"gear-up pickles were reserved for a Classic that already had the Brine Heart"):
 		return false
-	kitchen.toppings[HOST] = Shift.BRINE_HEART
+	kitchen.pantry[HEART] = 1
+	players[HOST].position = _station_point(Shift.Station.PANTRY)
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var start_offer := "E  Add Brine Heart [1 stocked]"
+	if not _expect(start_offer in client_view.briefing(HOST, players[HOST].position, 0, heart_choice)
+			and start_offer not in client_view.briefing(GUEST, players[HOST].position, 0, heart_choice),
+			"a plain Classic could start a Brine King in gear-up while a finished one had no offer"):
+		return false
+	room.pantry_choice = heart_choice
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect(kitchen.toppings.get(HOST, 0) == Shift.BRINE_HEART
+			and kitchen.pantry[HEART] == 0 and kitchen.cash == kitchen.target_cash,
+			"the gear-up press put one stocked heart on the host's plain Classic"):
+		return false
+	players[HOST].position = pickles_point
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	var pickle_route := "Dill Pickles at the kitchen topping bench"
 	var rack_hint := client_view.briefing(HOST, _station_point(Shift.Station.RACK))
