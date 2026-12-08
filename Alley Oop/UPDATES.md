@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Show how to swap in a stowed Brine King
+
+- **Changed:** If an ordinary item occupies the Pass Tray, the cook with a stowed Brine King gets a reminder to select it with Tab and swap it in at the tray. The reminder works during gear-up, the countdown, and combat.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_smoke.gd`, `tests/brine_king_smoke.gd`, and `tests/lab_smoke.gd` passed. In one offline process with two simulated cooks, only the cook with the stowed meal got the reminder. Selecting it brought up the swap prompt, and swapping preserved the ordinary burger and saved the Brine King for the crew. Mutation Lab used one offline cook.
+- **Next:** In a two-machine playtest, put an ordinary burger on the tray and have the guest follow the reminder during the countdown. Confirm both cooks see the Brine King on the tray and the ordinary burger in the guest's hand.
+
 ### 2026-12-08 — Remind the host about a stowed Brine King
 
 - **Changed:** During gear-up with an empty Pass Tray, the host gets a reminder to select their stowed Brine King before starting the breakout. Selecting it brings up the prompt to load the meal and start at the Order Window.

@@ -1252,24 +1252,39 @@ func _load_meal_at_breakout_tray(room, combat_started: bool, occupied := true) -
 	var spare := Vector2i(Shift.Item.MYSTERY_BURGER, Ingredients.flag(Ingredients.Kind.PICKLES)) if occupied else Vector2i.ZERO
 	var meal := Vector2i(Shift.Item.CLASSIC_BURGER, Shift.BRINE_KING_RECIPE | Ingredients.flag(Ingredients.Kind.LETTUCE))
 	var guest_meal := Vector2i(meal.x, Shift.BRINE_KING_RECIPE)
+	var stowed_hint := "Tab to select your stowed Brine King, then E at the Pass Tray to swap."
+	var tray_point := Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
 	if occupied:
 		kitchen._set_held(HOST, spare)
 		_use(HOST, Shift.Station.HANDOFF)
+		kitchen._set_held(HOST, meal)
+		_act(HOST, Shift.Action.NEXT_SLOT)
+		if not _expect(stowed_hint in kitchen.briefing(HOST, tray_point)
+				and stowed_hint not in kitchen.briefing(GUEST, tray_point),
+				"gear-up told only the stowed meal carrier how to swap at the occupied tray"):
+			return false
 	kitchen._set_held(GUEST, guest_meal)
 	kitchen.health[GUEST] = 2
 	_use(HOST, Shift.Station.WINDOW)
-	kitchen._set_held(HOST, meal)
 	if combat_started:
 		kitchen.tick(Shift.BREAKOUT_COUNTDOWN, players, _respawn)
+	if occupied:
+		if not _expect(stowed_hint in kitchen.briefing(HOST, tray_point)
+				and stowed_hint not in kitchen.briefing(GUEST, tray_point),
+				"the occupied tray told the carrier how to select and swap in their stowed meal"):
+			return false
+		for step in range(Shift.SLOT_COUNT - 1):
+			_act(HOST, Shift.Action.NEXT_SLOT)
+	else:
+		kitchen._set_held(HOST, meal)
 	var phase_before := kitchen.phase
 	var time_before := kitchen.remaining
-	var tray_point := Shift.STATIONS[Shift.Station.HANDOFF] + Vector3(0, 0.02, 0.91)
 	players[HOST].position = tray_point
 	players[GUEST].position = tray_point
 	_replay_snapshot()
 	var tray_prompt := "E swap for Mystery Burger" if occupied else "E  Load Brine King onto the Pass Tray"
-	if not _expect(viewer.tray_item == spare
-			and tray_prompt in viewer.briefing(GUEST, tray_point),
+	if not _expect(viewer.tray_item == spare and tray_prompt in viewer.briefing(GUEST, tray_point)
+			and tray_prompt in viewer.briefing(HOST, tray_point) and stowed_hint not in kitchen.briefing(HOST, tray_point),
 			"the breakout offered to load the first Brine King directly at the tray"):
 		return false
 	room.mode = room.Mode.HOST

@@ -1056,24 +1056,28 @@ func _breakout_tray_swap_hint() -> String:
 
 
 func _breakout_load_hint(id: int, station := Station.NONE) -> String:
-	if tray_holds_ordinary_item() and not exit_drill:
+	var occupied := tray_holds_ordinary_item() and not exit_drill
+	var hint := "\n" + _breakout_tray_swap_hint() if occupied else ""
+	if occupied:
 		var held := held_item(id)
-		var hint := "\n" + _breakout_tray_swap_hint()
-		if station == Station.HANDOFF and _is_brine_king(held.x, held.y):
-			hint += "\n" + _tray_prompt(held.x)
-		return hint
+		if _is_brine_king(held.x, held.y):
+			if station == Station.HANDOFF:
+				hint += "\n" + _tray_prompt(held.x)
+			return hint
 	if can_load_first_breakout_meal(id):
 		if station == Station.HANDOFF:
 			return "\nE  Load Brine King onto the Pass Tray."
 		return "\nE at the Order Window to load your Brine King."
-	if not _breakout_meal_slot_open():
+	if not occupied and not _breakout_meal_slot_open():
 		return ""
 	for slot: Vector2i in pockets.get(id, []):
 		if _is_brine_king(slot.x, slot.y):
+			if occupied:
+				return hint + "\nTab to select your stowed Brine King, then E at the Pass Tray to swap."
 			if station == Station.HANDOFF:
 				return "\nTab to select your stowed Brine King, then E to load it onto the Pass Tray."
 			return "\nTab to select your stowed Brine King, then E at the Order Window."
-	return ""
+	return hint
 
 
 func _load_breakout_meal(id: int) -> void:
@@ -1582,12 +1586,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 		if id == 1 and _can_load_breakout_meal(id):
 			start_hint = "E at the Order Window to load your Brine King and start"
 			tray_hint = "Your Brine King will go on the empty Pass Tray."
-		elif tray_item == Vector2i.ZERO:
+		elif not has_breakout_meal:
 			var delivery_hint := _breakout_load_hint(id)
 			if not delivery_hint.is_empty():
 				tray_hint = delivery_hint.strip_edges()
-		elif tray_holds_ordinary_item():
-			tray_hint = _breakout_tray_swap_hint()
 		var prep_station := nearby_station(point)
 		var needs_heart := _needs_brine_topping(id, Ingredients.Kind.BRINE_HEART)
 		var needs_pickles := _needs_brine_topping(id, Ingredients.Kind.PICKLES)
