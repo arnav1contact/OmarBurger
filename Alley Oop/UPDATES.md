@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Prep pickles while a teammate recovers the heart
+
+- **Changed:** During gear-up, the pickle bench lets cooks prepare a Classic while a Brine Heart is on the floor or in the pantry. Adding pickles to a lettuce-topped Classic during gear-up leaves it ready for the heart.
+- **Verified:** Godot 4.5.1 headless startup, `tests/brine_king_smoke.gd`, and `tests/breakout_smoke.gd` passed. With two simulated cooks in one offline process, one cook paid for pickles without summoning Pickleback during gear-up. The other collected the heart, and the stocked heart finished the Brine King at the pantry.
+- **Next:** In a two-machine playtest, split up after shift close to prep the Classic and retrieve the heart, then bring the finished meal into breakout.
+
 ### 2026-12-08 — Keep gear-up purchase results clear
 
 - **Changed:** If a weapon purchase spends the cash before a queued Brine King finish, the cook at the pickle bench keeps their burger and gets a private notice. The crew still sees the weapon equip confirmation.

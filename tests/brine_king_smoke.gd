@@ -50,6 +50,8 @@ func _run() -> void:
 	if passed:
 		passed = _finish_brine_king_during_gear_up(room, client_view)
 	if passed:
+		passed = _prep_pickles_while_guest_collects_heart(room, client_view)
+	if passed:
 		passed = _contest_pickups_at_window(room, client_view)
 	if passed:
 		passed = _keep_order_presses_in_the_shift(room, client_view)
@@ -492,6 +494,41 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	room._set_menu(true)
 	kitchen.reset()
 	return skipped
+
+
+func _prep_pickles_while_guest_collects_heart(room, client_view: Shift) -> bool:
+	kitchen.act(HOST, Shift.Action.START, Vector3.ZERO, players)
+	kitchen.cash = kitchen.target_cash
+	kitchen.tick(0.0, players, room._respawn)
+	var pickles_point := _station_point(Shift.Station.PICKLES)
+	var pickup_point := _station_point(Shift.Station.WINDOW)
+	kitchen.mutation_loot.drop_loot(HEART, pickup_point)
+	var lettuce := Ingredients.flag(Ingredients.Kind.LETTUCE)
+	var pickles := Ingredients.flag(Ingredients.Kind.PICKLES)
+	kitchen._set_held(HOST, Vector2i(Shift.Item.CLASSIC_BURGER, lettuce))
+	players[HOST].position = pickles_point
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	room.mode = room.Mode.HOST
+	room._set_menu(false)
+	_press_room_key(room, KEY_E)
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect("E  Add Dill Pickles" in client_view.briefing(HOST, pickles_point)
+			and kitchen.held_item(HOST).y == (lettuce | pickles) and kitchen.enemy == null
+			and kitchen.cash == kitchen.target_cash - int(Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost),
+			"the cook could add pickles before recovery without summoning Pickleback in gear-up"):
+		return false
+	players[GUEST].position = pickup_point
+	kitchen.act(GUEST, Shift.Action.PICK_UP_BRINE_HEART, Vector3.ZERO, players)
+	var heart_choice := Ingredients.FINDS.find(HEART)
+	players[HOST].position = _station_point(Shift.Station.PANTRY)
+	kitchen.act(HOST, Shift.Action.USE_PANTRY, Vector3.ZERO, players, heart_choice, kitchen.held_item(HOST), 0)
+	var passed := _expect(kitchen.held_item(HOST).y == (Shift.BRINE_KING_RECIPE | lettuce)
+			and kitchen.pantry[HEART] == 0 and kitchen.phase == Shift.Phase.WON,
+			"the heart another cook recovered finished the burger before breakout")
+	room._set_menu(true)
+	kitchen.reset()
+	return passed
 
 
 func _contest_pickups_at_window(room, client_view: Shift) -> bool:

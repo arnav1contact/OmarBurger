@@ -453,7 +453,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 		return
 	if action == Action.FINISH_WITH_PICKLES:
 		if (phase == Phase.WON and nearby_station(player.position) == Station.PICKLES
-				and _needs_brine_topping(id, Ingredients.Kind.PICKLES)):
+				and _can_add_gear_up_pickles(id)):
 			if expected_slot != active_slots[id] or expected_item != held_item(id):
 				_note_cook_action(id, "Selected burger changed. Check your hands and press E again.", Station.PICKLES)
 			elif gear_up_pickle_shortfall() > 0:
@@ -739,7 +739,8 @@ func _add_topping(id: int, held: int, kind: int, station: int) -> void:
 		message = "Save the Brine Heart for a Classic Burger."
 		return
 	var next_mask := mask | bit
-	var intentional := held == Item.CLASSIC_BURGER and (bit & PICKLEBACK_RECIPE) != 0 and _is_pickleback_recipe(next_mask)
+	var intentional := (phase == Phase.OPEN and held == Item.CLASSIC_BURGER
+		and (bit & PICKLEBACK_RECIPE) != 0 and _is_pickleback_recipe(next_mask))
 	if intentional and not _pickleback_blocker().is_empty():
 		_note_cook_action(id, "Your burger is saved. Press E again when the recipe is ready.", station)
 		return
@@ -789,6 +790,13 @@ func gear_up_pickle_shortfall() -> int:
 	if sandbox or pantry[Ingredients.Kind.PICKLES] > 0:
 		return 0
 	return maxi(0, int(Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost) - cash)
+
+
+func _can_add_gear_up_pickles(id: int) -> bool:
+	var item := held_item(id)
+	return (item.x == Item.CLASSIC_BURGER and (item.y & Ingredients.flag(Ingredients.Kind.PICKLES)) == 0
+		and ((item.y & BRINE_HEART) != 0 or pantry[Ingredients.Kind.BRINE_HEART] > 0
+			or mutation_loot.drop_kind == Ingredients.Kind.BRINE_HEART))
 
 
 func _is_pickleback_recipe(mask: int) -> bool:
@@ -1687,12 +1695,13 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 				prep_hint = "E  %s [%d stocked]" % [action, heart_stock]
 			else:
 				prep_hint = "← / → Select Brine Heart for your Classic."
-		elif prep_station == Station.PICKLES and needs_pickles:
+		elif prep_station == Station.PICKLES and _can_add_gear_up_pickles(id):
 			var shortfall := gear_up_pickle_shortfall()
 			if shortfall > 0:
 				prep_hint = "$%d short for Dill Pickles to finish your Brine King." % shortfall
 			else:
-				prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+				var action := "Finish Brine King with Dill Pickles" if needs_pickles else "Add Dill Pickles"
+				prep_hint = "E  %s ($%d)" % [action, Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost]
 		elif needs_pickles:
 			prep_hint = "Finish your Brine King with Dill Pickles at the kitchen topping bench."
 		elif needs_heart and heart_stock > 0:
