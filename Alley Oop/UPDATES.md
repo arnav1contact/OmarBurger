@@ -4,6 +4,12 @@ Newest entry first. Add one entry per meaningful session, including unfinished w
 
 ## Latest updates
 
+### 2026-12-08 — Replay a successful solo breakout rehearsal
+
+- **Changed:** After escaping in solo rehearsal, the cook can press E at the Order Window to replay from the first wave. The replay restores the starting Brine King and keeps the equipped weapon and remaining till.
+- **Verified:** Godot 4.5.1 headless startup, `tests/breakout_rehearsal_smoke.gd`, and `tests/breakout_smoke.gd` passed. One offline rehearsal cook bought a bat, shared a Brine King, cleared all three mutants, rallied to the exit, and replayed with the same bat and balance and a restored meal. The regular breakout suite used two simulated cooks in one offline process.
+- **Next:** Use rehearsal to compare a fast clear with the spiked bat against a run focused on dodges and counters, then take those timings into the crew playtest.
+
 ### 2026-12-08 — Clear old combat notices when retrying
 
 - **Changed:** A breakout retry clears personal combat notices from the previous attempt. The fresh countdown shows the restored Brine King and starting health without repeating the old heal confirmation.

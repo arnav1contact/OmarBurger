@@ -74,6 +74,9 @@ func _check_rehearsal(room) -> bool:
 			"the retry preserved the selected weapon"):
 		return false
 	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
+	if not _check_replay_clear(room, meal):
+		return false
+	kitchen.tick(Shift.BREAKOUT_COUNTDOWN, room.players, room._respawn)
 	kitchen.tick(Shift.BREAKOUT_TIME, room.players, room._respawn)
 	_press(room, KEY_R)
 	if not _expect(kitchen.phase == Shift.Phase.WON and kitchen.rehearsal and kitchen.cash == balance
@@ -93,6 +96,36 @@ func _check_rehearsal(room) -> bool:
 			and not kitchen.rehearsal and not kitchen.exit_drill and kitchen.cash == 0 and kitchen.tray_item == Vector2i.ZERO
 			and not room.exit_drill_button.visible and room.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,
 			"returning cleared rehearsal state and hid the drill option at the title")
+
+
+func _check_replay_clear(room, meal: Vector2i) -> bool:
+	var kitchen: Shift = room.shift
+	var cook: CharacterBody3D = room.players[1]
+	var cash_before := kitchen.cash
+	kitchen.health[1] = Shift.MAX_HEALTH - 1
+	_use(room, Shift.Station.HANDOFF, Vector3(0, 0.02, 0.91))
+	for _wave in Shift.BREAKOUT_MUTANTS:
+		for _swing in range(2):
+			if kitchen.enemy == null:
+				break
+			cook.position = kitchen.enemy.position + Vector3(0, 0.02, 1.35)
+			kitchen.swings.clear()
+			kitchen.act(1, Shift.Action.SWING, Vector3.FORWARD, room.players)
+		if not _expect(kitchen.enemy == null, "the bat cleared the wave"):
+			return false
+		if kitchen.breakout_left > 0:
+			kitchen.tick(1.5, room.players, room._respawn)
+	cook.position = Shift.EXIT_POINT
+	room._physics_process(0.0)
+	if not _expect(kitchen.phase == Shift.Phase.ESCAPED and kitchen.tray_item == Vector2i.ZERO
+			and "E at the Order Window to replay the breakout" in room.hud.text,
+			"a successful rehearsal offered replay after the meal was shared"):
+		return false
+	_use(room, Shift.Station.WINDOW, Vector3(0, 0.02, 0.91))
+	return _expect(kitchen.phase == Shift.Phase.BREAKOUT_COUNTDOWN and kitchen.tray_item == meal
+			and kitchen.breakout_left == Shift.BREAKOUT_MUTANTS.size()
+			and kitchen.weapon_for(1) == Weapons.Kind.SPIKED_BAT and kitchen.cash == cash_before,
+			"replay started from the first wave with the original meal, weapon, and balance")
 
 
 func _check_exit_drill(room) -> bool:

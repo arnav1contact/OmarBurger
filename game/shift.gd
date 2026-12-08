@@ -336,6 +336,10 @@ func can_repeat_exit_drill() -> bool:
 	return rehearsal and exit_drill and phase in [Phase.ESCAPED, Phase.BREAKOUT_LOST]
 
 
+func can_retry_breakout() -> bool:
+	return not exit_drill and (phase == Phase.BREAKOUT_LOST or (rehearsal and phase == Phase.ESCAPED))
+
+
 func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, expected_item := Vector2i.ZERO, expected_slot := -1) -> void:
 	if not players.has(id):
 		return
@@ -369,7 +373,7 @@ func act(id: int, action: int, aim: Vector3, players: Dictionary, choice := 0, e
 			_use_breakout_window(id)
 		return
 	if action == Action.RETRY_BREAKOUT:
-		if phase == Phase.BREAKOUT_LOST and not exit_drill and id == 1 and nearby_station(player.position) == Station.WINDOW:
+		if can_retry_breakout() and id == 1 and nearby_station(player.position) == Station.WINDOW:
 			_queue_breakout()
 		return
 	if action == Action.BUY_PATTY:
@@ -1522,9 +1526,10 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 	var restart := "R  Reset rehearsal" if rehearsal else "R  Open a new shift"
 	if can_repeat_exit_drill():
 		return "%s\nEsc  Repeat exit route  ·  %s" % [message, restart]
-	if phase == Phase.BREAKOUT_LOST:
+	if can_retry_breakout():
 		if id == 1:
-			return "%s\nE at the Order Window to retry the breakout\n%s" % [message, restart]
+			var action := "replay" if phase == Phase.ESCAPED else "retry"
+			return "%s\nE at the Order Window to %s the breakout\n%s" % [message, action, restart]
 		return "%s\nThe host can retry the breakout at the Order Window." % message
 	if phase == Phase.BREAKOUT_COUNTDOWN:
 		if exit_drill:
