@@ -783,6 +783,12 @@ func _needs_brine_topping(id: int, topping: int) -> bool:
 	return not _is_brine_king(held, mask) and _is_brine_king(held, mask | Ingredients.flag(topping))
 
 
+func gear_up_pickle_shortfall() -> int:
+	if sandbox or pantry[Ingredients.Kind.PICKLES] > 0:
+		return 0
+	return maxi(0, int(Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost) - cash)
+
+
 func _is_pickleback_recipe(mask: int) -> bool:
 	return (mask & PICKLEBACK_RECIPE) == PICKLEBACK_RECIPE and (mask & BRINE_HEART) == 0
 
@@ -1680,7 +1686,11 @@ func briefing(id: int, point: Vector3, rack_choice := 0, pantry_choice := 0, bit
 			else:
 				prep_hint = "← / → Select Brine Heart for your Classic."
 		elif prep_station == Station.PICKLES and needs_pickles:
-			prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+			var shortfall := gear_up_pickle_shortfall()
+			if shortfall > 0:
+				prep_hint = "$%d short for Dill Pickles to finish your Brine King." % shortfall
+			else:
+				prep_hint = "E  Finish Brine King with Dill Pickles ($%d)" % Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 		elif needs_pickles:
 			prep_hint = "Finish your Brine King with Dill Pickles at the kitchen topping bench."
 		elif needs_heart and heart_stock > 0:

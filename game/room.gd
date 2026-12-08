@@ -374,6 +374,8 @@ func request_action(action: int, aim := Vector3.ZERO, choice := 0) -> void:
 							action = Shift.Action.BUN_MYSTERY
 							choice = shift.mystery_bun_risk()
 					elif shift.phase == Shift.Phase.WON and station == Shift.Station.PICKLES:
+						if shift.gear_up_pickle_shortfall() > 0:
+							return
 						action = Shift.Action.FINISH_WITH_PICKLES
 						expected_item = shift.held_item(id)
 						expected_slot = shift.active_slots.get(id, 0)

@@ -402,6 +402,18 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 			and "browse" in rack_hint and pickle_route not in rack_hint,
 			"the cook with a Brine Heart Classic saw where to get pickles and still saw the rack prompt in range"):
 		return false
+	var pickle_cost: int = Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
+	kitchen.cash = pickle_cost - 1
+	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
+	var short_offer := client_view.briefing(HOST, pickles_point)
+	_press_room_key(room, KEY_E)
+	kitchen.cash = kitchen.target_cash
+	room.network_tick = 0
+	room._physics_process(0.0)
+	if not _expect("$1 short for Dill Pickles" in short_offer and "E  Finish Brine King" not in short_offer
+			and kitchen.toppings[HOST] == Shift.BRINE_HEART and kitchen.cash == kitchen.target_cash,
+			"a shortfall press kept the heart and did not spend cash that became available later"):
+		return false
 	_press_room_key(room, KEY_E)
 	players[HOST].position = _station_point(Shift.Station.WINDOW)
 	room.network_tick = 0
@@ -430,7 +442,6 @@ func _finish_brine_king_during_gear_up(room, client_view: Shift) -> bool:
 	room.network_tick = 0
 	room._physics_process(0.0)
 	room._set_menu(true)
-	var pickle_cost: int = Ingredients.CATALOG[Ingredients.Kind.PICKLES].cost
 	client_view.receive(bytes_to_var(var_to_bytes(kitchen.snapshot())))
 	if not _expect(kitchen.toppings[HOST] == Shift.BRINE_KING_RECIPE and kitchen.cash == kitchen.target_cash - pickle_cost
 			and kitchen.pockets[HOST][0] == heart_classic and retry_hint not in client_view.briefing(HOST, pickles_point)
